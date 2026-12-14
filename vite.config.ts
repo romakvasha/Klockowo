@@ -33,7 +33,8 @@ export default defineConfig(({ mode }) => ({
           // не в першому завантаженні: кешуються, коли з'являються, а світ, у який дитина заходить, підвантажується наперед (map/art.ts prefetchWorldArt)
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,woff,json,mp3,ogg,wav}'],
           // Записаний голос (тисячі mp3, десятки МБ) — не в першому завантаженні: файли кешуються, коли звучать, а найчутніші
-          // тихо докачуються після старту (speech/clipCache.ts). Маніфест — спершу з мережі (нові записи), без мережі — з кешу.
+          // тихо докачуються після старту (speech/clipCache.ts). Маніфест — спершу з мережі (нові записи), без мережі — з кешу; гра ще й сама
+          // бере його копію з цього кешу одразу на старті (speech/clips.ts cachedClipManifest), а мережевий потім її замінює (V9c).
           globIgnores: ['audio/**', 'assets/bg-*.webp', 'assets/path-*.webp'],
           runtimeCaching: [
             {

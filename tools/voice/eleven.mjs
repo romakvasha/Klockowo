@@ -35,9 +35,16 @@ function explain(status, body) {
   return body.slice(0, 300);
 }
 
-/** Необов'язкові поля запиту — у порядку, в якому їх прибираємо, якщо модель їх не приймає (422). Мову — останньою. */
-const OPTIONAL = ['apply_text_normalization', 'previous_text', 'next_text', 'language_code'];
+/** Необов'язкові поля запиту, які можна прибрати, якщо модель їх не приймає (422 з назвою поля). language_code тут немає:
+ *  без нього короткі польські слова («Zero», «Sto», «Start!») модель читає по-англійськи (V9e) — тоді краще зупинитись. */
+const OPTIONAL = ['apply_text_normalization', 'previous_text', 'next_text'];
 const unsupported = new Set();
+
+/** Яке необов'язкове поле відкинув сервіс: лише те, яке названо у відповіді 422 (раніше прибиралось перше-ліпше —
+ *  дві будь-які помилки 422 поспіль прибирали language_code для решти запуску). */
+export function rejectedField(detail, body) {
+  return OPTIONAL.find((field) => field in body && detail.includes(field));
+}
 
 /**
  * Озвучує текст: { audio: mp3 (Buffer), cost: витрачені кредити з відповіді або null }. `context` — сусідній текст для природної
@@ -67,7 +74,10 @@ export async function synthesize({ key, voiceId, text, lang, config, context = {
       return { audio: Buffer.from(await res.arrayBuffer()), cost: Number.isFinite(cost) && cost > 0 ? cost : null };
     }
     const detail = await res.text();
-    const drop = res.status === 422 ? OPTIONAL.find((field) => field in body) : undefined;
+    const drop = res.status === 422 ? rejectedField(detail, body) : undefined;
+    if (res.status === 422 && !drop && detail.includes('language_code')) {
+      throw new Error(`ElevenLabs 422: модель ${config.model} не приймає language_code «${lang}» — без нього вимова буде англійською, зупиняюсь (${detail.slice(0, 200)})`);
+    }
     if (drop) {
       console.warn(`\n(модель ${config.model} не приймає «${drop}» — далі без нього)`);
       unsupported.add(drop);

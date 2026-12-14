@@ -314,7 +314,7 @@ export const SKILL_NAMES: Readonly<Record<SkillId, string>> = {
   'add-combine': 'Łączenie zbiorów',
   'plus-equals': 'Znaki + i =',
   'count-on': 'Liczenie dalej',
-  'bonds-5-10': 'Skład liczby 5 i 10',
+  'bonds-5-10': 'Skład liczb 5 i 10',
   doubles: 'Dodawanie takich samych liczb',
   teens: 'Liczby 11–20 jako 10 + n',
   'count-from-any': 'Liczenie od dowolnej liczby',
@@ -542,10 +542,11 @@ export function whoHasLess(noun: Noun): string {
   return `Kto ma mniej ${noun.many}?`;
 }
 
-/** «Miś ma siedem.» — підказка в режимі цифр: Kubik називає кількість у кожної тваринки [do sprawdzenia]. */
-export function animalHas(animal: Animal, n: number): string {
-  if (templates) return templates.animalHas(animal, n);
-  return `${cap(animal.one)} ma ${numberWords(n)}.`;
+/** «Zajączek ma dwie marchewki.», «Miś ma jedną gruszkę.», «Lisek nie ma jabłek.» — підказка в режимі цифр: Kubik називає, скільки
+ *  предметів у кожної тваринки. «Mieć» вимагає знахідного: для 1 — acc1 («jedną gruszkę», «jednego motyla»), для 0 — заперечення з родовим. */
+export function animalHas(animal: Animal, n: number, noun: Noun): string {
+  if (templates) return templates.animalHas(animal, n, noun);
+  return n === 0 ? `${cap(animal.one)} nie ma ${noun.many}.` : `${cap(animal.one)} ma ${quantity(n, noun, true)}.`;
 }
 
 /** Відповідь «Kto ma więcej?» без крапки: «miś ma więcej marchewek», «zajączek ma mniej jabłek», «tyle samo» — для похвали й показу «разом»
@@ -726,7 +727,7 @@ export interface LineTemplates {
   feedAnimal(animal: Animal, n: number, noun: Noun): string;
   whoHasMore(noun: Noun): string;
   whoHasLess(noun: Noun): string;
-  animalHas(animal: Animal, n: number): string;
+  animalHas(animal: Animal, n: number, noun: Noun): string;
   compareAnswer(winner: Animal | null, more: boolean, noun: Noun): string;
   pairSum(a: number, b: number): string;
   bridgeTen(a: number, b: number): string;

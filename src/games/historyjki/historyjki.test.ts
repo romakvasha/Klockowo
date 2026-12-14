@@ -48,9 +48,9 @@ describe('польські тексти історій', () => {
     }
   });
 
-  it('«разом»: «Na obrazku są dwie rybki i trzy łódki. Ile jest razem?»', () => {
-    expect(storyCombine('rybka', 'lodka', 2, 3)).toBe('Posłuchaj historyjki. Na obrazku są dwie rybki i trzy łódki. Ile jest razem?');
-    expect(storyCombine('lodka', 'rybka', 1, 1)).toBe('Posłuchaj historyjki. Na obrazku są jedna łódka i jedna rybka. Ile jest razem?');
+  it('«разом»: «Na obrazku widać dwie rybki i trzy łódki. Ile jest razem?»', () => {
+    expect(storyCombine('rybka', 'lodka', 2, 3)).toBe('Posłuchaj historyjki. Na obrazku widać dwie rybki i trzy łódki. Ile jest razem?');
+    expect(storyCombine('lodka', 'rybka', 1, 1)).toBe('Posłuchaj historyjki. Na obrazku widać jedną łódkę i jedną rybkę. Ile jest razem?');
   });
 
   it('є сцени для чотирьох предметів W3', () => {
@@ -112,7 +112,7 @@ describe('generateStory', () => {
 describe('гра як модуль рушія', () => {
   it('репліка — вся історія; похвала — «Brawo! Dwa dodać trzy równa się pięć.»', () => {
     expect(historyjki.prompt(instance())).toBe('Posłuchaj historyjki. W stawie pływają dwie rybki. Przypływają jeszcze trzy. Ile rybek jest teraz w stawie?');
-    expect(historyjki.prompt(instance({ kind: 'combine', other: 'lodka' }))).toBe('Posłuchaj historyjki. Na obrazku są dwie rybki i trzy łódki. Ile jest razem?');
+    expect(historyjki.prompt(instance({ kind: 'combine', other: 'lodka' }))).toBe('Posłuchaj historyjki. Na obrazku widać dwie rybki i trzy łódki. Ile jest razem?');
     expect(historyjki.praise(instance(), 'Brawo!')).toBe('Brawo! Dwa dodać trzy równa się pięć.');
     expect(historyjki.answer(instance())).toBe(5);
     expect(historyjki.kind).toBe('choice');

@@ -23,7 +23,7 @@ export async function hintCompare(instance: CompareInstance, ctx: AssistContext,
     // цифри: Kubik називає, скільки в кого
     for (const side of [0, 1] as const) {
       ctx.setAssist({ mode: 'hint', step: 0, level, focus: side });
-      await ctx.say(animalHas(ANIMALS[instance.animals[side]], instance.counts[side]), { interrupt: true });
+      await ctx.say(animalHas(ANIMALS[instance.animals[side]], instance.counts[side], OBJECTS[instance.item]), { interrupt: true });
     }
     return;
   }

@@ -1,6 +1,7 @@
 // Типи голосу (Tts, TtsState…) і «навколишнє середовище» (SynthLike, AudioLike…), яке в браузері справжнє, а в тестах підроблене.
 // Їх реекспортує tts.ts: усі споживачі імпортують лише з tts.ts.
 import type { ClipManifest } from './clips';
+import type { VoiceDiagnostics } from './ttsDiagnostics';
 import type { Lang } from './langCode';
 import type { VoiceLike } from './voices';
 
@@ -52,6 +53,9 @@ export interface Tts {
   setVoiceURI(uri: string | null): void;
   getState(): TtsState;
   subscribe(listener: () => void): () => void;
+  /** Діагностика для /#/dev/speech: останні висловлювання, джерело звуку, причини браузерного голосу, стан маніфеста. */
+  getDiagnostics(): VoiceDiagnostics;
+  subscribeDiagnostics(listener: () => void): () => void;
 }
 
 // ---------- Навколишнє середовище (у браузері — справжнє, у тестах — підроблене) ----------
@@ -84,8 +88,12 @@ export interface AudioLike {
   pause(): void;
 }
 export interface ClipEnv {
-  /** manifest.json записів мови (public/audio/<мова>/) або null. */
+  /** manifest.json записів мови (public/audio/<мова>/) з мережі; null — записів мови немає (404); виняток — тимчасовий збій (буде повтор). */
   load(lang: Lang): Promise<ClipManifest | null>;
+  /** Остання збережена копія маніфеста (Cache API) — щоб не чекати мережі на старті; null — немає. */
+  cached?(lang: Lang): Promise<ClipManifest | null>;
+  /** Наперед завантажити запис (наступне речення, фраза в черзі), щоб не чекати його в тиші. */
+  prefetch?(url: string): void;
   url(lang: Lang, file: string): string;
   make(url: string): AudioLike;
   /** У першому дотику: iOS дозволяє грати без дотику лише елементу, що вже раз зіграв від дотику (clipAudio.ts). */
@@ -97,6 +105,8 @@ export interface TtsEnv {
   synth: SynthLike | undefined;
   makeUtterance(text: string): UtteranceLike;
   clips?: ClipEnv;
+  /** Підписка на «мережа повернулась» (window 'online'): маніфест, що не завантажився, пробуємо знову. */
+  onOnline?(listener: () => void): void;
 }
 export interface TtsConfig {
   /** Скільки чекати на асинхронне завантаження голосів, перш ніж вирішити «польського голосу немає». */
@@ -107,4 +117,6 @@ export interface TtsConfig {
   sentenceGapMs?: number;
   /** Скільки фраза чекає маніфест записів, що ще вантажиться (тести). */
   manifestWaitMs?: number;
+  /** Збирати діагностику для /#/dev/speech (за замовчуванням — лише в режимі розробки). */
+  diagnostics?: boolean;
 }

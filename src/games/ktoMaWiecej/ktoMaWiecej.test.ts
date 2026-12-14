@@ -213,11 +213,11 @@ describe('допомога', () => {
     expect(assists.map((a) => [a.step, a.level])).toEqual([[1, 2], [2, 2]]);
   });
 
-  it('режим цифр: 1-ша підказка лише називає числа обох тваринок («Miś ma pięć.»), купки з’являються з 2-ї', async () => {
+  it('режим цифр: 1-ша підказка лише називає, скільки предметів у кожної тваринки («Miś ma pięć marchewek.»), купки з’являються з 2-ї', async () => {
     const digits = instance({ show: 'digits' });
     const first = recorder();
     await hintCompare(digits, first.ctx, { nth: 1, response: null });
-    expect(first.said).toEqual(['Miś ma pięć.', 'Zajączek ma dwa.']);
+    expect(first.said).toEqual(['Miś ma pięć marchewek.', 'Zajączek ma dwie marchewki.']);
     expect(first.assists.every((a) => a.step === 0)).toBe(true);
     const second = recorder();
     await hintCompare(digits, second.ctx, { nth: 2, response: null });

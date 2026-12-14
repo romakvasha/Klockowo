@@ -81,7 +81,7 @@ The buttons show only icons. These strings are used as aria-labels and are spoke
 | 3 Cyfra i obrazek | "Połącz obrazek z liczbą." |
 | 4 Zgubiony wagonik | "Jakiej liczby brakuje w pociągu?" / Hint: "…{n−2}, {n−1}… i co dalej?" / Counting back: "Pociąg jedzie do tyłu. Czego brakuje?" |
 | 5 Nakarm zwierzaka | "Daj {animal.dat} {qtyAcc(n,obj)}." (Daj misiowi pięć jabłek / jedną gruszkę.) / "Gotowe? Dotknij tutaj." (the mascot points while the button pulses) |
-| 6 Kto ma więcej? | "Kto ma więcej {obj.many}?" / "Kto ma mniej {obj.many}?" / "A może tyle samo?" |
+| 6 Kto ma więcej? | "Kto ma więcej {obj.many}?" / "Kto ma mniej {obj.many}?" / "A może tyle samo?" / Digit-mode hint (V9b): "{Animal} ma {qtyAcc(n,obj)}." (Zajączek ma dwie marchewki. / Miś ma jedną gruszkę. / Kotek ma jedno jabłko.); for 0: "{Animal} nie ma {obj.many}." — never the bare number ("ma dwa.") |
 | 7 Autobus dziesiątka | "Ile zwierzątek jedzie autobusem?" / "Ile miejsc jest wolnych?" / "{a} i {b} to dziesięć." |
 | 8 Domek liczb | "{whole} to {part} i ile?" (Osiem to trzy i ile?) |
 | 9 Ile razem? | "{qty(a)} i {qty(b)}. Ile razem?" / Reading the equation: "{a} dodać {b} równa się {sum}." |
@@ -89,7 +89,7 @@ The buttons show only icons. These strings are used as aria-labels and are spoke
 | 11 Zrób dziesiątkę | "Ile brakuje do dziesięciu?" / "Dołóż tyle, żeby było dziesięć." |
 | 12 Paczki po dziesięć | "Zapakuj {obj.few} po dziesięć." / "Ile jest {obj.many} razem?" / "Cztery dziesiątki i siedem jedności to czterdzieści siedem." / Reverse mode: "Zbuduj liczbę {n}." |
 | 13 Tajemnicza tablica | "Znajdź liczbę {n}." / "Co kryje się pod listkiem?" / "Pomaluj liczby z {digit.instr} na końcu." / "Tu jest liczba {n}. Która liczba jest o dziesięć większa?" |
-| 14 Historyjki | "Posłuchaj historyjki." + story, e.g. "Na gałęzi siedzą dwa ptaszki. Przylatują jeszcze trzy. Ile ptaszków jest teraz na gałęzi?" / "Które działanie pasuje?" |
+| 14 Historyjki | "Posłuchaj historyjki." + story, e.g. "Na gałęzi siedzą dwa ptaszki. Przylatują jeszcze trzy. Ile ptaszków jest teraz na gałęzi?" / "Które działanie pasuje?" / Two sets (V9b): "Na obrazku widać {qtyAcc(a,x)} i {qtyAcc(b,y)}. Ile jest razem?" (Na obrazku widać pięć rybek i jedną łódkę.) — not "są pięć rybek" |
 
 **Gender of the child:** the present tense is gender-neutral ("Liczysz dalej!", "Nie poddajesz się!"), so use it by default. Where a past tense cannot be avoided, use `{g:Zrobiłeś|Zrobiłaś}`, and fall back to a neutral line when the profile has no gender set.
 

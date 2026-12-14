@@ -1,0 +1,55 @@
+# V9e: польські записи з англійською чи спотвореною вимовою — перезаписати (з контекстом, tools/voice/generate.mjs).
+# Пробний запуск (без кредитів):  node tools/voice/generate.mjs --lang pl --redo-file tools/voice/redo-pl-pronunciation.txt --budget 0 --dry
+# Запис (лише після згоди власника): той самий рядок без --dry.
+# Почуто власником / аудитом:
+Zero.
+Sto.
+Sowa!
+Kotek!
+start!
+Ups!
+Zero i pięć to pięć.
+Zero i dziesięć to dziesięć.
+Zero i sześć to sześć.
+Zero, dwa.
+Zero, jeden.
+Zero, siedem.
+Zero, sześć, dwa.
+Zero, trzy.
+Zero, trzy, pięć.
+# Інші речення, що починаються з «zero» (той самий ризик англійського «зіроу»):
+Zero dziesiątek i cztery jedności to cztery.
+Zero dziesiątek i dwie jedności to dwa.
+Zero dziesiątek i dziewięć jedności to dziewięć.
+Zero dziesiątek i jedna jedność to jeden.
+Zero dziesiątek i osiem jedności to osiem.
+Zero dziesiątek i pięć jedności to pięć.
+Zero dziesiątek i siedem jedności to siedem.
+Zero dziesiątek i sześć jedności to sześć.
+Zero dziesiątek i trzy jedności to trzy.
+Zero i cztery to cztery.
+Zero i dwa to dwa.
+Zero i jeden to jeden.
+Zero i trzy to trzy.
+Zero, cztery.
+Zero, cztery, dwa.
+Zero, cztery, jeden.
+Zero, cztery, pięć.
+Zero, cztery, trzy.
+Zero, cztery, trzy, dwa.
+Zero, dwa, cztery.
+Zero, dwa, jeden.
+Zero, dwa, pięć.
+Zero, dwa, trzy.
+Zero, dziesięć.
+Zero, jeden, cztery.
+Zero, jeden, dwa.
+Zero, jeden, pięć.
+Zero, osiem.
+Zero, pięć.
+Zero, pięć, dwa.
+Zero, trzy, cztery.
+Zero, trzy, cztery, dwa.
+Zero, trzy, dwa.
+Zero, trzy, jeden.
+# «Sowa ma dwa.» і «Kotek ma jeden.» не перезаписуємо: гра їх більше не каже (V9b — «Sowa ma dwie truskawki.»), нові речення запишуться як нові.

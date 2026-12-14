@@ -7,7 +7,7 @@ import { checkStory, generateFromSpec, storyAnswer, type StoryInstance } from '.
 import { StoryScene } from './View';
 import styles from './View.module.css';
 
-/** Усе, що читає голос: «Posłuchaj historyjki. W stawie pływają dwie rybki. Przypływają jeszcze trzy. Ile rybek jest teraz w stawie?» (або «Na obrazku są …»). */
+/** Усе, що читає голос: «Posłuchaj historyjki. W stawie pływają dwie rybki. Przypływają jeszcze trzy. Ile rybek jest teraz w stawie?» (або «Na obrazku widać …»). */
 const promptOf = (i: StoryInstance): string => (i.kind === 'join' ? storyJoin(i.object, i.a, i.b).full : storyCombine(i.object, i.other, i.a, i.b));
 
 /** «Historyjki» (BRIEF §7 гра 14): історія на 3 кадри → вибір із 3 плиток → «Gotowe» → «Brawo! Dwa dodać trzy równa się pięć.» і картка з прикладом. */

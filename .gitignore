@@ -23,3 +23,4 @@ voice-samples/
 design/v2/gen/*.webp
 design/v2/gen/*.jpg
 design/v2/gen/*.png
+voice-dump.json

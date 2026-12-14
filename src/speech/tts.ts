@@ -9,8 +9,10 @@
 //    (Promise — після останнього); бракує хоч одного речення — усе висловлювання каже браузерний голос;
 //  • subscribe() — для React (useTts) і для музики, що стихає під голосом (M2b).
 import { sharedClipAudio } from './clipAudio';
-import { warmClips } from './clipCache';
-import { clipUrl, clipsFor, loadClipManifest, splitSentences, type ClipManifest } from './clips';
+import { prefetchClip, warmClips } from './clipCache';
+import { cachedClipManifest, clipKey, clipUrl, clipsFor, loadClipManifest, splitSentences, type ClipManifest } from './clips';
+import { createManifestLoader } from './manifestLoader';
+import { createDiagRecorder, type FallbackReason, type VoiceEvent } from './ttsDiagnostics';
 import type {
   ClipEnv, RecordedStatus, SpeakOptions, SpeakResult, SynthLike, Tts, TtsConfig, TtsEnv, TtsState, TtsStatus, UtteranceLike,
 } from './ttsTypes';
@@ -55,6 +57,8 @@ interface Active {
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Тримаємо посилання на utterance/audio, щоб збирач сміття не з'їв подію end (відомий баг Chrome). */
   keep: unknown;
+  /** Запис діагностики (/#/dev/speech). */
+  ev: VoiceEvent;
 }
 
 export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
@@ -84,16 +88,30 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
   let lang: Lang = 'pl';
   let voicesSettled = !synth;
   let voiceWaiters: (() => void)[] = [];
-  /** Записи за мовою: ключа ще немає — не вантажили; null — записів немає (чи ще вантажаться). */
-  const manifests: Partial<Record<Lang, ClipManifest | null>> = {};
-  /** Мови, чий маніфест ще вантажиться, і фрази, що на нього чекають. */
-  const manifestLoading = new Set<Lang>();
-  let manifestWaiters: (() => void)[] = [];
+  const diag = createDiagRecorder(cfg.diagnostics ?? import.meta.env.DEV);
+  /** Фрази, що чекають маніфест, — окремо для кожної мови: подія однієї мови не будить фрази іншої. */
+  const manifestWaiters = new Map<Lang, (() => void)[]>();
+  /** Маніфест, з якого вже докачували записи (повторно не докачуємо той самий). */
+  const warmed = new Map<Lang, ClipManifest>();
+  const loader = createManifestLoader({
+    load: (l) => (clipEnv ? clipEnv.load(l) : Promise.resolve(null)),
+    cached: clipEnv?.cached ? (l) => clipEnv.cached!(l) : undefined,
+    onChange: (l) => {
+      const waiters = manifestWaiters.get(l) ?? [];
+      manifestWaiters.delete(l);
+      for (const w of waiters) w();
+      if (l === lang) {
+        syncRecorded();
+        warmLang(l, false);
+      }
+      diag.changed();
+    },
+  });
 
-  function flushManifestWaiters(): void {
-    const waiters = manifestWaiters;
-    manifestWaiters = [];
-    for (const w of waiters) w();
+  function waitManifest(l: Lang, fn: () => void): void {
+    const list = manifestWaiters.get(l) ?? [];
+    list.push(fn);
+    manifestWaiters.set(l, list);
   }
 
   function patch(p: Partial<TtsState>): void {
@@ -133,38 +151,30 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
   }
   // ---------- Записаний голос ----------
   function syncRecorded(): void {
-    const m = manifests[lang];
+    const m = loader.get(lang);
     const recorded: RecordedStatus = !m || Object.keys(m.clips).length === 0 ? 'none' : m.complete ? 'complete' : 'partial';
     if (recorded !== state.recorded) patch({ recorded });
   }
 
-  /** Записи мови вантажаться один раз; статус recorded — для мови гри; найчутніші записи мови гри докачуються для офлайну. */
+  /** Найчутніші записи мови гри докачуються для офлайну: раз для кожного нового маніфеста, і знову — при поверненні до мови. */
+  function warmLang(l: Lang, again: boolean): void {
+    const m = loader.get(l);
+    if (!m || !clipEnv?.warm || (!again && warmed.get(l) === m)) return;
+    warmed.set(l, m);
+    clipEnv.warm(l, m);
+  }
+
+  /** Маніфест мови вантажиться (з повторами після збоїв — manifestLoader.ts); статус recorded — для мови гри. */
   function loadRecorded(l: Lang): void {
-    if (clipEnv && !(l in manifests)) {
-      manifests[l] = null;
-      manifestLoading.add(l);
-      clipEnv.load(l).then(
-        (m) => {
-          manifests[l] = m;
-          manifestLoading.delete(l);
-          flushManifestWaiters();
-          if (l !== lang) return;
-          syncRecorded();
-          if (m) clipEnv.warm?.(l, m);
-        },
-        () => {
-          manifestLoading.delete(l); // немає записів — браузерний голос
-          flushManifestWaiters();
-        },
-      );
-    } else {
-      const m = manifests[l];
-      if (m) clipEnv?.warm?.(l, m);
-    }
+    if (!clipEnv) return syncRecorded();
+    const known = loader.status(l).phase !== 'idle';
+    loader.ensure(l);
+    if (known) warmLang(l, true);
     syncRecorded();
   }
 
   loadRecorded(lang);
+  env.onOnline?.(() => loader.wake());
 
   // ---------- Черга ----------
   /** Chrome губить speak(), викликаний одразу після cancel(), тому після скасування трохи чекаємо. */
@@ -183,6 +193,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     if (a.timer !== undefined) clearTimeout(a.timer);
     a.keep = undefined;
     if (active === a) active = null;
+    diag.update(a.ev, { result });
     a.job.resolve(result);
     pump();
   }
@@ -198,29 +209,59 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     begin(job);
   }
 
+  /** Речення висловлювання, яких немає в маніфесті. */
+  function missingIn(m: ClipManifest, text: string): string[] {
+    return splitSentences(text).filter((s) => !m.clips[clipKey(s)]);
+  }
+
+  function prefetchFiles(l: Lang, files: readonly string[]): void {
+    if (!clipEnv?.prefetch) return;
+    for (const f of files) clipEnv.prefetch(clipEnv.url(l, f));
+  }
+
   function begin(job: Job): void {
-    const a: Active = { job, done: false, stop: () => {}, timer: undefined, keep: undefined };
+    const a: Active = { job, done: false, stop: () => {}, timer: undefined, keep: undefined, ev: diag.start(lang, job.text) };
     active = a;
-    if (!clipEnv || !state.useRecorded) return speakSynth(a);
-    // Маніфест записів ще вантажиться (перші фрази після старту, повільна мережа телефона): чекаємо його, а не одразу браузерний голос.
-    // Файли визначаємо тут, а не в speak(): фраза, поставлена в чергу до маніфеста, теж звучатиме записом.
+    if (!clipEnv) return fallback(a, 'no-recordings');
+    if (!state.useRecorded) return fallback(a, 'recorded-off');
+    // Маніфест записів ще вантажиться (перші фрази після старту, повільна мережа телефона, повтор після збою): чекаємо його
+    // (не довше manifestWaitMs), а не одразу браузерний голос. Файли визначаємо тут, а не в speak(): фраза з черги теж звучатиме записом.
+    const l = lang;
     let decided = false;
-    const decide = (): void => {
+    const decide = (timedOut: boolean): void => {
       if (decided || a.done) return;
+      if (!timedOut && loader.pending(l)) return waitManifest(l, () => decide(false));
       decided = true;
       if (a.timer !== undefined) clearTimeout(a.timer);
       a.timer = undefined;
-      const files = clipsFor(manifests[lang], a.job.text);
-      if (files) playClips(a, clipEnv, files);
-      else speakSynth(a);
+      const m = loader.get(l);
+      if (!m) {
+        const phase = loader.status(l).phase;
+        return fallback(a, timedOut ? 'manifest-wait' : phase === 'none' ? 'no-recordings' : 'manifest-failed', {
+          error: loader.status(l).lastError ?? undefined,
+        });
+      }
+      const files = clipsFor(m, a.job.text);
+      if (!files) return fallback(a, 'not-recorded', { missing: missingIn(m, a.job.text) });
+      prefetchFiles(l, files.slice(1)); // наступні речення вантажаться, поки звучить перше
+      playClips(a, clipEnv, files);
     };
-    if (!manifestLoading.has(lang)) return decide();
-    manifestWaiters.push(decide);
-    a.timer = setTimeout(decide, manifestWaitMs);
+    if (!loader.pending(l)) return decide(false);
+    waitManifest(l, () => decide(false));
+    a.timer = setTimeout(() => decide(true), manifestWaitMs);
+  }
+
+  /** Браузерний голос (з причиною — для діагностики). */
+  function fallback(a: Active, reason: FallbackReason, extra: Partial<VoiceEvent> = {}): void {
+    diag.update(a.ev, { source: 'browser', reason, ...extra });
+    speakSynth(a);
   }
 
   function speakSynth(a: Active): void {
-    if (!synth) return finish(a, 'skipped');
+    if (!synth) {
+      diag.update(a.ev, { source: 'silent' });
+      return finish(a, 'skipped');
+    }
     refreshVoices(); // голоси могли з'явитися без події voiceschanged
     if (!voicesSettled && state.status === 'loading') {
       // Польські голоси ще вантажаться: чекаємо (не довше voiceWaitMs); до того часу фраза лишається «активною»
@@ -230,7 +271,10 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
       return;
     }
     const voice = pickVoiceFor(synth.getVoices(), lang, state.voiceURI);
-    if (!voice) return finish(a, 'skipped');
+    if (!voice) {
+      diag.update(a.ev, { source: 'silent', reason: a.ev.reason ?? 'no-voice' });
+      return finish(a, 'skipped');
+    }
 
     const u = env.makeUtterance(a.job.text);
     u.lang = voice.lang;
@@ -257,6 +301,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     const sentences = splitSentences(a.job.text);
     const l = lang;
     let i = 0;
+    diag.update(a.ev, { source: 'mp3', files: [...files] });
     const next = (): void => {
       if (a.done) return;
       const file = files[i];
@@ -270,7 +315,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
         if (settled || a.done) return;
         // Запис почав грати: далі сторож — за його тривалістю (довге речення на повільному телефоні не обірветься посередині)
         if (a.timer !== undefined) clearTimeout(a.timer);
-        a.timer = setTimeout(failed, clipWatchdogMs(audio.duration, audio.playbackRate));
+        a.timer = setTimeout(() => failed('clip-timeout'), clipWatchdogMs(audio.duration, audio.playbackRate));
       };
       const ended = (): void => {
         if (settled || a.done) return;
@@ -279,7 +324,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
         if (i >= files.length) finish(a, 'spoken');
         else a.timer = setTimeout(next, sentenceGapMs);
       };
-      const failed = (): void => {
+      const failed = (reason: FallbackReason, error?: unknown): void => {
         if (settled || a.done) return;
         settled = true;
         if (a.timer !== undefined) clearTimeout(a.timer);
@@ -291,18 +336,21 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
           /* ігноруємо */
         }
         a.job = { ...a.job, text: sentences.slice(i - 1).join(' ') || a.job.text };
-        speakSynth(a);
+        const name = error instanceof Error ? `${error.name}: ${error.message}` : undefined;
+        fallback(a, reason, { error: `${file}.mp3${name ? ` — ${name}` : ''}` });
       };
       audio.onended = ended;
-      audio.onerror = failed;
+      audio.onerror = () => failed('clip-error');
       a.keep = audio;
       a.stop = () => {
         audio.onended = null;
         audio.onerror = null;
         audio.pause();
       };
-      a.timer = setTimeout(failed, CLIP_START_MS);
-      audio.play().then(started, failed);
+      a.timer = setTimeout(() => failed('clip-timeout'), CLIP_START_MS);
+      audio.play().then(started, (error: unknown) =>
+        failed(error instanceof Error && error.name === 'NotAllowedError' ? 'clip-rejected' : 'clip-error', error),
+      );
     };
     next();
   }
@@ -325,6 +373,11 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     }
     if (!clean || !state.unlocked || hidden) return Promise.resolve('skipped');
     if (opts.interrupt) cancelAll();
+    if (active && clipEnv && state.useRecorded) {
+      // фраза стане в чергу: її записи вантажаться, поки звучить попередня
+      const files = clipsFor(loader.get(lang), clean);
+      if (files) prefetchFiles(lang, files);
+    }
     return new Promise<SpeakResult>((resolve) => {
       queue.push({ text: clean, rate: opts.rate ?? 1, resolve });
       pump();
@@ -352,6 +405,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
   function setHidden(next: boolean): void {
     hidden = next;
     if (next) stopAll('skipped');
+    else loader.wake(); // повернулись: маніфест, що не завантажився у фоні (чи застарів), пробуємо знову
   }
 
   /** Мова гри: голос, записи й статус («no-voice», якщо голосу цієї мови немає) — для неї; фраза старою мовою обривається. */
@@ -374,6 +428,8 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     setVolume: (volume) => patch({ volume: clamp(volume, 0, 1) }),
     setVoiceURI: (voiceURI) => patch({ voiceURI }),
     getState: () => state,
+    getDiagnostics: () => ({ events: diag.events(), missing: diag.missing(), manifest: loader.status(lang), lang }),
+    subscribeDiagnostics: (listener) => diag.subscribe(listener),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -390,6 +446,9 @@ export function browserEnv(): TtsEnv {
     typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const base = import.meta.env.BASE_URL;
   return {
+    onOnline: (listener) => {
+      if (typeof window !== 'undefined') window.addEventListener('online', listener);
+    },
     synth: hasSpeech ? (window.speechSynthesis as unknown as SynthLike) : undefined,
     makeUtterance: (text) => new SpeechSynthesisUtterance(text) as unknown as UtteranceLike,
     clips:
@@ -397,6 +456,8 @@ export function browserEnv(): TtsEnv {
         ? undefined
         : {
             load: (l) => loadClipManifest(base, l),
+            cached: (l) => cachedClipManifest(base, l),
+            prefetch: (url) => prefetchClip(url),
             url: (l, file) => clipUrl(base, l, file),
             ...sharedClipAudio(),
             warm: (l, m) => {

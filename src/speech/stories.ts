@@ -82,10 +82,11 @@ export function storyJoin(object: ObjectId, a: number, b: number): JoinStory {
   return { setup, arrival, question, full: `${STORY_INTRO} ${setup} ${arrival} ${question}` };
 }
 
-/** Історія «разом»: два набори різних предметів на картинці [do sprawdzenia]. */
+/** Історія «разом»: два набори різних предметів на картинці. «Widać» + знахідний («widać pięć rybek i jedną łódkę») — без узгодження
+ *  дієслова з числом: «są pięć rybek» було б помилкою (для 5+ — «jest»), а «jest/są» залежало б від першого числа. */
 export function storyCombine(first: ObjectId, second: ObjectId, a: number, b: number): string {
   if (localized) return localized.storyCombine(first, second, a, b);
   const x = sceneOf(first).noun;
   const y = sceneOf(second).noun;
-  return `${STORY_INTRO} Na obrazku są ${quantity(a, x)} i ${quantity(b, y)}. Ile jest razem?`;
+  return `${STORY_INTRO} Na obrazku widać ${quantity(a, x, true)} i ${quantity(b, y, true)}. Ile jest razem?`;
 }

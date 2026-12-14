@@ -17,5 +17,11 @@
     "pl": {
       "Czarny piesek!": "czarny piesek!"
     }
+  },
+  "context": {
+    "pl": {
+      "previous": "Liczymy razem po polsku.",
+      "maxChars": 60
+    }
   }
 }

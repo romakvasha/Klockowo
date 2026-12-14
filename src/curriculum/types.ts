@@ -194,7 +194,7 @@ export interface TenTask extends TaskBase {
   add?: Range;
 }
 
-/** Тип задачі «Historyjki»: join — було `a`, прийшло ще `b`; combine — два набори різних предметів («Na obrazku są…»); mixed — навмання. (Порівняння «о 2 більше» — W4/W7.) */
+/** Тип задачі «Historyjki»: join — було `a`, прийшло ще `b`; combine — два набори різних предметів («Na obrazku widać…»); mixed — навмання. (Порівняння «о 2 більше» — W4/W7.) */
 export type StoryKind = 'join' | 'combine' | 'mixed';
 
 /** «Historyjki» — історія на 3 кадри («було», «прийшло ще», «?»), вибір відповіді з 3 плиток, потім картка з прикладом «3 + 2 = 5». */

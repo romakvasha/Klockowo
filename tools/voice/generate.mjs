@@ -7,8 +7,11 @@
 //    перерваний запуск продовжується з того самого місця, а вже записане вдруге не оплачується.
 // --dry — лише план і кошторис (без ключа й кредитів); --limit N — не більше N нових речень (проба); --prune — прибрати записи,
 // яких гра вже не каже; --yes — без запитання «Продовжити?»; --workers N — запитів одночасно (Starter дозволяє 3);
-// --redo "речення" — записати це речення наново (не той наголос, шум), можна кілька разів; не допомагає (модель щоразу каже так само) —
-// інше написання для озвучки в config.json → respell.<мова> (напр. з малої літери).
+// --redo "речення" — записати це речення наново (не той наголос, шум), можна кілька разів; --redo-file шлях — те саме для списку
+// (по реченню в рядку, # — коментар); не допомагає (модель щоразу каже так само) — інше написання для озвучки в config.json →
+// respell.<мова> (напр. з малої літери). --critical — спершу всі репліки екранів і числа (вітання світів тощо), далі жадібно.
+// Контекст (V9e): кожне речення озвучуємо з сусідніми реченнями висловлювання (previous_text / next_text — не озвучуються),
+// а одиночні короткі («Zero.», «Sowa!») — з польським контекстом із config.json → context.<мова>: так модель не читає їх по-англійськи.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -27,8 +30,14 @@ const { values: args } = parseArgs({
     yes: { type: 'boolean', default: false },
     workers: { type: 'string', default: '3' },
     redo: { type: 'string', multiple: true, default: [] },
+    'redo-file': { type: 'string' },
+    critical: { type: 'boolean', default: false },
   },
 });
+if (args['redo-file']) {
+  const lines = readFileSync(args['redo-file'], 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  args.redo = [...args.redo, ...lines];
+}
 const lang = args.lang;
 const budget = Number(args.budget ?? 0); // без --budget — нових речень не записуємо (лише --redo)
 const limit = args.limit === undefined ? Infinity : Number(args.limit);
@@ -58,19 +67,35 @@ try {
 const sentences = new Map();
 for (const u of utterances) {
   u.keys = [];
-  for (const s of splitSentences(u.text)) {
+  const parts = splitSentences(u.text);
+  parts.forEach((s, i) => {
     const key = clipKey(s);
-    if (!key) continue;
+    if (!key) return;
     let e = sentences.get(key);
-    if (!e) sentences.set(key, (e = { variants: new Map() }));
+    if (!e) sentences.set(key, (e = { variants: new Map(), critical: false, context: null, contextWeight: -1 }));
     e.variants.set(s, (e.variants.get(s) ?? 0) + u.weight);
+    // «критичні» — числа й репліки екранів (вітання, похвала, підказки «Spróbujmy…»): їх записуємо й докачуємо першими
+    if (u.kind !== 'game') e.critical = true;
+    // контекст — сусіди в найчутнішому висловлюванні з цим реченням
+    if ((parts.length > 1 || e.context === null) && u.weight > e.contextWeight) {
+      e.context = { previous: parts.slice(0, i).join(' ') || undefined, next: parts.slice(i + 1).join(' ') || undefined };
+      e.contextWeight = parts.length > 1 ? u.weight : -0.5;
+    }
     if (!u.keys.includes(key)) u.keys.push(key);
-  }
+  });
 }
 for (const e of sentences.values()) {
   [[e.text]] = [...e.variants].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length);
   e.cost = e.text.length;
   e.weight = [...e.variants.values()].reduce((sum, w) => sum + w, 0);
+}
+
+/** Контекст для озвучки речення: сусіди з висловлювання; одиночне коротке — польський контекст із config.json (context.<мова>). */
+function contextFor(e) {
+  const own = e.context ?? {};
+  if (own.previous || own.next) return own;
+  const fallback = config.context?.[lang];
+  return fallback && e.text.length <= (fallback.maxChars ?? 24) ? { previous: fallback.previous, next: fallback.next } : {};
 }
 /** Скільки найчутніших записів гра тихо докачує після старту для офлайну (speech/clipCache.ts). */
 const CORE = 600;
@@ -110,6 +135,16 @@ for (const key of new Set(args.redo.flatMap((text) => splitSentences(text).map(c
   planned.add(key);
   order.push(key);
   planCost += sentences.get(key).cost;
+}
+if (args.critical) {
+  // спершу критичні (екрани, числа), найчутніші першими — незалежно від «чутності на символ»
+  const critical = [...sentences.entries()].filter(([k, e]) => e.critical && !done.has(k) && !planned.has(k)).sort((a, b) => b[1].weight - a[1].weight);
+  for (const [k, e] of critical) {
+    if (planCost + e.cost > budget || order.length >= limit) break;
+    planned.add(k);
+    order.push(k);
+    planCost += e.cost;
+  }
 }
 let open = spoken.filter((u) => !u.keys.every((k) => done.has(k)));
 for (;;) {
@@ -161,8 +196,12 @@ const after = new Set([...done, ...planned]);
 console.log(`План у межах ${fmt(budget)} символів: ${fmt(order.length)} нових речень, ${fmt(planCost)} символів (кредитів — не більше).`);
 console.log(`Після запису звучатиме записом: ${coverage(after)} того, що чує дитина. Решта — браузерний голос (цілими висловлюваннями, без змішування).`);
 if (args.dry) {
-  console.log('\nПерші речення плану:');
-  for (const k of order.slice(0, 12)) console.log(`  ${sentences.get(k).text}`);
+  console.log('\nПерші речення плану (у дужках — контекст, який не озвучується):');
+  for (const k of order.slice(0, args.redo.length > 0 ? 60 : 12)) {
+    const c = contextFor(sentences.get(k));
+    const around = [c.previous && `← «${c.previous}»`, c.next && `→ «${c.next}»`].filter(Boolean).join(' ');
+    console.log(`  ${sentences.get(k).text}${around ? `   (${around})` : ''}`);
+  }
   console.log('\nНайчутніше, що лишиться браузерним голосом:');
   for (const u of spoken.filter((x) => !x.keys.every((k) => after.has(k))).sort((a, b) => b.weight - a.weight).slice(0, 12)) {
     console.log(`  ${u.weight.toFixed(1).padStart(6)}  ${u.text}`);
@@ -174,9 +213,11 @@ if (args.dry) {
 function save() {
   const sorted = Object.fromEntries(Object.entries(clips).sort(([a], [b]) => a.localeCompare(b, lang)));
   const complete = [...sentences.keys()].every((key) => key in clips);
+  // докачуються першими: усі критичні (числа 0–100, екрани, похвала, вітання світів…), далі найчутніші ігрові
+  const rank = (key) => (sentences.get(key).critical ? 1e9 : 0) + sentences.get(key).weight;
   const core = Object.keys(clips)
     .filter((key) => sentences.has(key))
-    .sort((a, b) => sentences.get(b).weight - sentences.get(a).weight)
+    .sort((a, b) => rank(b) - rank(a))
     .slice(0, CORE)
     .map((key) => clips[key]);
   const text = `${JSON.stringify({ voice: voiceId, model: config.model, complete, core, clips: sorted }, null, 1)}\n`;
@@ -221,7 +262,8 @@ async function worker() {
     reserved += e.cost;
     try {
       // config.respell: інше написання лише для озвучки, коли модель вимовляє речення неправильно (D7: «Czarny» з великої — «dżarny»)
-      const result = await synthesize({ key, voiceId, text: config.respell?.[lang]?.[e.text] ?? e.text, lang, config });
+      const respell = config.respell?.[lang] ?? {};
+      const result = await synthesize({ key, voiceId, text: respell[e.text] ?? respell[k] ?? e.text, lang, config, context: contextFor(e) });
       // перезапис (--redo) — нове ім'я файла: у кеші телефонів не лишиться старий запис
       const name = createHash('sha1').update(k).digest('hex').slice(0, 12);
       const file = clips[k] === undefined ? name : `${name}-${createHash('sha1').update(result.audio).digest('hex').slice(0, 6)}`;

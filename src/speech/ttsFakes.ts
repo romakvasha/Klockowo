@@ -54,11 +54,14 @@ export class FakeAudio implements AudioLike {
   paused = false;
   duration = NaN;
   /** refuse — як iOS без дотику: play() відхиляється; hang — файл не вантажиться: play() не вирішується. */
-  constructor(public url: string, private refuse = false, private hang = false) {}
+  constructor(public url: string, private refuse = false, private hang = false, private errorName = 'NotAllowedError') {}
   play(): Promise<void> {
     this.played = true;
     if (this.hang) return new Promise<void>(() => undefined);
-    return this.refuse ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve();
+    if (!this.refuse) return Promise.resolve();
+    const error = new Error('play() refused');
+    error.name = this.errorName;
+    return Promise.reject(error);
   }
   pause(): void {
     this.paused = true;
@@ -82,8 +85,14 @@ export interface FakeClips {
   hang?: boolean;
   /** Тривалість кожного запису, с. */
   duration?: number;
-  /** Маніфест приходить лише після loaded() (повільна мережа); never — не приходить узагалі. */
-  slow?: boolean | 'never';
+  /** Маніфест приходить лише після loaded() (повільна мережа); never — не приходить узагалі; об'єкт — лише для названих мов. */
+  slow?: boolean | 'never' | Partial<Record<Lang, boolean>>;
+  /** Скільки перших запитів маніфеста мови закінчуються збоєм мережі (503, офлайн). */
+  failures?: Partial<Record<Lang, number>>;
+  /** Копія маніфеста в кеші браузера (Cache API). */
+  cached?: Partial<Record<Lang, ClipManifest>>;
+  /** play() відхиляється з цією назвою помилки (замість refuse). */
+  playError?: string;
 }
 
 export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake: FakeClips | null = null) {
@@ -92,19 +101,32 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
   const loads: Lang[] = [];
   const warms: Lang[] = [];
   let primes = 0;
-  let release = (): void => undefined;
+  const releases: Partial<Record<Lang, (() => void)[]>> = {};
+  const prefetches: string[] = [];
+  let online = (): void => undefined;
+  const failuresLeft: Partial<Record<Lang, number>> = { ...fake?.failures };
   const clips: ClipEnv | undefined = fake
     ? {
         load: (lang) => {
           loads.push(lang);
           const m = fake.manifests?.[lang] ?? null;
+          const left = failuresLeft[lang] ?? 0;
+          if (left > 0) {
+            failuresLeft[lang] = left - 1;
+            return Promise.reject(new Error('HTTP 503'));
+          }
           if (fake.slow === 'never') return new Promise(() => undefined);
-          if (fake.slow) return new Promise((resolve) => (release = () => resolve(m)));
+          const slow = typeof fake.slow === 'object' ? fake.slow[lang] === true : fake.slow === true;
+          if (slow) return new Promise((resolve) => (releases[lang] ??= []).push(() => resolve(m)));
           return Promise.resolve(m);
+        },
+        cached: fake.cached ? (lang) => Promise.resolve(fake.cached?.[lang] ?? null) : undefined,
+        prefetch: (url) => {
+          prefetches.push(url);
         },
         url: (lang, file) => `audio/${lang}/${file}.mp3`,
         make: (url) => {
-          const a = new FakeAudio(url, fake.refuse, fake.hang);
+          const a = new FakeAudio(url, fake.refuse || fake.playError !== undefined, fake.hang, fake.playError);
           if (fake.duration !== undefined) a.duration = fake.duration;
           audios.push(a);
           return a;
@@ -117,6 +139,17 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
         },
       }
     : undefined;
-  const tts = createTts({ synth, makeUtterance: (t) => new FakeUtterance(t), clips }, cfg);
-  return { synth, tts, audios, loads, warms, primes: () => primes, loaded: () => release() };
+  const tts = createTts(
+    { synth, makeUtterance: (t) => new FakeUtterance(t), clips, onOnline: (l) => (online = l) },
+    cfg,
+  );
+  /** Маніфест «повільної» мови нарешті прийшов (без мови — усі, що чекають). */
+  const loaded = (lang?: Lang): void => {
+    for (const l of lang ? [lang] : (Object.keys(releases) as Lang[])) {
+      const list = releases[l] ?? [];
+      releases[l] = [];
+      for (const r of list) r();
+    }
+  };
+  return { synth, tts, audios, loads, warms, prefetches, primes: () => primes, loaded, online: () => online() };
 }

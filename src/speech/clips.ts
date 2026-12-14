@@ -59,11 +59,26 @@ function isManifest(data: unknown): data is ClipManifest {
   return typeof clips === 'object' && clips !== null && Object.values(clips).every((v) => typeof v === 'string');
 }
 
-/** Читає public/audio/<мова>/manifest.json. Немає файлу чи він зіпсований — null (усе каже браузерний голос). */
+const manifestUrl = (baseUrl: string, lang: string): string => `${baseUrl}audio/${lang}/manifest.json`;
+
+/** Читає public/audio/<мова>/manifest.json з мережі. 404/410 — null (записів цієї мови немає, браузерний голос).
+ *  Збій мережі, 5xx, обірваний чи зіпсований файл — виняток: це тимчасово, manifestLoader.ts спробує ще (V9c). */
 export async function loadClipManifest(baseUrl: string, lang: string): Promise<ClipManifest | null> {
+  const res = await fetch(manifestUrl(baseUrl, lang));
+  if (res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data: unknown = await res.json();
+  if (!isManifest(data)) throw new Error('manifest.json: nieprawidłowy format');
+  return data;
+}
+
+/** Остання копія маніфеста з кешу service worker (Cache API), без мережі: гра починає одразу, а свіжий маніфест із мережі
+ *  потім її замінює. Немає кешу (перший візит, npm run dev, http без https) — null. */
+export async function cachedClipManifest(baseUrl: string, lang: string): Promise<ClipManifest | null> {
+  if (typeof caches === 'undefined' || typeof location === 'undefined') return null;
   try {
-    const res = await fetch(`${baseUrl}audio/${lang}/manifest.json`);
-    if (!res.ok) return null;
+    const res = await caches.match(new URL(manifestUrl(baseUrl, lang), location.href).href);
+    if (!res?.ok) return null;
     const data: unknown = await res.json();
     return isManifest(data) ? data : null;
   } catch {

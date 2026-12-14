@@ -241,3 +241,15 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* Діагностика голосу: довгі репліки переносяться, а не розтягують сторінку */
+.wrapCells td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.wrapCells td:first-child {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

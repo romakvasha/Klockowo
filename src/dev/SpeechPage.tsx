@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { DiagnosticsPanel } from './speech/DiagnosticsPanel';
 import { LinesList } from './speech/LinesList';
 import { MusicPanel } from './speech/MusicPanel';
 import { NumberGrid } from './speech/NumberGrid';
@@ -8,7 +9,7 @@ import { VoicePanel } from './speech/VoicePanel';
 import devStyles from './Dev.module.css';
 import styles from './speech/Speech.module.css';
 
-/** /#/dev/speech — голос, звуки (M2) і музика (M2b): стан, число + предмет → фраза → озвучення, числа 0–100, репліки, ефекти, музика. */
+/** /#/dev/speech — голос, звуки (M2) і музика (M2b): стан, діагностика джерела звуку (V9d), число + предмет → фраза → озвучення, числа 0–100, репліки, ефекти, музика. */
 export function SpeechPage() {
   return (
     <main className={devStyles.page}>
@@ -20,6 +21,7 @@ export function SpeechPage() {
       </p>
       <div className={styles.stack}>
         <VoicePanel />
+        <DiagnosticsPanel />
         <PhraseLab />
         <NumberGrid />
         <LinesList />

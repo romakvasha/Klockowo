@@ -66,7 +66,7 @@ describe('англійська: шаблони', () => {
     expect(countLabel(OBJECTS.kwiatek)).toBe('Count the flowers');
     expect(compareAnswer(ANIMALS.lisek, false, OBJECTS.marchewka)).toBe('the fox has fewer carrots');
     expect(compareAnswer(null, true, OBJECTS.marchewka)).toBe('the same');
-    expect(animalHas(ANIMALS.myszka, 7)).toBe('The mouse has seven.');
+    expect(animalHas(ANIMALS.myszka, 7, OBJECTS.jablko)).toBe('The mouse has seven.'); // англійську запис не змінюємо (V9b — лише польська)
     expect(missionLine('kaczuszka', OBJECTS.kaczuszka)).toBe('The ducklings are lost! Will you help count them?');
     expect(missionLine('motyl', OBJECTS.motyl)).toBe('The butterflies are waiting for you! Will you help count them?');
   });
