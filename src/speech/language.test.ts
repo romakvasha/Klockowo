@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { normalizeSettings } from '../store/normalize';
 import { defaultSettings } from '../store/defaults';
-import { availableLanguages, getLanguage, setLanguage } from './language';
+import { availableLanguages, getLanguage, pickerLanguages, setLanguage } from './language';
 import { LANGS, isLang } from './langCode';
 import { BUTTONS, PL_LINES, PRAISE, setLineTables, setLineTemplates, thereIs, type LineTemplates } from './lines';
 import { OBJECTS, PL_NOUNS, setNounTables } from './nouns';
@@ -35,6 +35,13 @@ describe('мова гри: польська за замовчуванням', ()
       expect(BUTTONS.play).toBe('Graj!');
     }
     expect(availableLanguages()[0]).toBe('pl');
+  });
+
+  it('перемикач: PL і UA; англійська під капотом — видно лише тоді, коли вона вже обрана', () => {
+    expect(availableLanguages()).toContain('en');
+    expect(pickerLanguages('pl')).toEqual(['pl', 'uk']);
+    expect(pickerLanguages('uk')).toEqual(['pl', 'uk']);
+    expect(pickerLanguages('en')).toEqual(['pl', 'en', 'uk']);
   });
 
   it('isLang: лише pl, uk, en', () => {

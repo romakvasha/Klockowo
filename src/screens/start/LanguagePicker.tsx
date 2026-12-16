@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { shouldShowNoVoice } from '../../session/noVoice';
-import { availableLanguages, useLanguage } from '../../speech/language';
+import { pickerLanguages, useLanguage } from '../../speech/language';
 import { LANG_BCP47, LANG_CODES, LANG_NATIVE_NAMES, type Lang } from '../../speech/langCode';
 import { tts } from '../../speech/tts';
 import { useAppStore } from '../../store';
@@ -12,12 +12,12 @@ let greet: Lang | null = null;
 
 /** Вибір мови гри на Start: «PL», «UA», «EN» — круглі кнопки, як шестерня батьків (дорослий елемент, 64 px); обрана — заливка й галочка
  *  (не лише колір). Дотик перемикає мову гри й мову панелі батьків; голос називає мову, а якщо голосу цієї мови в браузері немає — екран «Brak głosu».
- *  Поки перекладено лише польську, перемикача не видно. */
+ *  Видно лише мови із записаним голосом (PICKER_LANGS: «PL», «UA»); англійська — під капотом. Якщо мова одна, перемикача не видно. */
 export function LanguagePicker() {
   const navigate = useNavigate();
   const current = useLanguage();
   const update = useAppStore((s) => s.updateSettings);
-  const langs = availableLanguages();
+  const langs = pickerLanguages(current);
 
   useEffect(() => {
     if (greet !== current) return;

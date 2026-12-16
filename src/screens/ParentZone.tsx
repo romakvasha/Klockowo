@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from 'react-router';
 import { parentAccess } from '../parent/access';
 import { panelText } from '../parent/text';
-import { LANG_NATIVE_NAMES, LANGS } from '../speech/langCode';
+import { LANG_NATIVE_NAMES, LANGS, PICKER_LANGS } from '../speech/langCode';
 import { selectActiveProfile, selectActiveProgress, useAppStore } from '../store';
 import { BackupSection } from './parent/BackupSection';
 import { OverviewSection } from './parent/OverviewSection';
@@ -11,7 +11,7 @@ import { SettingsSection } from './parent/SettingsSection';
 import { SkillsSection } from './parent/SkillsSection';
 import styles from './parent/Parent.module.css';
 
-/** Strefa rodzica (BRIEF §6 п.15): спокійний дорослий стиль (текст 18 px, кнопки від 44 px), перемикач «Język panelu: Polski / Українська / English». Сюди веде лише Bramka rodzica (дозвіл на 15 хв
+/** Strefa rodzica (BRIEF §6 п.15): спокійний дорослий стиль (текст 18 px, кнопки від 44 px), перемикач «Język panelu: Polski / Українська» (English — під капотом, видно лише коли вже обрана). Сюди веде лише Bramka rodzica (дозвіл на 15 хв
  *  у sessionStorage). Розділи: Podsumowanie, Ostatnia sesja, Mapa umiejętności, Postępy, Trudności, Ustawienia, Profile, Kopia zapasowa. */
 export function ParentZone() {
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ export function ParentZone() {
         <h1 className={styles.zoneTitle}>{t.title}</h1>
         <div className={styles.lang} role="group" aria-label={t.language}>
           <span>{t.language}:</span>
-          {LANGS.map((code) => (
+          {LANGS.filter((code) => PICKER_LANGS.includes(code) || code === lang).map((code) => (
             <button key={code} type="button" lang={code} aria-pressed={lang === code} className={styles.langButton} onClick={() => update({ panelLanguage: code })}>
               {LANG_NATIVE_NAMES[code]}
             </button>

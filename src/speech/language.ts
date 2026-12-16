@@ -2,7 +2,7 @@
 // (numberWords.ts), історій (stories.ts) і шаблонів, мову голосу (tts) та `<html lang>`. Компоненти імпортують ті самі імена й мови не знають;
 // після перемикання App перемонтовує екрани (useLanguage), тож усе перечитується вже новою мовою. Польські тексти від інших мов не залежать.
 import { useSyncExternalStore } from 'react';
-import { LANG_BCP47, LANGS, type Lang } from './langCode';
+import { LANG_BCP47, LANGS, PICKER_LANGS, type Lang } from './langCode';
 import { EN_PACK } from './lang/en';
 import { UK_PACK } from './lang/uk';
 import { PL_LINES, setLineTables, setLineTemplates, type LineTables, type LineTemplates } from './lines';
@@ -33,6 +33,11 @@ export const getLanguage = (): Lang => current;
 /** Мови з повним перекладом — у порядку перемикача. */
 export function availableLanguages(): Lang[] {
   return LANGS.filter((lang) => PACKS[lang] !== undefined);
+}
+
+/** Мови для перемикача: перекладені й не приховані (PICKER_LANGS) — плюс поточна, якщо вона прихована. */
+export function pickerLanguages(current: Lang = getLanguage()): Lang[] {
+  return availableLanguages().filter((lang) => PICKER_LANGS.includes(lang) || lang === current);
 }
 
 /** Перемикає мову гри. Невідома чи ще не перекладена — польська. */
