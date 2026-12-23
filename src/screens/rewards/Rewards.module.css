@@ -210,6 +210,18 @@
 }
 
 /* вільна сцена: полотно кольору світу й лоток наліпок */
+.scene {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--kl-space-2);
+  min-height: 0;
+}
+
+.picks {
+  display: contents;
+}
+
 .canvas {
   position: relative;
   flex: 1;
@@ -299,5 +311,117 @@
   .tab {
     width: 80px;
     height: 80px;
+  }
+
+  /* наліпки — смуга, що гортається пальцем; «від початку» завжди видно поруч. Відступи — місце для кільця вибраної й пупирців */
+  .tray {
+    flex-wrap: nowrap;
+  }
+
+  .picks {
+    display: flex;
+    flex: 1;
+    gap: 14px;
+    min-width: 0;
+    margin: -14px -10px;
+    padding: 14px 10px;
+    overflow: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+
+  .pick {
+    flex: none;
+  }
+
+  .canvas {
+    min-height: 150px;
+  }
+}
+
+/* вертикально: 8 вкладок — двома рядами по чотири */
+@media (max-width: 600px) and (orientation: portrait) {
+  .bar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .title {
+    padding: 6px 14px;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 8px;
+    justify-items: center;
+  }
+
+  .tab {
+    width: min(80px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* боком: панель і вкладки — в один ряд, у сцені наліпки стовпчиком ліворуч від полотна */
+@media (max-height: 500px) and (orientation: landscape) {
+  .page:has(.tabs) {
+    /* 10 кнопок в один ряд: на 844 px — по 72, на 740 — 63, на 667 — 57 */
+    --tab-gap: clamp(3px, calc((var(--kl-vw) - 640px) / 8), 8px);
+    --tab: clamp(56px, calc((var(--kl-vw) - 2 * var(--kl-edge-safe) - var(--kl-space-2) - 1px - 8 * var(--tab-gap)) / 10), 80px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .page:has(.tabs) .title {
+    display: none;
+  }
+
+  .page:has(.tabs) > :not(.bar, .tabs) {
+    grid-column: 1 / -1;
+  }
+
+  .page:has(.tabs) .bar,
+  .tabs {
+    flex-wrap: nowrap;
+    gap: var(--tab-gap, 8px);
+  }
+
+  .page:has(.tabs) .bar > button,
+  .tab {
+    flex: none;
+    width: var(--tab, 80px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .scene {
+    flex-direction: row;
+    height: calc(var(--kl-vh) - 2 * var(--kl-edge-safe) - var(--tab) - var(--kl-space-2));
+  }
+
+  .tray {
+    flex-direction: column;
+  }
+
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(2, 64px);
+    gap: 12px 8px;
+    align-content: start;
+    min-height: 0;
+    margin: -10px -14px;
+    padding: 10px 14px;
+  }
+
+  .pick {
+    width: 64px;
+    height: 64px;
+  }
+
+  .pick img {
+    width: 48px;
   }
 }

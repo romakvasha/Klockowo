@@ -89,26 +89,29 @@ function FreeScene({ animals }: { animals: readonly AnimalId[] }) {
   };
 
   return (
-    <>
-      <div className={styles.tray} role="radiogroup" aria-label={ALBUM.scene}>
-        {animals.map((a) => (
-          <button
-            key={a}
-            type="button"
-            role="radio"
-            aria-checked={selected === a}
-            aria-label={ANIMALS[a].one}
-            className={`kl-brick kl-studs ${styles.pick}`}
-            data-brick="white"
-            data-selected={selected === a}
-            onClick={() => {
-              setSelected(a);
-              void tts.speak(`${cap(ANIMALS[a].one)}!`, { interrupt: true });
-            }}
-          >
-            <img src={animalUrl(a, true)} alt="" draggable={false} />
-          </button>
-        ))}
+    <div className={styles.scene}>
+      <div className={styles.tray}>
+        {/* на телефоні — смуга, що гортається: інакше полотно опиняється під екраном */}
+        <div className={styles.picks} role="radiogroup" aria-label={ALBUM.scene}>
+          {animals.map((a) => (
+            <button
+              key={a}
+              type="button"
+              role="radio"
+              aria-checked={selected === a}
+              aria-label={ANIMALS[a].one}
+              className={`kl-brick kl-studs ${styles.pick}`}
+              data-brick="white"
+              data-selected={selected === a}
+              onClick={() => {
+                setSelected(a);
+                void tts.speak(`${cap(ANIMALS[a].one)}!`, { interrupt: true });
+              }}
+            >
+              <img src={animalUrl(a, true)} alt="" draggable={false} />
+            </button>
+          ))}
+        </div>
         <IconButton icon="retry" label={ALBUM.clear} size={72} onClick={() => setPlaced([])} />
       </div>
       <div className={styles.canvas} onClick={put} onKeyDown={putByKey} role="group" aria-label={ALBUM.scene} tabIndex={0}>
@@ -129,7 +132,7 @@ function FreeScene({ animals }: { animals: readonly AnimalId[] }) {
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
