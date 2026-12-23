@@ -1,6 +1,6 @@
 // Типи голосу (Tts, TtsState…) і «навколишнє середовище» (SynthLike, ClipEnv…), яке в браузері справжнє, а в тестах підроблене.
 // Їх реекспортує tts.ts: усі споживачі імпортують лише з tts.ts.
-import type { ClipPlayer } from './clipPlayer';
+import type { ClipPlayer, Sound } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { VoiceDiagnostics } from './ttsDiagnostics';
 import type { Lang } from './langCode';
@@ -83,7 +83,7 @@ export interface ClipEnv {
   /** Маніфест записів мови (voice/manifests/); null — записів мови немає; виняток — тимчасовий збій (буде повтор). */
   load(lang: Lang): Promise<ClipManifest | null>;
   url(lang: Lang, file: string): string;
-  player: ClipPlayer;
+  player: ClipPlayer<Sound>;
   /** Маніфест мови гри завантажено: записи — докачувати для офлайну (voicePack.ts). */
   pack?(lang: Lang, manifest: ClipManifest): void;
 }

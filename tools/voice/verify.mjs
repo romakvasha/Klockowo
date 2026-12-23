@@ -1,11 +1,13 @@
 // Перевірка голосу перед кожною збіркою (V10e): `npm run voice:verify`, частина `npm run build`. Без мережі, ключа й кредитів.
 // 1) маніфест кожної мови: усі файли на місці, цілі й справді mp3; ключі — як їх шукає гра;
-// 2) мови «лише записи» (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
+// 2) вирізки (<мова>.cuts.json): кожна — відрізок запису з маніфеста;
+// 3) мови «лише записи» (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
 //    а на сайті лишається попередня версія: дитина не почує ні тиші, ні робота.
 // `--all` — ще й скільки бракує решті мов.
-import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { openApp } from './app.mjs';
-import { audioDir, manifestPath, readManifest } from './manifest.mjs';
+import { audioDir, manifestPath, readCuts, readManifest } from './manifest.mjs';
+import { mp3Seconds } from './mp3.mjs';
 
 const LANGS = ['pl', 'uk', 'en'];
 const SHOW = 12;
@@ -31,7 +33,7 @@ const fail = (title, items) => {
 };
 
 try {
-  const { manifestProblems, coverage } = await app.load('/src/dev/voice/verify.ts');
+  const { manifestProblems, cutProblems, coverage } = await app.load('/src/dev/voice/verify.ts');
   const { RECORDED_ONLY } = await app.load('/src/speech/voicePolicy.ts');
   const { setLanguage } = await app.load('/src/speech/language.ts');
   const { allSentences } = await app.load('/src/dev/voice/domain.ts');
@@ -51,11 +53,16 @@ try {
     if (problems.length > 0) fail(`${lang}: маніфест і файли не збігаються`, problems);
     else console.log(`✓ ${lang}: ${used.length} записів на місці${files.size > used.length ? ` (і ${files.size - used.length} старих, поза маніфестом)` : ''}`);
 
+    const cuts = readCuts(lang);
+    const broken = cutProblems(cuts, manifest.clips, (file) => (files.has(`${file}.mp3`) ? mp3Seconds(readFileSync(`${dir}${file}.mp3`)) : 0));
+    if (broken.length > 0) fail(`${lang}: вирізки не збігаються із записами (зробити наново: node tools/voice/cuts.mjs --lang ${lang})`, broken);
+    else if (Object.keys(cuts).length > 0) console.log(`✓ ${lang}: ${Object.keys(cuts).length} вирізок — у межах своїх записів`);
+
     if (!only && !all) continue;
     setLanguage(lang);
     const sentences = [...(await allSentences()).keys()];
-    const { grades, unvoiced } = coverage(lang, manifest.clips, sentences);
-    const how = `цілим записом ${grades.whole ?? 0}, іншими словами ${grades.same ?? 0}, шматками ${grades.cut ?? 0}, коротше ${grades.short ?? 0}`;
+    const { grades, unvoiced } = coverage(lang, { ...cuts, ...manifest.clips }, sentences);
+    const how = `цілим записом ${grades.whole ?? 0}, іншими словами ${grades.same ?? 0}, з вирізок ${grades.cut ?? 0}, коротше ${grades.short ?? 0}`;
     if (unvoiced.length === 0) console.log(`✓ ${lang}: усі ${sentences.length} речень гри звучать записами (${how})`);
     else if (only) fail(`${lang}: немає чим сказати (дописати: docs/VOICE.md)`, unvoiced);
     else console.log(`· ${lang}: ${unvoiced.length} із ${sentences.length} речень ще каже браузерний голос (${how})`);

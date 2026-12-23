@@ -32,7 +32,7 @@ try {
 } finally {
   await app.close();
 }
-const { clips } = readManifest(lang);
+const { clips } = readManifest(lang); // без вирізок (cuts.mjs): проба порівнює саме заміни; складені речення — cutsPage.mjs
 const audio = {}; // назва → base64: усе вбудовано в сторінку
 const existing = (file) => {
   audio[file] ??= readFileSync(`${ROOT}public/audio/${lang}/${file}.mp3`).toString('base64');
@@ -112,7 +112,7 @@ const without = (key) => Object.fromEntries(Object.entries(clips).filter(([k]) =
 const ruled = (text) => {
   const v = voiceSentence(lang, without(clipKey(text)), text);
   const names = Object.fromEntries(Object.entries(clips).map(([k, f]) => [f, k]));
-  return v && { grade: v.grade, says: v.parts.map((p) => names[p.file]).join(' · '), play: v.parts.map((p) => ({ file: existing(p.file), gapMs: p.gapMs })) };
+  return v && { grade: v.grade, says: v.parts.map((p) => names[p.pieces[0].file]).join(' · '), play: v.parts.map((p) => ({ file: existing(p.pieces[0].file), gapMs: p.gapMs })) };
 };
 const whole = (text) => (clips[clipKey(text)] ? [{ file: existing(clips[clipKey(text)]) }] : null);
 

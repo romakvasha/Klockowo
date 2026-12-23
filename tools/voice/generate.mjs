@@ -1,14 +1,15 @@
 // Запис голосу для гри: node tools/voice/generate.mjs --lang pl --pack whole,things [--dry] [--limit 20] [--credits 3000]
-// 1) Що записувати — пакети з точного переліку реплік (src/dev/voice/units.ts, кошторис — units.mjs): must, whole, things, cuts, sums20,
-//    stories, answers, sums100. Найчутніше — першим: перерваний чи обмежений запуск уже дає найбільше.
+// 1) Що записувати — пакети з точного переліку реплік (src/dev/voice/units.ts, кошторис — units.mjs): must, donors, whole, things,
+//    stories, answers, sums. Найчутніше — першим: перерваний чи обмежений запуск уже дає найбільше.
 // 2) Озвучка ElevenLabs (голос і модель — config.json) у public/audio/<мова>/<хеш>.mp3; маніфест (manifest.mjs) оновлюється після кожного
 //    файла: перерваний запуск продовжується з того самого місця, а вже записане вдруге не оплачується.
+// 3) Після запису — вирізки (cuts.mjs): нові речення дають нові частини для незаписаних, а перезаписані (--redo) — свої старі втрачають.
 // --dry — лише план і кошторис (без ключа й кредитів); --limit N — не більше N записів (проба); --credits N — не більше ≈ N кредитів;
 // --yes — без запитання; --workers N — запитів одночасно (Starter дозволяє 3).
 // --redo "речення" — записати наново (не той наголос, шум), можна кілька разів; --redo-file шлях — те саме списком (по реченню в рядку,
 // # — коментар). Модель щоразу каже так само — інше написання для озвучки в config.json → respell.<мова> (напр. з малої літери).
 // Новий запис дістає нове ім'я файла, а старий лишається: ще не оновлений телефон просить саме його. --prune прибирає старі файли й записи
-// фраз, яких гра вже не каже і якими правила голосу нічого не замінюють, — запускайте його не раніше ніж за тиждень після оновлення сайту.
+// фраз, яких гра вже не каже, якими правила голосу нічого не замінюють і з яких нічого не вирізано, — запускайте його не раніше ніж за тиждень після оновлення сайту.
 // Контекст (V9e): кожне речення озвучуємо із сусідніми реченнями висловлювання (previous_text / next_text — не озвучуються й не оплачуються),
 // а одиночні короткі («Zero.», «Sowa!») — з контекстом із config.json → context.<мова>: так модель не читає їх по-англійськи.
 import { createHash } from 'node:crypto';
@@ -17,7 +18,7 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { openApp } from './app.mjs';
 import { apiKey, CREDITS_PER_CHAR, loadConfig, subscription, synthesize } from './eleven.mjs';
-import { audioDir, readManifest, writeManifest } from './manifest.mjs';
+import { audioDir, readCuts, readManifest, writeCuts, writeManifest } from './manifest.mjs';
 
 const { values: args } = parseArgs({
   options: {
@@ -34,8 +35,6 @@ const { values: args } = parseArgs({
   },
 });
 const { lang } = args;
-/** Скільки найчутніших записів гра докачує одразу після старту (speech/voicePack.ts); решта — кнопкою в Strefa rodzica. */
-const CORE = 600;
 const fmt = (n) => Math.round(n).toLocaleString('uk-UA');
 const stop = (message) => {
   console.error(message);
@@ -49,6 +48,9 @@ if (old && Object.keys(old.clips).length > 0 && (old.voice !== voiceId || old.mo
   stop(`Записи «${lang}» зроблено іншим голосом чи моделлю (${old.voice} · ${old.model}). Два голоси в грі не змішуємо: щоб записати все заново,\nспорожніть "clips" у маніфесті мови (src/speech/voice/manifests/).`);
 }
 const clips = { ...(old?.clips ?? {}) };
+let cuts = readCuts(lang);
+/** Усе, чим гра вміє говорити: записи й вирізки з них. */
+const voice = () => ({ ...cuts, ...clips });
 const DIR = audioDir(lang);
 mkdirSync(DIR, { recursive: true });
 
@@ -70,6 +72,10 @@ const wanted = args.pack.flatMap((list) => list.split(',')).map((id) => id.trim(
 const unknown = wanted.filter((id) => !(id in PACKS));
 if (unknown.length > 0) stop(`Немає пакета ${unknown.join(', ')}. Є: ${Object.keys(PACKS).join(', ')}.`);
 
+if (wanted.includes('donors') && Object.keys(cuts).length === 0) {
+  stop(`Спершу — вирізки з готових записів: node tools/voice/cuts.mjs --lang ${lang} (0 кредитів). Без них пакет donors записував би й те, що вже є звідки вирізати.`);
+}
+
 const redoLines = args['redo-file'] ? readFileSync(args['redo-file'], 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : [];
 const redo = new Map([...args.redo, ...redoLines].flatMap(splitSentences).map((text) => [clipKey(text), { key: clipKey(text), text }]));
 if (redo.size > 0) {
@@ -80,10 +86,10 @@ if (redo.size > 0) {
     redo.delete(key);
   }
 }
-const packs = wanted.length > 0 ? await game.recordingPacks(lang, clips) : {};
+const packs = wanted.length > 0 ? await game.recordingPacks(lang, voice(), heard) : {};
 const fresh = wanted.flatMap((id) => packs[id]).filter((unit) => !redo.has(unit.key));
 const around = redo.size + fresh.length > 0 ? await game.contexts(heard) : new Map();
-let plan = [[...redo.values()], fresh].flatMap((units) => game.takes(lang, clips, units, heard, around));
+let plan = [[...redo.values()], fresh].flatMap((units) => game.takes(lang, voice(), units, heard, around));
 if (args.limit !== undefined) plan = plan.slice(0, Number(args.limit));
 if (args.credits !== undefined) {
   let left = Number(args.credits) / CREDITS_PER_CHAR;
@@ -94,13 +100,13 @@ const chars = plan.reduce((sum, take) => sum + take.text.length, 0);
 const shares = (have) => {
   const s = game.heardShares(lang, have, heard);
   const pct = (x) => `${x.toFixed(1).replace('.', ',')} %`;
-  return `цілим записом ${pct(s.whole)}, іншими словами ${pct(s.same)}, шматками ${pct(s.cut)}, коротше ${pct(s.short)}, нічим ${pct(s.none)}`;
+  return `цілим записом ${pct(s.whole)}, іншими словами ${pct(s.same)}, з вирізок ${pct(s.cut)}, коротше ${pct(s.short)}, нічим ${pct(s.none)}`;
 };
 console.log(`Мова ${lang} · голос ${voiceId} · ${config.model} · записано ${fmt(Object.keys(clips).length)}`);
-console.log(`Зараз дитина чує: ${shares(clips)}.`);
+console.log(`Зараз дитина чує: ${shares(voice())}.`);
 if (plan.length > 0) {
   console.log(`План: ${fmt(plan.length)} записів, ${fmt(chars)} символів ≈ ${fmt(chars * CREDITS_PER_CHAR)} кредитів (не більше ${fmt(chars)}).`);
-  console.log(`Після запису:     ${shares({ ...clips, ...Object.fromEntries(plan.map((take) => [take.key, 'new'])) })}.`);
+  console.log(`Після запису:     ${shares(game.withUnits(voice(), plan))}.`);
 }
 
 /** Одиночному короткому реченню — контекст із config.json (context.<мова>). */
@@ -115,8 +121,12 @@ function contextFor(take) {
 async function save(final) {
   const head = { voice: voiceId, model: config.model, complete: old?.complete ?? false, bytes: old?.bytes ?? 0, core: old?.core ?? [] };
   if (final) {
-    head.complete = await game.isComplete(lang, clips);
-    head.core = game.coreFiles(lang, clips, heard, CORE);
+    // вирізки з файла, який замінено новим записом, більше не годяться
+    const files = new Set(Object.values(clips));
+    const kept = Object.fromEntries(Object.entries(cuts).filter(([, [file]]) => files.has(file)));
+    if (Object.keys(kept).length < Object.keys(cuts).length) writeCuts(lang, (cuts = kept));
+    head.complete = await game.isComplete(lang, voice());
+    head.core = game.coreFiles(lang, voice(), heard, game.CORE_SIZE);
     head.bytes = [...new Set(Object.values(clips))].reduce((sum, file) => sum + statSync(`${DIR}${file}.mp3`).size, 0);
   }
   writeManifest(lang, { ...head, clips });
@@ -124,9 +134,9 @@ async function save(final) {
 }
 
 async function prune() {
-  const useful = await game.usefulKeys(lang);
-  const extra = Object.keys(clips).filter((key) => !useful.has(key));
-  const used = new Set(Object.entries(clips).filter(([key]) => useful.has(key)).map(([, file]) => `${file}.mp3`));
+  const extra = game.unusedKeys(lang, clips, cuts, await game.usefulKeys(lang));
+  const gone = new Set(extra);
+  const used = new Set(Object.entries(clips).filter(([key]) => !gone.has(key)).map(([, file]) => `${file}.mp3`));
   const files = readdirSync(DIR).filter((file) => file.endsWith('.mp3') && !used.has(file));
   console.log(`--prune: записів, яких гра вже не каже, — ${fmt(extra.length)}; зайвих файлів — ${fmt(files.length)}.`);
   if (args.dry) return;
@@ -190,6 +200,6 @@ await Promise.all(Array.from({ length: Math.max(1, Number(args.workers)) }, work
 const { complete, bytes } = await save(true);
 if (failure) stop(`\nЗупинилось на «${failure.text}»: ${failure.message}\nЗаписане збережено — повторний запуск продовжить із цього місця.`);
 console.log(`\nГотово: ${fmt(Object.keys(clips).length)} записів (${fmt(bytes / 1e6)} МБ), витрачено ≈ ${fmt(spent)} кредитів.`);
-console.log(`Тепер дитина чує: ${shares(clips)}.`);
-console.log(`Далі: послухати — node tools/voice/compare.mjs --lang ${lang}; перевірити — npm run voice:verify; закомітити public/audio/${lang}/ і маніфест.`);
+console.log(`Тепер дитина чує: ${shares(voice())}.`);
+console.log(`Далі: вирізки з нових записів — node tools/voice/cuts.mjs --lang ${lang}; послухати — node tools/voice/compare.mjs --lang ${lang}; перевірити — npm run voice:verify; закомітити public/audio/${lang}/ і маніфест.`);
 if (complete) console.log(`Записами можна сказати все: мова «${lang}» може бути без браузерного голосу — RECORDED_ONLY у src/speech/voicePolicy.ts.`);

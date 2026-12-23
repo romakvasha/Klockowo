@@ -6,9 +6,12 @@ function controlled(): boolean {
   return typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
 }
 
+/** Чи покласти в кеш: складене речення (blob:) уже в пам'яті, а його записи кешуються самі. */
+const cacheable = (url: string): boolean => controlled() && !url.startsWith('blob:');
+
 /** Запис, що звучить, — у кеш: сам <audio> просить шматки (Range), а кеш бере лише повний файл. Уже в кеші — відповідь миттєва. */
 export function cacheClip(url: string): void {
-  if (controlled()) fetch(url).catch(() => undefined);
+  if (cacheable(url)) fetch(url).catch(() => undefined);
 }
 
 /** Скільки чекати файл, перш ніж сказати те саме іншими записами (числа вже в кеші). Мережа щойно «зависла» — не змушуємо дитину чекати щоразу. */
@@ -53,7 +56,7 @@ const prefetched = new Set<string>();
 /** Наперед завантажити запис, що прозвучить зараз (наступне речення, фраза в черзі) — у кеш service worker, щоб <audio> не чекав мережі.
  *  Без service worker — нічого: без нього браузер і так кешує, а зайвий запит міг би завантажити файл двічі. */
 export function prefetchClip(url: string): void {
-  if (!controlled() || prefetched.has(url)) return;
+  if (!cacheable(url) || prefetched.has(url)) return;
   prefetched.add(url);
   fetch(url).catch(() => prefetched.delete(url));
 }

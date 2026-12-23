@@ -28,21 +28,34 @@ export interface Playing {
   stop(): void;
 }
 
-export interface ClipPlayer {
-  play(url: string, opts: PlayOptions): Playing;
+/** Відрізок запису в складеному реченні. */
+export interface SoundPiece {
+  url: string;
+  /** Межі, с, від першого звуку запису; немає — запис цілком. */
+  cut?: readonly [from: number, to: number];
+  /** Пауза до наступного, мс, від звуку до звуку. */
+  gapMs: number;
+}
+/** Що грати: запис (адреса mp3) або речення зі шматків (складає cutSound.ts). */
+export type Sound = string | readonly SoundPiece[];
+
+export interface ClipPlayer<S = string> {
+  play(sound: S, opts: PlayOptions): Playing;
   /** Завантажити наперед: наступне речення, фраза в черзі, числа. */
-  preload(url: string): void;
+  preload(sound: S): void;
   /** На кожному дотику: до першого браузер звуку не дозволяє. */
   unlock(): void;
 }
 
-export function createClipPlayer(web: ClipPlayer, element: ClipPlayer, elementFirst: () => boolean): ClipPlayer {
+/** `join` — складає речення зі шматків у готовий звук і дає його адресу: далі він грає як звичайний запис. */
+export function createClipPlayer(web: ClipPlayer, element: ClipPlayer, elementFirst: () => boolean, join: (pieces: readonly SoundPiece[]) => Promise<string>): ClipPlayer<Sound> {
   const order = (rate: number): readonly [ClipPlayer, ClipPlayer] => (rate !== 1 || elementFirst() ? [element, web] : [web, element]);
   return {
-    play(url, opts) {
+    play(sound, opts) {
       let current: Playing | undefined;
       let stopped = false;
       const run = async (): Promise<number> => {
+        const url = typeof sound === 'string' ? sound : await join(sound);
         let failure: unknown;
         for (const player of order(opts.rate)) {
           if (stopped) return 0;
@@ -65,7 +78,11 @@ export function createClipPlayer(web: ClipPlayer, element: ClipPlayer, elementFi
         },
       };
     },
-    preload: (url) => order(1)[0].preload(url),
+    preload(sound) {
+      const [player] = order(1);
+      if (typeof sound === 'string') player.preload(sound);
+      else join(sound).then((url) => player.preload(url), () => undefined);
+    },
     unlock: () => {
       element.unlock();
       web.unlock();

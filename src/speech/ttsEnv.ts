@@ -1,8 +1,9 @@
 // Справжній браузер для tts.ts (у тестах — ttsFakes.ts).
 import { SONG_BYTES, SONG_FILE } from '../session/breakSong';
-import { clipUrl, loadClipManifest } from './clips';
+import { clipFile, clipUrl, loadClipManifest } from './clips';
 import { fetchClip } from './clipCache';
 import { createClipPlayer, isAppleTouch } from './clipPlayer';
+import { cutJoiner } from './cutSound';
 import { elementPlayer } from './elementPlayer';
 import { sfx } from './sfx';
 import type { SynthLike, TtsEnv, UtteranceLike } from './ttsTypes';
@@ -18,6 +19,7 @@ function playbackSession(): void {
 export function browserEnv(): TtsEnv {
   const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const base = import.meta.env.BASE_URL;
+  const context = (): AudioContext | undefined => sfx.getContext();
   return {
     onOnline: (listener) => {
       if (typeof window !== 'undefined') window.addEventListener('online', listener);
@@ -30,10 +32,10 @@ export function browserEnv(): TtsEnv {
         : {
             load: loadClipManifest,
             url: (l, file) => clipUrl(base, l, file),
-            player: createClipPlayer(webAudioPlayer({ context: () => sfx.getContext(), fetchClip, beforePlay: playbackSession }), elementPlayer(), isAppleTouch),
+            player: createClipPlayer(webAudioPlayer({ context, fetchClip, beforePlay: playbackSession }), elementPlayer(), isAppleTouch, cutJoiner({ context, fetchClip })),
             pack: (l, m) => {
               const dir = new URL(`${base}audio/${l}/`, location.href).href;
-              const files = new Set([...(m.core ?? []), ...Object.values(m.clips)]);
+              const files = new Set([...(m.core ?? []), ...Object.values(m.clips).map(clipFile)]); // разом із записами, з яких лише вирізаємо
               const song = new URL(SONG_FILE, location.href).href;
               voicePack.use({ dir, urls: [...[...files].map((file) => `${dir}${file}.mp3`), song], core: m.core?.length ?? 0, bytes: (m.bytes ?? 0) + SONG_BYTES });
             },

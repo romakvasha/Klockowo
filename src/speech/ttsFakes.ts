@@ -1,5 +1,5 @@
 // Підробки браузера для тестів голосу (tts.test.ts, recorded.test.ts): поводяться, як Chrome. Гра їх не імпортує.
-import { ClipError, type ClipFailure, type Playing } from './clipPlayer';
+import { ClipError, type ClipFailure, type Playing, type Sound } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { Lang } from './langCode';
 import { createTts, type ClipEnv, type SynthLike, type TtsConfig, type UtteranceLike } from './tts';
@@ -45,6 +45,9 @@ export class FakeSynth implements SynthLike {
     u?.onend?.();
   }
 }
+
+/** Що грає програвач, одним рядком: адреса запису або «a.mp3 [0.5–1.2] + b.mp3» для речення зі шматків. */
+const nameOf = (sound: Sound): string => (typeof sound === 'string' ? sound : sound.map(({ url, cut }) => (cut ? `${url} [${cut.join('–')}]` : url)).join(' + '));
 
 /** Запис, який «грає» підроблений програвач: end() — дограв, fail() — не зіграв. */
 export class FakeClip implements Playing {
@@ -118,15 +121,17 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
         },
         url: (lang, file) => `audio/${lang}/${file}.mp3`,
         player: {
-          play: (url, { volume, rate }) => {
-            const clip = new FakeClip(url, volume, rate);
+          play: (sound, { volume, rate }) => {
+            const clip = new FakeClip(nameOf(sound), volume, rate);
             audios.push(clip);
-            const failure = fake.broken?.[url.split('/').at(-1)?.replace('.mp3', '') ?? ''];
+            const urls = typeof sound === 'string' ? [sound] : sound.map(({ url }) => url);
+            const failure = urls.map((url) => fake.broken?.[url.split('/').at(-1)?.replace('.mp3', '') ?? '']).find(Boolean);
             if (failure) clip.fail(failure);
             return clip;
           },
-          preload: (url) => {
-            if (!prefetches.includes(url)) prefetches.push(url);
+          preload: (sound) => {
+            const name = nameOf(sound);
+            if (!prefetches.includes(name)) prefetches.push(name);
           },
           unlock: () => {
             primes++;

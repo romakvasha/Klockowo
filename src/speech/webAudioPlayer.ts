@@ -1,5 +1,6 @@
 // Записи через Web Audio (V10d): файл розкодовано в пам'ять (останні MAX_DECODED), тиша на краях запису не грає — паузи між частинами такі, як задано.
 import { ClipError, type ClipPlayer, type Playing } from './clipPlayer';
+import { keepRecent } from './recent';
 
 export interface WebAudioDeps {
   /** Спільний AudioContext гри (ефекти, музика); undefined — ще не було дотику або Web Audio немає. */
@@ -27,18 +28,24 @@ interface Clip {
   to: number;
 }
 
-/** Де в записі звук, с. Поріг — 2 % від найгучнішого місця. */
-export function soundBounds(data: Float32Array, sampleRate: number): { from: number; to: number } {
-  const end = data.length / sampleRate;
+/** Перший і останній звук між `from` і `to`, с. Поріг — 2 % від найгучнішого місця; сама тиша — увесь відрізок. */
+export function soundRange(data: Float32Array, sampleRate: number, from = 0, to = data.length / sampleRate): { first: number; last: number } {
+  const start = Math.round(from * sampleRate);
+  const end = Math.min(data.length, Math.round(to * sampleRate));
   let peak = 0;
-  for (const x of data) peak = Math.max(peak, Math.abs(x));
+  for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(data[i] ?? 0));
   const threshold = Math.max(0.006, peak * 0.02);
-  let a = 0;
-  while (a < data.length && Math.abs(data[a] ?? 0) < threshold) a++;
-  let z = data.length - 1;
+  let a = start;
+  while (a < end && Math.abs(data[a] ?? 0) < threshold) a++;
+  let z = end - 1;
   while (z > a && Math.abs(data[z] ?? 0) < threshold) z--;
-  if (a >= z) return { from: 0, to: end };
-  return { from: Math.max(0, a / sampleRate - LEAD_S), to: Math.min(end, z / sampleRate + TAIL_S) };
+  return a < z ? { first: a / sampleRate, last: z / sampleRate } : { first: from, last: to };
+}
+
+/** Що грати із запису, с: звук без зайвої тиші на краях. */
+export function soundBounds(data: Float32Array, sampleRate: number): { from: number; to: number } {
+  const { first, last } = soundRange(data, sampleRate);
+  return { from: Math.max(0, first - LEAD_S), to: Math.min(data.length / sampleRate, last + TAIL_S) };
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
@@ -50,9 +57,9 @@ async function wake(ctx: AudioContext): Promise<void> {
 }
 
 export function webAudioPlayer({ context, fetchClip, beforePlay }: WebAudioDeps): ClipPlayer {
-  const decoded = new Map<string, Promise<Clip>>();
-
-  async function decode(ctx: AudioContext, url: string): Promise<Clip> {
+  const load = keepRecent(MAX_DECODED, async (url): Promise<Clip> => {
+    const ctx = context();
+    if (!ctx) throw new ClipError('clip-rejected', 'немає AudioContext');
     const data = await fetchClip(url);
     try {
       const buffer = await ctx.decodeAudioData(data);
@@ -60,23 +67,7 @@ export function webAudioPlayer({ context, fetchClip, beforePlay }: WebAudioDeps)
     } catch (error) {
       throw new ClipError('clip-error', `не розкодовано: ${String(error)}`);
     }
-  }
-
-  function load(ctx: AudioContext, url: string): Promise<Clip> {
-    let clip = decoded.get(url);
-    if (clip) decoded.delete(url); // і знову в кінець: найдавніший — перший
-    else {
-      const fresh = decode(ctx, url);
-      fresh.catch(() => {
-        if (decoded.get(url) === fresh) decoded.delete(url); // збій не запам'ятовуємо
-      });
-      clip = fresh;
-    }
-    decoded.set(url, clip);
-    const oldest = decoded.keys().next().value;
-    if (decoded.size > MAX_DECODED && oldest !== undefined) decoded.delete(oldest);
-    return clip;
-  }
+  });
 
   return {
     play(url, { volume }): Playing {
@@ -86,7 +77,7 @@ export function webAudioPlayer({ context, fetchClip, beforePlay }: WebAudioDeps)
       const run = async (): Promise<number> => {
         const ctx = context();
         if (!ctx) throw new ClipError('clip-rejected', 'немає AudioContext');
-        const [{ buffer, from, to }] = await Promise.all([load(ctx, url), wake(ctx)]);
+        const [{ buffer, from, to }] = await Promise.all([load(url), wake(ctx)]);
         if (stopped) return 0;
         beforePlay?.();
         const seconds = to - from;
@@ -130,8 +121,7 @@ export function webAudioPlayer({ context, fetchClip, beforePlay }: WebAudioDeps)
       };
     },
     preload(url) {
-      const ctx = context();
-      if (ctx) load(ctx, url).catch(() => undefined);
+      if (context()) load(url).catch(() => undefined);
     },
     unlock: () => undefined, // контекст будить sfx.unlock()
   };

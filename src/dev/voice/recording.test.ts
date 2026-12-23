@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { numberWords } from '../../speech/numberWords';
 import type { Heard } from './journey';
-import { contexts, coreFiles, playCounts, takes, usefulKeys } from './recording';
+import { contexts, coreFiles, playCounts, takes, unusedKeys, usefulKeys } from './recording';
 
 const HEARD: Heard = new Map([
   ['Brawo! Pięć dodać trzy równa się osiem.', 6],
@@ -23,16 +23,18 @@ describe('план запису (V10g)', () => {
     expect(around.has('daj misiowi pięć jabłek')).toBe(false);
   });
 
-  it('takes: найчутніше — першим; шматок зберігає свій контекст', async () => {
+  it('takes: найчутніше — першим; свій контекст не чіпаємо; донор вартий стільки, скільки речень із його вирізок почують', async () => {
     const units = [
       { key: 'daj misiowi pięć jabłek', text: 'Daj misiowi pięć jabłek.' },
-      { key: '…dodać trzy', text: 'dodać trzy…', before: 'pięć', after: 'równa się osiem.' },
+      { key: 'cztery dodać trzy równa się siedem', text: 'Cztery dodać trzy równa się siedem.', cuts: ['…dodać trzy…'] },
+      { key: 'brawo', text: 'Brawo!', before: 'Hura!' },
       { key: 'ile jest rybek?', text: 'Ile jest rybek?' },
     ];
-    const plan = takes('pl', {}, units, HEARD, await contexts(HEARD, nothing));
-    expect(plan.map((take) => [take.key, take.heard])).toEqual([['ile jest rybek?', 9], ['daj misiowi pięć jabłek', 2], ['…dodać trzy', 0]]);
+    const clips = { 'pięć…': ['x', 0, 1], '…równa się osiem': ['y', 1, 2] } as const;
+    const plan = takes('pl', clips, units, HEARD, await contexts(HEARD, nothing));
+    expect(plan.map((take) => [take.key, take.heard])).toEqual([['ile jest rybek?', 9], ['brawo', 6], ['cztery dodać trzy równa się siedem', 6], ['daj misiowi pięć jabłek', 2]]);
     expect(plan[0]).toMatchObject({ before: 'Policz rybki. Dotykaj po kolei.' });
-    expect(plan[2]).toMatchObject({ before: 'pięć', after: 'równa się osiem.' });
+    expect(plan[1]).toMatchObject({ before: 'Hura!' });
   });
 
   it('coreFiles: спершу числа 0–100, далі найчутніше, не більше за межу', () => {
@@ -46,6 +48,13 @@ describe('план запису (V10g)', () => {
 
   it('usefulKeys: саме речення й усе, чим його замінюють правила', async () => {
     const keys = await usefulKeys('pl', ['Pięć dodać trzy równa się osiem.', 'Brawo!']);
-    expect([...keys]).toEqual(['pięć dodać trzy równa się osiem', 'pięć i trzy to osiem', 'pięć', '…dodać trzy', '…równa się osiem', 'osiem', 'brawo']);
+    expect([...keys]).toEqual(['pięć dodać trzy równa się osiem', 'pięć i trzy to osiem', 'pięć…', '…dodać trzy…', '…równa się osiem', 'osiem', 'brawo']);
+  });
+
+  it('unusedKeys: лишаються записи, які гра каже, з яких вирізає, і ряди чисел; решту можна прибрати', () => {
+    const clips = { brawo: 'b', 'jeżyk ma dwa': 'old', 'pięć dodać dwa równa się siedem': 'sum', 'cztery, dwa': 'row' };
+    const cuts = { '…dodać dwa…': ['sum', 0.5, 1.1] } as const;
+    expect(unusedKeys('pl', clips, cuts, new Set(['brawo']))).toEqual(['jeżyk ma dwa']);
+    expect(unusedKeys('pl', clips, {}, new Set(['brawo']))).toEqual(['jeżyk ma dwa', 'pięć dodać dwa równa się siedem']);
   });
 });

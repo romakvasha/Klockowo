@@ -5,8 +5,9 @@
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { pcmFrom, TO_BASE64 } from './decode.mjs';
 import { ROOT } from './eleven.mjs';
-import { crop, features, find, median, pcmFrom, semitones, soundRange, SR, TO_BASE64 } from './sound.mjs';
+import { crop, cropFrames, features, find, semitones, soundRange, SR, toneOf } from './sound.mjs';
 
 const { lang } = parseArgs({ options: { lang: { type: 'string', default: 'pl' } } }).values;
 const page = `${ROOT}voice-samples/audition-${lang}.html`;
@@ -20,10 +21,9 @@ for(const li of document.querySelectorAll('li:has(h3)'))for(const [i,b] of [...l
 const parts=JSON.parse(b.dataset.play),name=li.querySelector('.t').textContent+'|'+['ціле','А','Б'][i];
 out[name]=await render(b,parts);if(i)for(const [k,p] of parts.entries())out[name+'|'+k]=await render(b,[p]);
 }return out})()`;
-const sounds = pcmFrom(pathToFileURL(page).href, js);
+const sounds = await pcmFrom(pathToFileURL(page).href, js);
 
 const framesOf = (name) => features(crop(sounds[name], ...soundRange(sounds[name])));
-const tone = (frames) => median(frames.filter((f) => f.hz).map((f) => f.hz));
 const show = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1).replace('.', ',')}`;
 for (const text of new Set(Object.keys(sounds).map((name) => name.split('|')[0]))) {
   const whole = framesOf(`${text}|ціле`);
@@ -32,7 +32,7 @@ for (const text of new Set(Object.keys(sounds).map((name) => name.split('|')[0])
     const parts = Object.keys(sounds).filter((name) => name.startsWith(`${text}|${way}|`)).map(framesOf);
     const tones = parts.map((part) => {
       const at = find(part, whole);
-      return show(semitones(tone(part), tone(whole.slice(at.from, at.to + 1))));
+      return show(semitones(toneOf(part), toneOf(cropFrames(whole, at.from, at.to + 1))));
     });
     console.log(`  ${way}: несхожість ${find(framesOf(`${text}|${way}`), whole).cost.toFixed(1).replace('.', ',')}; тон частин ${tones.join(' | ')}`);
   }

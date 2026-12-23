@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchClip } from './clipCache';
-import { ClipError, createClipPlayer, isAppleTouch, type ClipPlayer } from './clipPlayer';
+import { ClipError, createClipPlayer, isAppleTouch, type ClipPlayer, type SoundPiece } from './clipPlayer';
 import { CLIP_SILENCE_MS, clipWatchdogMs, elementPlayer, type AudioElementLike } from './elementPlayer';
 import { FakeClip } from './ttsFakes';
 import { soundBounds, webAudioPlayer } from './webAudioPlayer';
@@ -37,8 +37,11 @@ describe('createClipPlayer: два програвачі', () => {
     const log: string[] = [];
     const web = fake('web', log);
     const element = fake('audio', log);
-    return { log, web, element, player: createClipPlayer(web.player, element.player, () => apple) };
+    const joins: { pieces: readonly SoundPiece[]; ready: (url: string) => void; fail: (e: Error) => void }[] = [];
+    const join = (pieces: readonly SoundPiece[]) => new Promise<string>((ready, fail) => void joins.push({ pieces, ready, fail }));
+    return { log, web, element, joins, player: createClipPlayer(web.player, element.player, () => apple, join) };
   };
+  const PIECES: SoundPiece[] = [{ url: 'a.mp3', cut: [0, 0.5], gapMs: 110 }, { url: 'b.mp3', gapMs: 0 }];
 
   it('Web Audio перший; не зіграв — той самий запис грає <audio>', async () => {
     const t = both();
@@ -79,6 +82,39 @@ describe('createClipPlayer: два програвачі', () => {
     await p.done;
     expect(t.web.clips[0]?.paused).toBe(true);
     expect(t.log).toEqual(['web']);
+  });
+
+  it('речення зі шматків: спершу складає, далі грає як звичайний запис — і другим програвачем, якщо перший не зміг', async () => {
+    const t = both();
+    const p = t.player.play(PIECES, NORMAL);
+    expect(p.leftMs()).toBe(Infinity);
+    expect(t.log).toEqual([]);
+    expect(t.joins[0]?.pieces).toBe(PIECES);
+    t.joins[0]?.ready('blob:1');
+    await flush();
+    expect(t.web.clips[0]?.url).toBe('blob:1');
+    t.web.clips[0]?.fail('clip-rejected');
+    await flush();
+    expect(t.element.clips[0]?.url).toBe('blob:1');
+    t.element.clips[0]?.end();
+    await p.done;
+  });
+
+  it('речення зі шматків: не склалося — виняток; зупинили, поки складалося, — мовчить; наперед — складає й віддає програвачу', async () => {
+    const t = both();
+    const failed = reasonOf(t.player.play(PIECES, NORMAL).done);
+    t.joins[0]?.fail(new ClipError('clip-timeout', 'мережа'));
+    await expect(failed).resolves.toBe('clip-timeout');
+    const p = t.player.play(PIECES, NORMAL);
+    p.stop();
+    t.joins[1]?.ready('blob:2');
+    await p.done;
+    expect(t.log).toEqual([]);
+    t.player.preload(PIECES);
+    t.player.preload('c.mp3');
+    t.joins[2]?.ready('blob:3');
+    await flush();
+    expect(t.log).toEqual(['web-preload', 'web-preload']);
   });
 
   it('isAppleTouch: iPhone, iPad, iPad «як Mac»; Mac, Android, Windows — ні', () => {

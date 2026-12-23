@@ -1,14 +1,15 @@
 // Голос гри: черга фраз і записи, якими їх сказати (V10d).
 //  • фрази звучать по одній; speak() повертає Promise, який вирішується, коли голос ДОГОВОРИВ (або фразу скасовано, або сказати її нічим) —
 //    на цьому тримається правило «наступне завдання — лише коли голос договорив»;
-//  • речення без власного запису каже правило мови наявними записами (voice/voicing.ts); файл не завантажився — те саме речення іншими записами;
+//  • речення без власного запису каже правило мови наявними записами чи вирізками з них (voice/voicing.ts); файл не завантажився — те саме
+//    речення іншими цілими записами;
 //  • мови з voicePolicy.ts говорять ЛИШЕ записами; решті незаписане висловлювання каже браузер — цілим, без змішування голосів (browserVoice.ts);
 //  • до першого дотику (unlock) — тиша: браузер не дозволяє звук без жесту, а застарілі фрази не мають «вибухнути» після нього;
 //  • перебита фраза договорює останній склад, а інструкція (keep) — перше речення; решта замовкає одразу;
 //  • застосунок згорнуто (setHidden) — голос замовкає, але сценарії не обриваються: фрази вирішуються як 'skipped', не 'cancelled';
 //  • subscribe() — для React (useTts) і для музики, що стихає під голосом (M2b).
 import { createBrowserVoice } from './browserVoice';
-import { ClipError, type Playing } from './clipPlayer';
+import { ClipError, type Playing, type Sound } from './clipPlayer';
 import { clipKey, splitSentences, type ClipManifest } from './clips';
 import type { Lang } from './langCode';
 import { createManifestLoader } from './manifestLoader';
@@ -17,7 +18,7 @@ import { createDiagRecorder, type FallbackReason, type VoiceEvent } from './ttsD
 import { browserEnv } from './ttsEnv';
 import type { RecordedStatus, SpeakOptions, SpeakResult, Tts, TtsConfig, TtsEnv, TtsState } from './ttsTypes';
 import { RECORDED_ONLY } from './voicePolicy';
-import { voiceText, type VoicedPart } from './voice/voicing';
+import { soundOf, voiceText, type VoicedPart } from './voice/voicing';
 
 export type { ClipEnv, RecordedStatus, SpeakOptions, SpeakResult, SynthLike, Tts, TtsConfig, TtsEnv, TtsState, TtsStatus, UtteranceLike } from './ttsTypes';
 
@@ -116,9 +117,11 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     if (!m || !clipEnv || !state.unlocked) return;
     for (let n = 1; n <= COUNTED; n++) {
       const file = m.clips[clipKey(numberWords(n))];
-      if (file) clipEnv.player.preload(clipEnv.url(lang, file));
+      if (typeof file === 'string') clipEnv.player.preload(clipEnv.url(lang, file));
     }
   }
+
+  const soundIn = (l: Lang, part: VoicedPart): Sound => soundOf(part, (file) => clipEnv?.url(l, file) ?? '');
 
   function loadRecorded(l: Lang): void {
     if (clipEnv) {
@@ -206,28 +209,31 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     if (!clipEnv) return;
     const { player } = clipEnv;
     const broken = new Set<string>();
+    let failures = 0;
     let parts = plan;
-    diag.update(a.ev, { source: 'mp3', files: parts.map((part) => part.file) });
-    for (const part of parts.slice(1)) player.preload(clipEnv.url(l, part.file)); // наступні вантажаться, поки звучить перший
+    const filesOf = (part: VoicedPart): string => part.pieces.map(({ file }) => file).join('.mp3 + ');
+    diag.update(a.ev, { source: 'mp3', files: parts.map(filesOf) });
+    for (const part of parts.slice(1)) player.preload(soundIn(l, part)); // наступні вантажаться, поки звучить перший
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i]!;
       a.sentence = part.sentence;
-      a.clip = player.play(clipEnv.url(l, part.file), { volume: state.volume, rate: clamp((state.rate * a.job.rate) / DEFAULT_RATE, 0.5, 2) });
+      a.clip = player.play(soundIn(l, part), { volume: state.volume, rate: clamp((state.rate * a.job.rate) / DEFAULT_RATE, 0.5, 2) });
       let silence = 0;
       try {
         silence = await a.clip.done;
       } catch (error) {
         if (a.over) return;
         if (a.tail) return end(a, 'cancelled');
-        broken.add(part.file);
+        failures++;
+        if (part.pieces.length === 1) broken.add(filesOf(part));
         const reason = error instanceof ClipError ? error.reason : 'clip-error';
-        const why = { error: `${part.file}.mp3 — ${error instanceof Error ? error.message : String(error)}` };
+        const why = { error: `${filesOf(part)}.mp3 — ${error instanceof Error ? error.message : String(error)}` };
         const rest = splitSentences(a.job.text).slice(part.sentence).join(' ');
         if (!recordedOnly.has(l)) return withoutClips(a, reason, why, rest);
         diag.update(a.ev, { reason, ...why });
-        // те саме речення іншими записами (числа вже в кеші телефона), далі — решта речень
-        const left = Object.fromEntries(Object.entries(m.clips).filter(([, file]) => !broken.has(file)));
-        const again = broken.size < MAX_FAILURES ? voiceText(l, left, rest, sentenceGapMs).parts : [];
+        // те саме речення іншими записами, цілими: шматків треба кілька, а числа вже в кеші телефона; далі — решта речень
+        const left = Object.fromEntries(Object.entries(m.clips).filter(([, clip]) => typeof clip === 'string' && !broken.has(clip)));
+        const again = failures < MAX_FAILURES ? voiceText(l, left, rest, sentenceGapMs).parts : [];
         parts = [...parts.slice(0, i), ...again.map((p) => ({ ...p, sentence: p.sentence + part.sentence }))];
         i--;
         continue;
@@ -278,7 +284,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
       if (!clean || !state.unlocked || hidden) return Promise.resolve('skipped');
       if (opts.interrupt) interrupt(clean);
       const m = active && clipEnv ? loader.get(lang) : null;
-      if (m && clipEnv) for (const part of voiceText(lang, m.clips, clean, 0).parts) clipEnv.player.preload(clipEnv.url(lang, part.file)); // чекатиме в черзі
+      if (m && clipEnv) for (const part of voiceText(lang, m.clips, clean, 0).parts) clipEnv.player.preload(soundIn(lang, part)); // чекатиме в черзі
       return new Promise<SpeakResult>((resolve) => {
         queue.push({ text: clean, rate: opts.rate ?? 1, keep: opts.keep ?? false, resolve });
         pump();

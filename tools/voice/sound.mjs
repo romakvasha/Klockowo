@@ -1,84 +1,71 @@
-// Вимірювання записів без слухання (V10c): де в реченні звучить слово, де найтихіше місце для різу, як іде тон.
-// Розкодовує mp3 headless Chrome (через tools/shot.mjs), далі — MFCC і DTW. Користується measure.mjs; межі вирізок проби знайдено так само:
-//   зразок слова з одного запису → find() в іншому → quietest() поруч із знайденим початком чи кінцем.
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { ROOT } from './eleven.mjs';
-
+// Звук без слухання (V10c, V10c2): ознаки звучання (MFCC), гучність, тон, пошук однієї вимови в іншій (DTW), найтихіше місце для різу.
+// Звук — Float32Array, моно, SR (розкодовує decode.mjs). Без залежностей: ці ж функції працюють у потоках (pool.mjs).
 export const SR = 24000;
 /** Крок кадрів, с. */
 export const HOP_S = 0.005;
+/** Коефіцієнтів MFCC у кадрі. */
+export const CEPS = 13;
 const HOP = Math.round(SR * HOP_S);
 const WIN = Math.round(SR * 0.025);
 const FFT = 1024;
+const BANDS = 32;
 
-/** Виконати JS на сторінці в headless Chrome; `js` повертає { назва: base64 із 16-бітним звуком }. */
-export function pcmFrom(url, js) {
-  const out = execFileSync('node', [`${ROOT}tools/shot.mjs`, `--url=${url}`, '--w=400', '--h=300', '--wait=150', `--json=${js}`], { maxBuffer: 1 << 29, encoding: 'utf8' });
-  const samples = (base64) => {
-    const bytes = Buffer.from(base64, 'base64');
-    return Float32Array.from(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2), (v) => v / 32768);
-  };
-  return Object.fromEntries(Object.entries(JSON.parse(out)).map(([name, base64]) => [name, samples(base64)]));
-}
-/** JS для сторінки: Float32Array → base64 із 16-бітним звуком. */
-export const TO_BASE64 = `const toBase64=(d)=>{const u=new Uint8Array(Int16Array.from(d,(v)=>Math.max(-32768,Math.min(32767,Math.round(v*32767)))).buffer);let s='';for(let k=0;k<u.length;k+=32768)s+=String.fromCharCode(...u.subarray(k,k+32768));return btoa(s)};`;
-
-/** { назва: mp3 у base64 } → { назва: Float32Array, моно, SR }. */
-export function decode(clips) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'kl-sound-'));
-  try {
-    const page = path.join(dir, 'clips.html');
-    writeFileSync(page, `<!doctype html><meta charset="utf-8"><script>const CLIPS=${JSON.stringify(clips)}</script>`);
-    return pcmFrom(
-      pathToFileURL(page).href,
-      `(async()=>{${TO_BASE64}const out={};for(const [name,b] of Object.entries(CLIPS)){const buffer=await new OfflineAudioContext(1,1,${SR}).decodeAudioData(Uint8Array.from(atob(b),(c)=>c.charCodeAt(0)).buffer);out[name]=toBase64(buffer.getChannelData(0))}return out})()`,
-    );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-// ---------- Ознаки ----------
+// ---------- Спектр ----------
 const HANN = Float64Array.from({ length: WIN }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (WIN - 1)));
-function spectrum(frame) {
-  const re = new Float64Array(FFT);
-  const im = new Float64Array(FFT);
-  re.set(frame);
-  for (let i = 1, j = 0; i < FFT; i++) {
-    let bit = FFT >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) [re[i], re[j]] = [re[j], re[i]];
+const COS = Float64Array.from({ length: FFT / 2 }, (_, k) => Math.cos((-2 * Math.PI * k) / FFT));
+const SIN = Float64Array.from({ length: FFT / 2 }, (_, k) => Math.sin((-2 * Math.PI * k) / FFT));
+const BITS = Math.log2(FFT);
+const REVERSED = Uint16Array.from({ length: FFT }, (_, i) => Array.from({ length: BITS }, (_, b) => ((i >> b) & 1) << (BITS - 1 - b)).reduce((a, b) => a | b, 0));
+const mel = (hz) => 2595 * Math.log10(1 + hz / 700);
+const EDGES = Array.from({ length: BANDS + 2 }, (_, i) => (700 * (10 ** ((mel(80) + ((mel(8000) - mel(80)) * i) / (BANDS + 1)) / 2595) - 1) * FFT) / SR);
+const FILTERS = Array.from({ length: BANDS }, (_, b) => {
+  const [lo, mid, hi] = [EDGES[b], EDGES[b + 1], EDGES[b + 2]];
+  const from = Math.floor(lo);
+  return { from, weights: Array.from({ length: Math.ceil(hi) - from + 1 }, (_, i) => Math.max(0, from + i <= mid ? (from + i - lo) / (mid - lo) : (hi - from - i) / (hi - mid))) };
+});
+const DCT = Array.from({ length: CEPS }, (_, c) => Float64Array.from({ length: BANDS }, (_, b) => Math.cos((Math.PI * (c + 1) * (b + 0.5)) / BANDS)));
+const re = new Float64Array(FFT);
+const im = new Float64Array(FFT);
+const logs = new Float64Array(BANDS);
+
+/** MFCC одного кадру — у `out` з місця `at`. */
+function mfcc(x, start, out, at) {
+  for (let i = 0; i < FFT; i++) {
+    const j = REVERSED[i];
+    re[i] = j < WIN && start + j < x.length ? x[start + j] * HANN[j] : 0;
+    im[i] = 0;
   }
   for (let len = 2; len <= FFT; len <<= 1) {
+    const half = len >> 1;
+    const step = FFT / len;
     for (let i = 0; i < FFT; i += len) {
-      for (let k = 0; k < len / 2; k++) {
-        const c = Math.cos((-2 * Math.PI * k) / len);
-        const s = Math.sin((-2 * Math.PI * k) / len);
-        const [p, q] = [i + k, i + k + len / 2];
-        const [xr, xi] = [re[q] * c - im[q] * s, re[q] * s + im[q] * c];
-        [re[q], im[q], re[p], im[p]] = [re[p] - xr, im[p] - xi, re[p] + xr, im[p] + xi];
+      for (let k = 0; k < half; k++) {
+        const c = COS[k * step];
+        const s = SIN[k * step];
+        const p = i + k;
+        const q = p + half;
+        const xr = re[q] * c - im[q] * s;
+        const xi = re[q] * s + im[q] * c;
+        re[q] = re[p] - xr;
+        im[q] = im[p] - xi;
+        re[p] += xr;
+        im[p] += xi;
       }
     }
   }
-  return re.slice(0, FFT / 2).map((v, i) => v * v + im[i] * im[i]);
-}
-const BANDS = 32;
-const mel = (hz) => 2595 * Math.log10(1 + hz / 700);
-const EDGES = Array.from({ length: BANDS + 2 }, (_, i) => (700 * (10 ** ((mel(80) + ((mel(8000) - mel(80)) * i) / (BANDS + 1)) / 2595) - 1) * FFT) / SR);
-function mfccOf(power) {
-  const logs = Array.from({ length: BANDS }, (_, b) => {
-    const [lo, mid, hi] = [EDGES[b], EDGES[b + 1], EDGES[b + 2]];
+  for (let b = 0; b < BANDS; b++) {
+    const { from, weights } = FILTERS[b];
     let sum = 0;
-    for (let k = Math.floor(lo); k <= Math.ceil(hi); k++) sum += Math.max(0, k <= mid ? (k - lo) / (mid - lo) : (hi - k) / (hi - mid)) * power[k];
-    return Math.log(sum + 1e-7);
-  });
-  return Array.from({ length: 13 }, (_, c) => logs.reduce((sum, v, b) => sum + v * Math.cos((Math.PI * (c + 1) * (b + 0.5)) / BANDS), 0));
+    for (let i = 0, k = from; i < weights.length; i++, k++) sum += weights[i] * (re[k] * re[k] + im[k] * im[k]);
+    logs[b] = Math.log(sum + 1e-7);
+  }
+  for (let c = 0; c < CEPS; c++) {
+    let sum = 0;
+    for (let b = 0; b < BANDS; b++) sum += logs[b] * DCT[c][b];
+    out[at + c] = sum;
+  }
 }
+
 /** Висота тону, Гц, або 0 (автокореляція, 110–420 Гц, вікно 30 мс). */
 function pitchAt(x, at) {
   const size = Math.round(SR * 0.03);
@@ -86,73 +73,133 @@ function pitchAt(x, at) {
   let best = 0;
   let lag = 0;
   for (let l = Math.floor(SR / 420); l <= Math.ceil(SR / 110); l++) {
-    let [ab, aa, bb] = [0, 0, 0];
-    for (let i = 0; i < size; i += 2) {
-      const [a, b] = [x[at + i], x[at + i + l] ?? 0];
+    let ab = 0;
+    let aa = 0;
+    let bb = 0;
+    for (let i = at; i < at + size; i += 2) {
+      const a = x[i];
+      const b = x[i + l] ?? 0;
       ab += a * b;
       aa += a * a;
       bb += b * b;
     }
     const r = ab / Math.sqrt(aa * bb + 1e-12);
-    if (r > best + 0.02) [best, lag] = [r, l];
+    if (r > best + 0.02) {
+      best = r;
+      lag = l;
+    }
   }
   return best > 0.6 ? SR / lag : 0;
 }
-/** Кадри кожні HOP_S: { mfcc, db, hz } (hz = 0 — тону немає). */
-export function features(x) {
-  const frames = [];
-  for (let at = 0; at + WIN <= x.length; at += HOP) {
-    const frame = HANN.map((w, i) => w * x[at + i]);
-    const energy = frame.reduce((sum, _, i) => sum + x[at + i] ** 2, 0) / WIN;
-    frames.push({ mfcc: mfccOf(spectrum(frame)), db: 10 * Math.log10(energy + 1e-9), hz: 0 });
+
+/** Кадри кожні HOP_S: n — скільки, mfcc — n × CEPS, db — гучність, hz — тон (0 — немає; рахувати його найдовше, тож `pitch` = false — без нього). */
+export function features(x, pitch = true) {
+  const n = Math.max(0, Math.floor((x.length - WIN) / HOP) + 1);
+  const frames = { n, mfcc: new Float32Array(n * CEPS), db: new Float32Array(n), hz: new Float32Array(n) };
+  for (let f = 0; f < n; f++) {
+    let energy = 0;
+    for (let i = f * HOP; i < f * HOP + WIN; i++) energy += x[i] ** 2;
+    frames.db[f] = 10 * Math.log10(energy / WIN + 1e-9);
+    mfcc(x, f * HOP, frames.mfcc, f * CEPS);
   }
-  const top = frames.reduce((max, f) => Math.max(max, f.db), -90);
-  frames.forEach((f, i) => f.db > top - 28 && (f.hz = pitchAt(x, i * HOP)));
+  if (!pitch) return frames;
+  const top = frames.db.reduce((max, v) => Math.max(max, v), -90);
+  // тон — через кадр: за 10 мс він майже не змінюється
+  for (let f = 0; f < n; f++) if (frames.db[f] > top - 28) frames.hz[f] = f % 2 === 1 && frames.hz[f - 1] ? frames.hz[f - 1] : pitchAt(x, f * HOP);
   return frames;
 }
+/** Кадри від `a` до `b` (без копіювання). */
+export const cropFrames = ({ mfcc, db, hz }, a, b) => ({ n: b - a, mfcc: mfcc.subarray(a * CEPS, b * CEPS), db: db.subarray(a, b), hz: hz.subarray(a, b) });
 
-// ---------- Пошук і межі ----------
-const distance = (a, b) => Math.sqrt(a.mfcc.reduce((sum, v, i) => sum + (v - b.mfcc[i]) ** 2, 0));
+// ---------- Порівняння ----------
+function distance(a, i, b, j) {
+  let sum = 0;
+  for (let c = 0, p = i * CEPS, q = j * CEPS; c < CEPS; c++, p++, q++) sum += (a.mfcc[p] - b.mfcc[q]) ** 2;
+  return Math.sqrt(sum);
+}
+
 /** Де в `hay` звучить `needle` (DTW із вільними краями): { from, to } — кадри, cost — несхожість (менше — ближче). */
 export function find(needle, hay) {
-  const width = hay.length;
-  let cost = Float64Array.from(hay, (h) => distance(needle[0], h));
-  let start = Int32Array.from(hay, (_, j) => j);
-  for (const frame of needle.slice(1)) {
+  const width = hay.n;
+  let cost = Float64Array.from({ length: width }, (_, j) => distance(needle, 0, hay, j));
+  let start = Int32Array.from({ length: width }, (_, j) => j);
+  for (let i = 1; i < needle.n; i++) {
     const next = new Float64Array(width);
     const origin = new Int32Array(width);
     for (let j = 0; j < width; j++) {
-      let [best, from] = [cost[j], start[j]];
+      let best = cost[j];
+      let from = start[j];
       if (j > 0 && cost[j - 1] <= best) [best, from] = [cost[j - 1], start[j - 1]];
       if (j > 0 && next[j - 1] < best) [best, from] = [next[j - 1], origin[j - 1]];
-      next[j] = best + distance(frame, hay[j]);
+      next[j] = best + distance(needle, i, hay, j);
       origin[j] = from;
     }
     [cost, start] = [next, origin];
   }
-  const perFrame = (j) => cost[j] / (needle.length + j - start[j]);
+  const perFrame = (j) => cost[j] / (needle.n + j - start[j]);
   let to = 0;
   for (let j = 1; j < width; j++) if (perFrame(j) < perFrame(to)) to = j;
   return { from: start[to], to, cost: perFrame(to) };
 }
-/** Перший і останній звук, с: поріг гри (2 % піка), без запасу. */
-export function soundRange(x) {
-  const threshold = Math.max(0.006, x.reduce((max, v) => Math.max(max, Math.abs(v)), 0) * 0.02);
-  const loud = (v) => Math.abs(v) >= threshold;
-  return [x.findIndex(loud) / SR, x.findLastIndex(loud) / SR];
+
+/** Несхожість двох вимов того самого, від краю до краю (DTW), — та сама шкала, лише вдвічі більша: на крок, а не на кадр обох. */
+export function unlike(a, b) {
+  let cost = new Float64Array(b.n).fill(Infinity);
+  let steps = new Float64Array(b.n);
+  for (let i = 0; i < a.n; i++) {
+    const next = new Float64Array(b.n);
+    const count = new Float64Array(b.n);
+    for (let j = 0; j < b.n; j++) {
+      let best = i === 0 && j === 0 ? 0 : Infinity;
+      let len = 0;
+      if (cost[j] < best) [best, len] = [cost[j], steps[j]];
+      if (j > 0 && next[j - 1] < best) [best, len] = [next[j - 1], count[j - 1]];
+      if (j > 0 && cost[j - 1] < best) [best, len] = [cost[j - 1], steps[j - 1]];
+      next[j] = best + distance(a, i, b, j);
+      count[j] = len + 1;
+    }
+    [cost, steps] = [next, count];
+  }
+  return cost[b.n - 1] / steps[b.n - 1];
 }
-/** Найтихіші 8 мс між `from` і `to`, с — тут і різати. */
+
+export const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? NaN;
+/** Наскільки `a` вище за `b`, півтони. */
+export const semitones = (a, b) => 12 * Math.log2(a / b);
+/** Звичайна висота голосу, Гц; NaN — тону не чути. */
+export const toneOf = ({ hz }) => median([...hz].filter(Boolean));
+
+// ---------- Межі ----------
+/** Перший і останній звук між `from` і `to`, с: поріг гри (2 % піка, speech/webAudioPlayer.ts), `strict` — у скільки разів суворіший. */
+export function soundRange(x, from = 0, to = x.length / SR, strict = 1) {
+  const a = Math.max(0, Math.round(from * SR));
+  const z = Math.min(x.length, Math.round(to * SR));
+  let peak = 0;
+  for (let i = a; i < z; i++) peak = Math.max(peak, Math.abs(x[i]));
+  const threshold = Math.max(0.006, peak * 0.02) * strict;
+  let first = a;
+  while (first < z && Math.abs(x[first]) < threshold) first++;
+  let last = z - 1;
+  while (last > first && Math.abs(x[last]) < threshold) last--;
+  return first < last ? [first / SR, last / SR] : [from, to];
+}
+
+/** Гучність, дБ, між `from` і `to`, с. */
+export function loudness(x, from, to) {
+  const part = x.subarray(Math.max(0, Math.round(from * SR)), Math.max(0, Math.round(to * SR)));
+  return 10 * Math.log10(part.reduce((sum, v) => sum + v * v, 0) / Math.max(1, part.length) + 1e-9);
+}
+
+/** Найтихіші 8 мс між `from` і `to`, с, — тут і різати. */
 export function quietest(x, from, to) {
   const size = Math.round(SR * 0.008);
   let [best, least] = [from, Infinity];
   for (let t = Math.max(0, from); t <= to; t += 0.002) {
     const at = Math.round(t * SR);
-    const sum = x.subarray(at, at + size).reduce((s, v) => s + Math.abs(v), 0);
+    let sum = 0;
+    for (let i = at; i < at + size && i < x.length; i++) sum += Math.abs(x[i]);
     if (sum < least) [best, least] = [t + 0.004, sum];
   }
   return best;
 }
 export const crop = (x, from, to) => x.slice(Math.max(0, Math.round(from * SR)), Math.round(to * SR));
-export const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? NaN;
-/** Наскільки `a` вище за `b`, півтони. */
-export const semitones = (a, b) => 12 * Math.log2(a / b);

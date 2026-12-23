@@ -1,25 +1,29 @@
 // План запису для tools/voice/generate.mjs (V10g): що озвучити, з яким контекстом і в якому порядку; які записи гра докачує першими.
-import { clipKey, splitSentences } from '../../speech/clips';
+import { clipFile, clipKey, splitSentences, type Clips } from '../../speech/clips';
 import type { Lang } from '../../speech/langCode';
 import { numberWords } from '../../speech/numberWords';
-import { voiceSentence, voiceText, waysOf } from '../../speech/voice/voicing';
+import { templateOf } from '../../speech/voice/templates';
+import { keysOf, voiceSentence, voiceText, waysOf } from '../../speech/voice/voicing';
 import { allSentences, eachUtterance } from './domain';
 import type { Heard } from './journey';
 import { screenLines } from './screenLines';
-import type { Unit } from './units';
+import { withUnits, type Unit } from './units';
 
-type Clips = Readonly<Record<string, string>>;
+/** Скільки найчутніших записів гра докачує одразу після старту (speech/voicePack.ts); решта — кнопкою в Strefa rodzica. */
+export const CORE_SIZE = 600;
 
 /** Одиниця запису з контекстом; `heard` — скільки разів її почують «діти» моделі. */
 export interface Take extends Unit {
   heard: number;
 }
 
-/** Скільки разів зазвучить кожен файл, якщо все почуте говорити записами `clips`. */
+const filesFor = (lang: Lang, clips: Clips, text: string): string[] => voiceText(lang, clips, text, 0).parts.flatMap((part) => part.pieces.map(({ file }) => file));
+
+/** Скільки разів зазвучить кожен файл (цілим чи вирізкою), якщо все почуте говорити записами `clips`. */
 export function playCounts(lang: Lang, clips: Clips, heard: Heard): Map<string, number> {
   const counts = new Map<string, number>();
   for (const [text, times] of heard) {
-    for (const { file } of voiceText(lang, clips, text, 0).parts) counts.set(file, (counts.get(file) ?? 0) + times);
+    for (const file of filesFor(lang, clips, text)) counts.set(file, (counts.get(file) ?? 0) + times);
   }
   return counts;
 }
@@ -46,8 +50,9 @@ export async function contexts(heard: Heard, everything: (visit: (text: string) 
 
 /** Найчутніше — першим (рівні — коротші): перерваний чи обмежений запуск уже дає найбільше. */
 export function takes(lang: Lang, clips: Clips, units: readonly Unit[], heard: Heard, around: ReadonlyMap<string, Context>): Take[] {
-  const planned = { ...clips, ...Object.fromEntries(units.map((unit) => [unit.key, unit.key])) };
-  const counts = playCounts(lang, planned, heard);
+  const planned = new Set(units.map((unit) => unit.key));
+  const others = Object.fromEntries(Object.entries(clips).filter(([key]) => !planned.has(key))); // перезапис (--redo) — теж новий файл
+  const counts = playCounts(lang, withUnits(others, units), heard);
   return units
     .map((unit) => ({ ...(unit.before || unit.after ? {} : around.get(unit.key)), ...unit, heard: counts.get(unit.key) ?? 0 }))
     .sort((a, b) => b.heard - a.heard || a.text.length - b.text.length);
@@ -57,7 +62,7 @@ export function takes(lang: Lang, clips: Clips, units: readonly Unit[], heard: H
 export function coreFiles(lang: Lang, clips: Clips, heard: Heard, size: number): string[] {
   const core = new Set<string>();
   const add = (text: string) => {
-    for (const { file } of voiceText(lang, clips, text, 0).parts) core.add(file);
+    for (const file of filesFor(lang, clips, text)) core.add(file);
   };
   for (let n = 0; n <= 100; n++) add(numberWords(n));
   for (const line of screenLines()) add(line.text);
@@ -71,9 +76,16 @@ export async function usefulKeys(lang: Lang, sentences?: Iterable<string>): Prom
   for (const sentence of sentences ?? (await allSentences()).keys()) {
     const key = clipKey(sentence);
     keys.add(key);
-    for (const way of waysOf(lang, key)) for (const part of way.parts) keys.add(part);
+    for (const way of waysOf(lang, key)) for (const part of way.parts) for (const k of keysOf(part)) keys.add(k);
   }
   return keys;
+}
+
+/** Записи, зайві для гри: сама вона їх не каже (`useful` — usefulKeys), і нічого з них не вирізано. Ряди чисел бувають будь-які, тож у переліку
+ *  реплік їх немає — а записані цілком звучать найкраще, тому лишаються. */
+export function unusedKeys(lang: Lang, clips: Clips, cuts: Clips, useful: ReadonlySet<string>): string[] {
+  const cutFrom = new Set(Object.values(cuts).map(clipFile));
+  return Object.entries(clips).flatMap(([key, clip]) => (useful.has(key) || cutFrom.has(clipFile(clip)) || templateOf(lang, key)?.id === 'numberList' ? [] : [key]));
 }
 
 /** Чи можна сказати записами все, що є в грі. */

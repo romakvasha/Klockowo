@@ -1,12 +1,12 @@
 // Сторінка проби (audition.mjs): усі записи вбудовано, без мережі. Програвач — Web Audio, як у грі: де в записі звук, визначає та сама функція
 // (soundBounds із src/speech/webAudioPlayer.ts). Заміни звучать точно з паузами гри (gapMs), шматки — з природною тишею на стиках (pauseMs).
-const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { ANSWER, answerScript, esc, STYLE, vote } from './page.mjs';
+
 const GRADE = { same: 'те саме іншими словами', cut: 'зі шматків', short: 'коротше: решту видно на екрані' };
 
 const button = (label, play, hint = '') => (play ? `<button data-play="${esc(JSON.stringify(play))}">▶ ${label}</button>${hint ? `<small>${esc(hint)}</small>` : ''}` : `<button disabled>${label} — ще не записано</button>`);
-const vote = (id) => `<fieldset data-id="${esc(id)}">${['природно', 'терпимо', 'погано'].map((v) => `<label><input type="radio" name="${esc(id)}" value="${v}"> ${v}</label>`).join('')}</fieldset>`;
 
-/** `player` — модуль гри webAudioPlayer.ts: { soundBounds, LEAD_S, TAIL_S }. */
+/** `player` — модуль гри webAudioPlayer.ts: { soundRange, soundBounds, LEAD_S, TAIL_S }. */
 export function auditionPage(data, player) {
   const replace = data.replace.map((r) => `<li><p class="t">${esc(r.text)}</p>${r.whole ? button('ціле речення', r.whole) : ''}
     ${r.now ? button('як скаже гра', r.now.play, `«${r.now.says}» — ${GRADE[r.now.grade]}`) : '<em>сказати нічим</em>'}${vote(`заміна: ${r.text}`)}</li>`).join('\n');
@@ -17,16 +17,7 @@ export function auditionPage(data, player) {
     ${p.now ? `<div>${button('як гра каже зараз', p.now.play, `«${p.now.says}»`)}</div>` : ''}</li>`).join('\n');
   return `<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klockowo — проба голосу (${data.lang})</title>
-<style>
-body{font:17px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px;max-width:820px;color:#2d2a4a;background:#fff7e8}
-ol{padding:0;list-style:none}li{background:#fff;border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 4px #0002}
-.t{font-weight:700;margin:0 0 8px}h3{margin:0;font-size:15px;color:#6a5f8a}small{display:block;color:#555;margin:2px 0 6px}
-button{font:inherit;min-height:44px;padding:6px 16px;margin:4px 8px 4px 0;border-radius:999px;border:2px solid #b4500f;background:#c85a14;color:#fff}
-button:disabled{background:#e8e3da;border-color:#d5cec2;color:#6b6457}button.on{background:#1f7a4d;border-color:#175c3a}
-fieldset{border:0;padding:0;margin:4px 0}label{display:inline-block;padding:6px 12px 6px 0}
-input[type=range]{width:220px;vertical-align:middle}
-textarea{width:100%;height:160px;font:14px monospace;box-sizing:border-box}
-</style>
+<style>${STYLE}</style>
 <h1>Проба голосу — ${data.lang === 'pl' ? 'польська' : 'українська'}</h1>
 <p>Послухайте й позначте — кілька хвилин; можна оцінити й не все. Унизу натисніть «Скласти відповідь» і вставте текст у чат. Не чути? Додайте гучність; на iPhone ще вимкніть беззвучний режим.</p>
 ${data.pieces.length ? `<h2>1. Речення, складені зі шматків: чи звучать як одне?</h2>
@@ -36,10 +27,11 @@ ${data.pieces.length ? `<h2>1. Речення, складені зі шматк�
 <h2>${data.pieces.length ? '2. ' : ''}Що гра каже зараз замість незаписаних речень</h2>
 <p>Чи можна так лишити? Предмети й числа дитина водночас бачить на екрані.</p>
 <ol>${replace}</ol>
-<button id="sum">Скласти відповідь</button> <output id="done"></output><textarea id="out" readonly aria-label="Відповідь для чату"></textarea>
+${ANSWER}
 <script>
 const AUDIO=${JSON.stringify(data.audio)};
 const LEAD_S=${player.LEAD_S},TAIL_S=${player.TAIL_S};
+${player.soundRange.toString()}
 ${player.soundBounds.toString()}
 const $=id=>document.getElementById(id);
 let ctx,playing=[],run=0;
@@ -88,12 +80,6 @@ document.addEventListener('click',async e=>{
   });
 });
 if($('gap'))$('gap').oninput=()=>{$('gapv').value=$('gap').value};
-$('sum').onclick=()=>{
-  const votes=[...document.querySelectorAll('input:checked')],all=document.querySelectorAll('fieldset').length;
-  $('out').value='Проба голосу (${data.lang})'+(Number($('gap')?.value)?', паузи довші на '+$('gap').value+' мс':'')+', оцінено '+votes.length+' з '+all+'\\n'+votes.map(i=>i.value+' — '+i.name).join('\\n');
-  $('out').select();
-  let copied=false;try{copied=document.execCommand('copy')}catch{}
-  $('done').textContent=copied?'Скопійовано — вставте в чат.':'Скопіюйте текст нижче й вставте в чат.';
-};
+${answerScript(`'Проба голосу (${data.lang})'+(Number($('gap')?.value)?', паузи довші на '+$('gap').value+' мс':'')`)}
 </script></html>\n`;
 }
