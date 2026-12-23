@@ -14,6 +14,8 @@ export interface VoicedPart {
   file: string;
   /** Пауза після нього, мс. */
   gapMs: number;
+  /** Номер речення у висловлюванні. */
+  sentence: number;
 }
 export interface Voiced {
   grade: Grade;
@@ -32,11 +34,11 @@ export function waysOf(lang: Lang, key: string): readonly Way[] {
 export function voiceSentence(lang: Lang, clips: Clips, sentence: string): Voiced | null {
   const key = clipKey(sentence);
   const whole = clips[key];
-  if (whole) return { grade: 'whole', parts: [{ file: whole, gapMs: 0 }] };
+  if (whole) return { grade: 'whole', parts: [{ file: whole, gapMs: 0, sentence: 0 }] };
   for (const way of waysOf(lang, key)) {
     const files = way.parts.map((part) => clips[part]);
     if (files.length === 0 || !files.every((file) => file !== undefined)) continue;
-    return { grade: way.grade, parts: files.map((file, i) => ({ file, gapMs: i < files.length - 1 ? (way.gapMs ?? PART_GAP_MS) : 0 })) };
+    return { grade: way.grade, parts: files.map((file, i) => ({ file, gapMs: i < files.length - 1 ? (way.gapMs ?? PART_GAP_MS) : 0, sentence: 0 })) };
   }
   return null;
 }
@@ -46,7 +48,7 @@ export function voiceText(lang: Lang, clips: Clips, text: string, sentenceGapMs:
   const parts: VoicedPart[] = [];
   const grades: Grade[] = [];
   const missing: string[] = [];
-  for (const sentence of splitSentences(text)) {
+  for (const [index, sentence] of splitSentences(text).entries()) {
     const voiced = voiceSentence(lang, clips, sentence);
     if (!voiced) {
       missing.push(sentence);
@@ -54,7 +56,7 @@ export function voiceText(lang: Lang, clips: Clips, text: string, sentenceGapMs:
     }
     const last = parts[parts.length - 1];
     if (last) last.gapMs = sentenceGapMs;
-    parts.push(...voiced.parts);
+    parts.push(...voiced.parts.map((part) => ({ ...part, sentence: index })));
     grades.push(voiced.grade);
   }
   return { parts, grades, missing };

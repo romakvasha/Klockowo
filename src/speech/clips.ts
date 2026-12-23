@@ -1,7 +1,7 @@
 // Записаний голос (ElevenLabs, tools/voice/generate.mjs): по одному mp3 на речення в public/audio/<мова>/ і manifest.json там же:
 //   { "voice": "…", "model": "…", "complete": false, "clips": { "<ключ речення>": "<файл без .mp3>" } }
-// Висловлювання звучить записом, лише якщо записано КОЖНЕ його речення; інакше все висловлювання каже браузерний голос
-// (щоб в одній фразі не змішувались два голоси). Ключ — речення без регістру й без крапки чи знака оклику в кінці: «Siedem.» і «siedem» — один файл.
+// Чим сказати висловлювання (і речення без власного запису) — voice/voicing.ts. Ключ — речення без регістру й без крапки чи знака оклику
+// в кінці: «Siedem.» і «siedem» — один файл.
 
 /** Речення висловлювання: «Brawo! Pięć jabłek.» → [«Brawo!», «Pięć jabłek.»]. */
 export function splitSentences(text: string): string[] {
@@ -39,18 +39,6 @@ export interface ClipManifest {
   /** Найчутніші записи (файли) — гра докачує їх для офлайну першими (clipCache.ts). */
   core?: readonly string[];
   clips: Readonly<Record<string, string>>;
-}
-
-/** Файли записів для висловлювання (по одному на речення) або null, якщо хоч одного речення не записано. */
-export function clipsFor(manifest: ClipManifest | null | undefined, text: string): string[] | null {
-  if (!manifest) return null;
-  const files: string[] = [];
-  for (const sentence of splitSentences(text)) {
-    const file = manifest.clips[clipKey(sentence)];
-    if (!file) return null;
-    files.push(file);
-  }
-  return files.length > 0 ? files : null;
 }
 
 function isManifest(data: unknown): data is ClipManifest {

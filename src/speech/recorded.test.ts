@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clipKey, clipsFor, splitSentences, type ClipManifest } from './clips';
+import { clipKey, splitSentences, type ClipManifest } from './clips';
 import { clipWatchdogMs } from './tts';
 import { EN, PL, setup } from './ttsFakes';
 
@@ -40,13 +40,6 @@ describe('clips: речення й ключі', () => {
     expect(clipKey('Ile jest?')).toBe('ile jest?');
     expect(clipKey('Policz razem…')).toBe('policz razem');
   });
-
-  it('clipsFor: файли для кожного речення або null, якщо бракує хоч одного', () => {
-    expect(clipsFor(PL_CLIPS, 'Brawo! Pięć jabłek.')).toEqual(['b1', 'p5']);
-    expect(clipsFor(PL_CLIPS, 'Brawo! Sześć gruszek.')).toBeNull();
-    expect(clipsFor(PL_CLIPS, '')).toBeNull();
-    expect(clipsFor(null, 'Brawo!')).toBeNull();
-  });
 });
 
 describe('tts: записаний голос', () => {
@@ -78,6 +71,22 @@ describe('tts: записаний голос', () => {
     await flush();
     expect(audios).toHaveLength(0);
     expect(synth.real.map((u) => u.text)).toEqual(['Brawo! Sześć gruszek.']);
+  });
+
+  it('речення без власного запису каже правило мови наявними записами — із паузою, без браузерного голосу', async () => {
+    const { synth, tts, audios } = await ready({ clips: { brawo: 'b1', trzy: 'n3', dwa: 'n2', jeden: 'n1' } });
+    const p = tts.speak('Brawo! Trzy, dwa, jeden.');
+    for (const [i, gap] of [GAP, 320, 320].entries()) {
+      await flush();
+      audios[i]?.end();
+      await vi.advanceTimersByTimeAsync(gap - 1);
+      expect(audios).toHaveLength(i + 1);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    audios[3]?.end();
+    await expect(p).resolves.toBe('spoken');
+    expect(audios.map((a) => a.url)).toEqual(['b1', 'n3', 'n2', 'n1'].map((f) => `audio/pl/${f}.mp3`));
+    expect(synth.real).toHaveLength(0);
   });
 
   it('темп «Tempo mowy» і повільніші пари: звичайний 0,9 — запис як є', async () => {

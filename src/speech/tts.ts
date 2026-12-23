@@ -5,18 +5,19 @@
 //  • немає польського голосу → status 'no-voice' (екран NoVoice), speak() тихо повертає 'skipped';
 //  • мова гри (setLanguage): голос, записи й статус — для польської, української чи англійської;
 //  • застосунок згорнуто (setHidden) — голос замовкає, але сценарії не обриваються: фрази вирішуються як 'skipped', не 'cancelled';
-//  • записаний голос (public/audio/<мова>/, clips.ts): висловлювання, усі речення якого записано, грає з mp3 речення за реченням
-//    (Promise — після останнього); бракує хоч одного речення — усе висловлювання каже браузерний голос;
+//  • записаний голос (public/audio/<мова>/, clips.ts): висловлювання грає з mp3 речення за реченням (Promise — після останнього); речення
+//    без власного запису каже правило мови наявними записами (voice/voicing.ts, V10); нема й такого — усе висловлювання каже браузерний голос;
 //  • subscribe() — для React (useTts) і для музики, що стихає під голосом (M2b).
 import { sharedClipAudio } from './clipAudio';
 import { prefetchClip, warmClips } from './clipCache';
-import { cachedClipManifest, clipKey, clipUrl, clipsFor, loadClipManifest, splitSentences, type ClipManifest } from './clips';
+import { cachedClipManifest, clipUrl, loadClipManifest, splitSentences, type ClipManifest } from './clips';
 import { createManifestLoader } from './manifestLoader';
 import { createDiagRecorder, type FallbackReason, type VoiceEvent } from './ttsDiagnostics';
 import type {
   ClipEnv, RecordedStatus, SpeakOptions, SpeakResult, SynthLike, Tts, TtsConfig, TtsEnv, TtsState, TtsStatus, UtteranceLike,
 } from './ttsTypes';
 import type { Lang } from './langCode';
+import { voiceText, type VoicedPart } from './voice/voicing';
 import { pickVoiceFor, voicesFor } from './voices';
 
 export type {
@@ -209,14 +210,9 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     begin(job);
   }
 
-  /** Речення висловлювання, яких немає в маніфесті. */
-  function missingIn(m: ClipManifest, text: string): string[] {
-    return splitSentences(text).filter((s) => !m.clips[clipKey(s)]);
-  }
-
-  function prefetchFiles(l: Lang, files: readonly string[]): void {
+  function prefetchParts(l: Lang, parts: readonly VoicedPart[]): void {
     if (!clipEnv?.prefetch) return;
-    for (const f of files) clipEnv.prefetch(clipEnv.url(l, f));
+    for (const part of parts) clipEnv.prefetch(clipEnv.url(l, part.file));
   }
 
   function begin(job: Job): void {
@@ -241,10 +237,10 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
           error: loader.status(l).lastError ?? undefined,
         });
       }
-      const files = clipsFor(m, a.job.text);
-      if (!files) return fallback(a, 'not-recorded', { missing: missingIn(m, a.job.text) });
-      prefetchFiles(l, files.slice(1)); // наступні речення вантажаться, поки звучить перше
-      playClips(a, clipEnv, files);
+      const { parts, missing } = voiceText(l, m.clips, a.job.text, sentenceGapMs);
+      if (missing.length > 0 || parts.length === 0) return fallback(a, 'not-recorded', { missing });
+      prefetchParts(l, parts.slice(1)); // наступні речення вантажаться, поки звучить перше
+      playClips(a, clipEnv, parts);
     };
     if (!loader.pending(l)) return decide(false);
     waitManifest(l, () => decide(false));
@@ -297,15 +293,16 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
 
   /** Висловлювання з записів: речення одне за одним із паузою; темп — від «Tempo mowy» (звичайний 0,9 — запис як є), гучність — «Mowa».
    *  Файл не зіграв — решту висловлювання (з цього речення) каже браузерний голос. */
-  function playClips(a: Active, env2: ClipEnv, files: readonly string[]): void {
+  function playClips(a: Active, env2: ClipEnv, parts: readonly VoicedPart[]): void {
     const sentences = splitSentences(a.job.text);
     const l = lang;
     let i = 0;
-    diag.update(a.ev, { source: 'mp3', files: [...files] });
+    diag.update(a.ev, { source: 'mp3', files: parts.map((part) => part.file) });
     const next = (): void => {
       if (a.done) return;
-      const file = files[i];
-      if (file === undefined) return finish(a, 'spoken');
+      const part = parts[i];
+      if (!part) return finish(a, 'spoken');
+      const { file } = part;
       i++;
       const audio = env2.make(env2.url(l, file));
       audio.volume = state.volume;
@@ -321,8 +318,8 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
         if (settled || a.done) return;
         settled = true;
         if (a.timer !== undefined) clearTimeout(a.timer);
-        if (i >= files.length) finish(a, 'spoken');
-        else a.timer = setTimeout(next, sentenceGapMs);
+        if (i >= parts.length) finish(a, 'spoken');
+        else a.timer = setTimeout(next, part.gapMs);
       };
       const failed = (reason: FallbackReason, error?: unknown): void => {
         if (settled || a.done) return;
@@ -335,7 +332,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
         } catch {
           /* ігноруємо */
         }
-        a.job = { ...a.job, text: sentences.slice(i - 1).join(' ') || a.job.text };
+        a.job = { ...a.job, text: sentences.slice(part.sentence).join(' ') || a.job.text };
         const name = error instanceof Error ? `${error.name}: ${error.message}` : undefined;
         fallback(a, reason, { error: `${file}.mp3${name ? ` — ${name}` : ''}` });
       };
@@ -375,8 +372,8 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     if (opts.interrupt) cancelAll();
     if (active && clipEnv && state.useRecorded) {
       // фраза стане в чергу: її записи вантажаться, поки звучить попередня
-      const files = clipsFor(loader.get(lang), clean);
-      if (files) prefetchFiles(lang, files);
+      const m = loader.get(lang);
+      if (m) prefetchParts(lang, voiceText(lang, m.clips, clean, sentenceGapMs).parts);
     }
     return new Promise<SpeakResult>((resolve) => {
       queue.push({ text: clean, rate: opts.rate ?? 1, resolve });
