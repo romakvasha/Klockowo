@@ -64,6 +64,11 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
   const tapTimes = useRef<number[]>([]);
   /** Остання відповідь дитини (вибрана плитка чи зібране число): потрібна підказкам, навіть коли після помилки вибір скинуто. */
   const responseRef = useRef<number | null>(null);
+  /** Вступний показ («Błysk!», автобус). Дотик до плитки його не обриває — інакше картка не відкрилась би чи відкрилась би назавжди,
+   *  а «Gotowe» чекає, доки він хоч раз почнеться: до того дитина лише вгадувала б. */
+  const intro = (def.hasIntro?.(instance) ?? true) ? def.intro : undefined;
+  const show = useRef<'ahead' | 'on' | 'over'>('over');
+  const [shown, setShown] = useState(intro === undefined);
   const answer = def.answer(instance);
   const answerKind = def.kindOf?.(instance) ?? def.kind;
 
@@ -71,19 +76,24 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
   // відгук обриває інструкцію, а не перетинається з нею; перше речення дозвучує навіть під дотиками (keep).
   useEffect(() => {
     run(async ({ say, wait }) => {
+      show.current = intro ? 'ahead' : 'over';
       setListenPulse(false);
+      setAssist(NO_ASSIST);
       setMood('talking');
       await wait(replay === 0 ? 450 : 100);
       await say(def.prompt(instance), { interrupt: true, keep: true });
-      if (def.intro) {
+      if (intro) {
+        show.current = 'on';
+        setShown(true);
         setMood('idle');
-        await def.intro(instance, { say, wait, setAssist });
+        await intro(instance, { say, wait, setAssist });
         setAssist(NO_ASSIST);
+        show.current = 'over';
       }
       setMood('idle');
       setListenPulse(true);
     });
-  }, [replay, run, def, instance]);
+  }, [replay, run, def, instance, intro]);
 
   useEffect(() => {
     const onDown = () => void tapTimes.current.push(Date.now() - startedAt.current);
@@ -96,17 +106,25 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
     dispatch({ type: 'respond', value: ready ? value : null });
   }, []);
 
+  /** Обірвати інструкцію; показ, що саме тривав, теж закінчується (картка знову сорочкою догори). */
+  const cutInstruction = () => {
+    stop();
+    show.current = 'over';
+    setAssist(NO_ASSIST);
+    setMood('idle');
+  };
+
   const select = (value: number) => {
     if (state.phase !== 'play' || state.wrong.includes(value)) return;
-    stop();
-    setMood('idle');
+    if (show.current === 'over') cutInstruction();
     responseRef.current = value;
     dispatch({ type: 'select', value });
-    void tts.speak(numberWords(value), { interrupt: true });
+    if (show.current !== 'ahead') void tts.speak(numberWords(value), { interrupt: true }); // «Patrz uważnie!» перед показом не перебиваємо
   };
 
   const check = () => {
-    if (!canCheck(state) || state.selected === null) return;
+    if (!shown || !canCheck(state) || state.selected === null) return;
+    cutInstruction();
     const verdict = def.check(instance, state.selected);
     const event = { type: 'check', verdict } as const;
     const next = taskReducer(state, event);
@@ -161,6 +179,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
   const help = () => {
     if (!hintAvailable(state) || state.phase !== 'play') return;
     const nth = state.hints + 1;
+    cutInstruction();
     dispatch({ type: 'hint' });
     run(async ({ say, wait }) => {
       setMood('hint');
@@ -202,7 +221,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
       hint={{ visible: hintAvailable(state), active: state.phase === 'feedback' && state.last === 'hint', onPress: help }}
       sceneLabel={def.sceneLabel(instance)}
       tray={tray}
-      check={{ enabled: canCheck(state), onPress: check }}
+      check={{ enabled: shown && canCheck(state), onPress: check }}
     >
       {({ area, reserved, kind, tray: trayEl }) => (
         <def.Scene
@@ -219,9 +238,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
           onRespond={answerKind === 'build' ? respond : undefined}
           onTouch={() => {
             // лише інструкцію: обірваний відгук чи підказка лишили б завдання у фазі feedback назавжди
-            if (!touchStopsScript(state)) return;
-            stop();
-            setMood('idle');
+            if (touchStopsScript(state) && show.current === 'over') cutInstruction();
           }}
         />
       )}

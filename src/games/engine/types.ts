@@ -109,6 +109,8 @@ export interface GameDef<I extends TaskBase = TaskBase> {
   praise(instance: I, praise: string): string;
   /** Вступний показ після інструкції (необов'язково): напр., спалах картки. Керує сценою через ctx.setAssist({ mode: 'intro', … }). */
   intro?(instance: I, ctx: AssistContext): Promise<void>;
+  /** Чи є вступний показ саме в цьому завданні (автобус спалахує не завжди); типово — є, якщо є `intro`. */
+  hasIntro?(instance: I): boolean;
   /** Підказка «Pomóż mi»: перший крок допомоги (з номером підказки в `info.nth` гра може підсилювати її), відповідь дитина дає сама. */
   hint(instance: I, ctx: AssistContext, info: HelpInfo): Promise<void>;
   /** Повний розв'язок після другої помилки. */

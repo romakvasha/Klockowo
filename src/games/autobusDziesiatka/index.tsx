@@ -26,6 +26,7 @@ export const autobusDziesiatka: GameDef<BusInstance> = {
   // «Brawo! Siedem i trzy to dziesięć.»
   praise: (i, praise) => `${praise} ${pairSum(i.passengers, i.capacity - i.passengers)}`,
   intro: introBus,
+  hasIntro: (i) => i.exposureMs > 0,
   hint: hintBus,
   together: togetherBus,
   Scene: BusScene,

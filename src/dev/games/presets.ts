@@ -53,7 +53,13 @@ const rocket = (addend: 'tens' | 'ten' | 'ones' | 'bridge', over: Partial<Extrac
   game: 'skokiZabki', skill: 'add-tens', vehicle: 'rocket', addend, max: 100, start: [11, 99], jumps: [1, 1], pads: 'numbered', tapJumps: true, answers: 'digit', ...over,
 });
 
+const flash = (over: Partial<Extract<TaskSpec, { game: 'blysk' }>> = {}): TaskSpec => ({
+  game: 'blysk', skill: 'subitize-5', count: [1, 5], pattern: 'dice', exposureMs: 2000, answers: 'digitDots', ...over,
+});
+
 export const PRESETS: readonly GamePreset[] = [
+  { id: 'flash-5', title: 'Błysk: 1–5, як на кубику, 2 с', world: 'w1', spec: flash() },
+  { id: 'flash-10', title: 'Błysk: 6–10, рамка-десятка, 1,2 с', world: 'w2', spec: flash({ count: [6, 10], pattern: 'tenFrame', exposureMs: 1200, answers: 'digit' }) },
   { id: 'wagon-end', title: 'Wagonik: бракує останнього, 1–10, 5 вагонів', world: 'w2', spec: train({ gap: 'end' }) },
   { id: 'wagon-mid', title: 'Wagonik: бракує посередині, 1–10, 6 вагонів', world: 'w2', spec: train({ gap: 'middle', length: 6 }) },
   { id: 'wagon-start', title: 'Wagonik: бракує першого, 0–10', world: 'w2', spec: train({ gap: 'start', range: [0, 10] }) },
