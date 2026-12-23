@@ -1,6 +1,7 @@
 // Записаний голос офлайн (V5): mp3 не входять у перше завантаження сайту (десятки МБ). Service worker (vite.config.ts) кладе в кеш
 // кожен запис, що прозвучав, а найчутніші (manifest.core) гра тихо докачує після старту — по одному, з паузами.
 // Без service worker (npm run dev, перший візит до його запуску) нічого не робимо: браузер і так кешує сам.
+import { ClipError } from './clipPlayer';
 
 function controlled(): boolean {
   return typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
@@ -9,6 +10,42 @@ function controlled(): boolean {
 /** Запис, що звучить, — у кеш: сам <audio> просить шматки (Range), а кеш бере лише повний файл. Уже в кеші — відповідь миттєва. */
 export function cacheClip(url: string): void {
   if (controlled()) fetch(url).catch(() => undefined);
+}
+
+/** Скільки чекати файл, перш ніж сказати те саме іншими записами (числа вже в кеші). Мережа щойно «зависла» — не змушуємо дитину чекати щоразу. */
+const LOAD_MS = 6000;
+const LOAD_AGAIN_MS = 1500;
+const SLOW_FOR_MS = 30_000;
+let slowUntil = 0;
+
+export const loadLimitMs = (): number => (Date.now() < slowUntil ? LOAD_AGAIN_MS : LOAD_MS);
+export function noteTimeout(): void {
+  slowUntil = Date.now() + SLOW_FOR_MS;
+}
+
+/** Байти запису (service worker кладе їх у кеш сам). Збій мережі чи 5xx — ще одна спроба; довше за loadLimitMs() не чекаємо. */
+export async function fetchClip(url: string): Promise<ArrayBuffer> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), loadLimitMs());
+  try {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const res = await fetch(url, { signal: abort.signal });
+        if (res.ok) return await res.arrayBuffer();
+        if (res.status < 500 || attempt > 1) throw new ClipError('clip-error', `HTTP ${res.status}`);
+      } catch (error) {
+        if (error instanceof ClipError) throw error;
+        if (abort.signal.aborted) {
+          noteTimeout();
+          throw new ClipError('clip-timeout', 'файл не завантажився вчасно');
+        }
+        if (attempt > 1) throw new ClipError('clip-error', String(error));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Записи, які вже просили наперед (щоб не просити двічі за сеанс). */

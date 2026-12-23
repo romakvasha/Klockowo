@@ -12,9 +12,9 @@ const GESTURES = ['click', 'touchend', 'keydown'] as const;
 /** Викликається один раз при старті (main.tsx). Повертає функцію зняття слухачів (для тестів). */
 export function installAudioUnlock(target: Window = window, doc: Document = document): () => void {
   const onGesture = (): void => {
+    sfx.unlock(); // першим: у його AudioContext грають і голос, і музика
     tts.unlock();
-    sfx.unlock();
-    music.unlock(); // після sfx: музика грає через його AudioContext
+    music.unlock();
   };
   // Голос не має звучати у схованій вкладці, а музика — на паузі. Голос саме замовкає (не скасовується): сценарій відгуку мусить дійти до кінця
   const onVisibility = (): void => {

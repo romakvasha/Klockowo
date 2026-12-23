@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTts, watchdogMs, DEFAULT_RATE } from './tts';
+import { watchdogMs } from './browserVoice';
+import { createTts, DEFAULT_RATE } from './tts';
 import { EN, FakeUtterance, PL, PL2, setup } from './ttsFakes';
 import { startScript } from './script';
 import { isPolishVoice, pickVoice, polishVoices, type VoiceLike } from './voices';

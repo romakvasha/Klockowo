@@ -60,6 +60,8 @@ export interface ManifestLoader {
   get(lang: Lang): ClipManifest | null;
   /** Варто почекати: маніфесту ще немає, але він уже в дорозі (чи повтор зовсім скоро). */
   pending(lang: Lang): boolean;
+  /** Кличе `then` раз: щойно маніфест є; null — чекати нема чого або минуло `timeoutMs`. Уже є — одразу. Повертає «більше не чекаю». */
+  when(lang: Lang, timeoutMs: number, then: (manifest: ClipManifest | null, timedOut: boolean) => void): () => void;
   status(lang: Lang): ManifestStatus;
   /** Повернулась мережа чи гра з фону: мови без маніфеста пробуємо знову одразу, застарілі — оновлюємо. */
   wake(): void;
@@ -68,6 +70,13 @@ export interface ManifestLoader {
 export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
   const now = deps.now ?? (() => Date.now());
   const entries = new Map<Lang, Entry>();
+  /** Хто чекає маніфест — окремо для кожної мови: подія однієї мови не будить фрази іншої. */
+  const waiters = new Map<Lang, Set<() => void>>();
+
+  function changed(lang: Lang): void {
+    for (const check of [...(waiters.get(lang) ?? [])]) check();
+    deps.onChange(lang);
+  }
 
   const entry = (lang: Lang): Entry => {
     let e = entries.get(lang);
@@ -86,7 +95,7 @@ export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
     e.retryAt = null;
     e.inflight = true;
     if (!e.manifest) e.phase = 'loading';
-    deps.onChange(lang);
+    changed(lang);
     deps.load(lang).then(
       (m) => {
         e.inflight = false;
@@ -102,7 +111,7 @@ export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
         } else {
           e.phase = 'none';
         }
-        deps.onChange(lang);
+        changed(lang);
       },
       (error: unknown) => {
         e.inflight = false;
@@ -116,7 +125,7 @@ export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
           e.retryAt = now() + delay;
           e.timer = setTimeout(() => attempt(lang), delay);
         }
-        deps.onChange(lang);
+        changed(lang);
       },
     );
   }
@@ -132,7 +141,7 @@ export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
           e.manifest = m;
           e.source = 'cache';
           if (e.phase !== 'ready') e.phase = 'ready';
-          deps.onChange(lang);
+          changed(lang);
         },
         () => undefined,
       );
@@ -140,15 +149,40 @@ export function createManifestLoader(deps: ManifestLoaderDeps): ManifestLoader {
     attempt(lang);
   }
 
+  const get = (lang: Lang): ClipManifest | null => entries.get(lang)?.manifest ?? null;
+
+  function pending(lang: Lang): boolean {
+    const e = entries.get(lang);
+    if (!e || e.manifest) return false;
+    if (e.phase === 'loading') return true;
+    return e.phase === 'retry' && e.retryAt !== null && e.retryAt - now() <= PENDING_RETRY_MS;
+  }
+
+  function when(lang: Lang, timeoutMs: number, then: (manifest: ClipManifest | null, timedOut: boolean) => void): () => void {
+    const waiting = waiters.get(lang) ?? new Set<() => void>();
+    waiters.set(lang, waiting);
+    const timer = setTimeout(() => done(true), timeoutMs);
+    const check = (): void => {
+      if (!pending(lang)) done(false);
+    };
+    const cancel = (): void => {
+      clearTimeout(timer);
+      waiting.delete(check);
+    };
+    const done = (timedOut: boolean): void => {
+      cancel();
+      then(get(lang), timedOut);
+    };
+    waiting.add(check);
+    check();
+    return cancel;
+  }
+
   return {
     ensure,
-    get: (lang) => entries.get(lang)?.manifest ?? null,
-    pending: (lang) => {
-      const e = entries.get(lang);
-      if (!e || e.manifest) return false;
-      if (e.phase === 'loading') return true;
-      return e.phase === 'retry' && e.retryAt !== null && e.retryAt - now() <= PENDING_RETRY_MS;
-    },
+    get,
+    pending,
+    when,
     status: (lang) => {
       const e = entries.get(lang);
       return {

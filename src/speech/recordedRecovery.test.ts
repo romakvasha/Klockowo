@@ -116,9 +116,9 @@ describe('tts: діагностика й попереднє завантажен
     void t.tts.speak('Brawo! Pięć jabłek.');
     await flush();
     expect(t.tts.getDiagnostics().events[0]).toMatchObject({ text: 'Brawo! Pięć jabłek.', source: 'mp3', files: ['b1', 'p5'], lang: 'pl' });
-    expect(t.prefetches).toEqual(['audio/pl/p5.mp3']);
-    void t.tts.speak('siedem'); // у черзі — теж наперед
-    expect(t.prefetches).toEqual(['audio/pl/p5.mp3', 'audio/pl/s7.mp3']);
+    expect(t.prefetches).toContain('audio/pl/p5.mp3');
+    void t.tts.speak('Brawo!'); // у черзі — теж наперед
+    expect(t.prefetches).toContain('audio/pl/b1.mp3');
   });
 
   it('незаписане речення: браузерний голос, причина й відсутні речення; лічильник відсутніх без повторів', async () => {
@@ -137,20 +137,17 @@ describe('tts: діагностика й попереднє завантажен
     expect(d.manifest).toMatchObject({ phase: 'ready', clips: 3 });
   });
 
-  it('play() відхилено (iOS без дотику) → причина clip-rejected; файл не вантажиться → clip-error', async () => {
-    const t = setup([EN, PL], {}, { manifests: { pl: PL_CLIPS }, refuse: true });
-    await flush();
-    t.tts.unlock();
-    void t.tts.speak('siedem');
-    await flush();
-    expect(t.tts.getDiagnostics().events[0]).toMatchObject({ source: 'browser', reason: 'clip-rejected' });
-    const t2 = setup([EN, PL], {}, { manifests: { pl: PL_CLIPS }, playError: 'NotSupportedError' });
-    await flush();
-    t2.tts.unlock();
-    void t2.tts.speak('siedem');
-    await flush();
-    expect(t2.tts.getDiagnostics().events[0]).toMatchObject({ reason: 'clip-error' });
-    expect(t2.tts.getDiagnostics().events[0]?.error).toContain('s7.mp3');
+  it('запис не зіграв → причина й файл у діагностиці, фразу каже браузерний голос', async () => {
+    for (const reason of ['clip-rejected', 'clip-error', 'clip-timeout'] as const) {
+      const t = setup([EN, PL], {}, { manifests: { pl: PL_CLIPS }, broken: { s7: reason } });
+      await flush();
+      t.tts.unlock();
+      void t.tts.speak('siedem');
+      await flush();
+      expect(t.tts.getDiagnostics().events[0]).toMatchObject({ source: 'browser', reason });
+      expect(t.tts.getDiagnostics().events[0]?.error).toContain('s7.mp3');
+      expect(t.synth.real.map((u) => u.text)).toEqual(['siedem']);
+    }
   });
 
   it('«Nagrany głos» вимкнено → причина recorded-off; два голоси одночасно не звучать', async () => {

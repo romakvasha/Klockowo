@@ -68,13 +68,13 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
   const answerKind = def.kindOf?.(instance) ?? def.kind;
 
   // Інструкція: голос читає завдання (+ вступний показ гри), «Posłuchaj» повторює її й пульсує, коли голос договорив. Один сценарій на раз —
-  // відгук обриває інструкцію, а не перетинається з нею.
+  // відгук обриває інструкцію, а не перетинається з нею; перше речення дозвучує навіть під дотиками (keep).
   useEffect(() => {
     run(async ({ say, wait }) => {
       setListenPulse(false);
       setMood('talking');
       await wait(replay === 0 ? 450 : 100);
-      await say(def.prompt(instance), { interrupt: true });
+      await say(def.prompt(instance), { interrupt: true, keep: true });
       if (def.intro) {
         setMood('idle');
         await def.intro(instance, { say, wait, setAssist });

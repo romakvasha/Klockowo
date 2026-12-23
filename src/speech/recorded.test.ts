@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipKey, splitSentences, type ClipManifest } from './clips';
-import { clipWatchdogMs } from './tts';
 import { EN, PL, setup } from './ttsFakes';
+import { COUNT_GAP_MS } from './voice/rules';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const GAP = 100;
@@ -9,8 +9,8 @@ const GAP = 100;
 /** «Brawo!» і «Pięć jabłek.» записані, «Sześć gruszek.» — ні. */
 const PL_CLIPS: ClipManifest = { clips: { brawo: 'b1', 'pięć jabłek': 'p5', siedem: 's7' } };
 
-async function ready(manifest: ClipManifest = PL_CLIPS, voices = [EN, PL], refuse = false) {
-  const t = setup(voices, { sentenceGapMs: GAP }, { manifests: { pl: manifest }, refuse });
+async function ready(manifest: ClipManifest = PL_CLIPS, voices = [EN, PL]) {
+  const t = setup(voices, { sentenceGapMs: GAP }, { manifests: { pl: manifest } });
   await flush(); // маніфест завантажився
   t.tts.unlock();
   return t;
@@ -50,7 +50,7 @@ describe('tts: записаний голос', () => {
     void tts.speak('Brawo! Pięć jabłek.').then((r) => (result = r));
     await flush();
     expect(audios.map((a) => a.url)).toEqual(['audio/pl/b1.mp3']);
-    expect(audios[0]).toMatchObject({ played: true, volume: 0.7, playbackRate: 1 });
+    expect(audios[0]).toMatchObject({ volume: 0.7, playbackRate: 1 });
     expect(tts.getState().speaking).toBe(true);
     audios[0]?.end();
     await vi.advanceTimersByTimeAsync(GAP - 1);
@@ -76,7 +76,7 @@ describe('tts: записаний голос', () => {
   it('речення без власного запису каже правило мови наявними записами — із паузою, без браузерного голосу', async () => {
     const { synth, tts, audios } = await ready({ clips: { brawo: 'b1', trzy: 'n3', dwa: 'n2', jeden: 'n1' } });
     const p = tts.speak('Brawo! Trzy, dwa, jeden.');
-    for (const [i, gap] of [GAP, 320, 320].entries()) {
+    for (const [i, gap] of [GAP, COUNT_GAP_MS, COUNT_GAP_MS].entries()) {
       await flush();
       audios[i]?.end();
       await vi.advanceTimersByTimeAsync(gap - 1);
@@ -151,50 +151,11 @@ describe('tts: записаний голос', () => {
     await flush();
     audios[0]?.end();
     await vi.advanceTimersByTimeAsync(GAP);
-    audios[1]?.onerror?.();
-    expect(audios[1]?.paused).toBe(true);
+    audios[1]?.fail();
+    await flush();
     expect(synth.real.map((u) => u.text)).toEqual(['Pięć jabłek.']);
     synth.end();
     await expect(p).resolves.toBe('spoken');
-  });
-
-  it('play() відхилено (iOS без дотику) → браузерний голос, гра не зависає', async () => {
-    const { synth, tts } = await ready(PL_CLIPS, [EN, PL], true);
-    const p = tts.speak('siedem');
-    await flush();
-    expect(synth.real.map((u) => u.text)).toEqual(['siedem']);
-    synth.end();
-    await expect(p).resolves.toBe('spoken');
-  });
-
-  it('файл не вантажиться (play() не вирішується) → за 15 с браузерний голос', async () => {
-    const t = setup([EN, PL], { sentenceGapMs: GAP }, { manifests: { pl: PL_CLIPS }, hang: true });
-    await flush();
-    t.tts.unlock();
-    void t.tts.speak('siedem');
-    await vi.advanceTimersByTimeAsync(14999);
-    expect(t.synth.real).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(t.synth.real.map((u) => u.text)).toEqual(['siedem']);
-  });
-
-  it('запис уже грає: сторож — за тривалістю, довге речення не обривається на 15-й секунді', async () => {
-    const t = setup([EN, PL], { sentenceGapMs: GAP }, { manifests: { pl: PL_CLIPS }, duration: 14 });
-    await flush();
-    t.tts.unlock();
-    void t.tts.speak('siedem');
-    await vi.advanceTimersByTimeAsync(17000);
-    expect(t.synth.real).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1000); // 14 с + 4 с запасу — подія end загубилась
-    expect(t.synth.real.map((u) => u.text)).toEqual(['siedem']);
-  });
-
-  it('clipWatchdogMs: тривалість / темп + 4 с; невідома тривалість — 30 с', () => {
-    expect(clipWatchdogMs(2, 1)).toBe(6000);
-    expect(clipWatchdogMs(2, 0.5)).toBe(8000);
-    expect(clipWatchdogMs(NaN, 1)).toBe(30000);
-    expect(clipWatchdogMs(Infinity, 1)).toBe(30000);
-    expect(clipWatchdogMs(undefined, 1)).toBe(30000);
   });
 
   it('фраза до завантаження маніфеста (повільна мережа телефона) чекає його й звучить записом, і та, що в черзі, теж', async () => {

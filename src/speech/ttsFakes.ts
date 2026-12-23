@@ -1,7 +1,8 @@
 // Підробки браузера для тестів голосу (tts.test.ts, recorded.test.ts): поводяться, як Chrome. Гра їх не імпортує.
+import { ClipError, type ClipFailure, type Playing } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { Lang } from './langCode';
-import { createTts, type AudioLike, type ClipEnv, type SynthLike, type TtsConfig, type UtteranceLike } from './tts';
+import { createTts, type ClipEnv, type SynthLike, type TtsConfig, type UtteranceLike } from './tts';
 import type { VoiceLike } from './voices';
 
 export class FakeUtterance implements UtteranceLike {
@@ -45,30 +46,32 @@ export class FakeSynth implements SynthLike {
   }
 }
 
-export class FakeAudio implements AudioLike {
-  volume = 1;
-  playbackRate = 1;
-  onended: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  played = false;
+/** Запис, який «грає» підроблений програвач: end() — дограв, fail() — не зіграв. */
+export class FakeClip implements Playing {
   paused = false;
-  duration = NaN;
-  /** refuse — як iOS без дотику: play() відхиляється; hang — файл не вантажиться: play() не вирішується. */
-  constructor(public url: string, private refuse = false, private hang = false, private errorName = 'NotAllowedError') {}
-  play(): Promise<void> {
-    this.played = true;
-    if (this.hang) return new Promise<void>(() => undefined);
-    if (!this.refuse) return Promise.resolve();
-    const error = new Error('play() refused');
-    error.name = this.errorName;
-    return Promise.reject(error);
+  left = Infinity;
+  readonly done: Promise<number>;
+  private resolve: (silenceMs: number) => void = () => undefined;
+  private reject: (error: ClipError) => void = () => undefined;
+  constructor(readonly url: string, readonly volume: number, readonly playbackRate: number) {
+    this.done = new Promise((resolve, reject) => {
+      this.resolve = resolve;
+      this.reject = reject;
+    });
   }
-  pause(): void {
+  leftMs(): number {
+    return this.left;
+  }
+  stop(): void {
     this.paused = true;
+    this.resolve(0);
   }
-  /** Запис дограв. */
-  end(): void {
-    this.onended?.();
+  /** Запис дограв; у кінці вже прозвучало `silenceMs` тиші. */
+  end(silenceMs = 0): void {
+    this.resolve(silenceMs);
+  }
+  fail(reason: ClipFailure = 'clip-error', message = 'HTTP 404'): void {
+    this.reject(new ClipError(reason, message));
   }
 }
 
@@ -79,25 +82,20 @@ export const EN: VoiceLike = { name: 'Microsoft Zira', lang: 'en-US', voiceURI: 
 export interface FakeClips {
   /** Маніфести за мовою; мови без маніфеста — записів немає. */
   manifests?: Partial<Record<Lang, ClipManifest>>;
-  /** play() відхиляється (iOS без дотику). */
-  refuse?: boolean;
-  /** play() не вирішується (файл не вантажиться). */
-  hang?: boolean;
-  /** Тривалість кожного запису, с. */
-  duration?: number;
+  /** Файли, які не грають, і чому. */
+  broken?: Partial<Record<string, ClipFailure>>;
   /** Маніфест приходить лише після loaded() (повільна мережа); never — не приходить узагалі; об'єкт — лише для названих мов. */
   slow?: boolean | 'never' | Partial<Record<Lang, boolean>>;
   /** Скільки перших запитів маніфеста мови закінчуються збоєм мережі (503, офлайн). */
   failures?: Partial<Record<Lang, number>>;
   /** Копія маніфеста в кеші браузера (Cache API). */
   cached?: Partial<Record<Lang, ClipManifest>>;
-  /** play() відхиляється з цією назвою помилки (замість refuse). */
-  playError?: string;
 }
 
+/** Типово — мови, де браузерний голос ще є (`recordedOnly` порожній). */
 export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake: FakeClips | null = null) {
   const synth = new FakeSynth(voices);
-  const audios: FakeAudio[] = [];
+  const audios: FakeClip[] = [];
   const loads: Lang[] = [];
   const warms: Lang[] = [];
   let primes = 0;
@@ -121,18 +119,21 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
           return Promise.resolve(m);
         },
         cached: fake.cached ? (lang) => Promise.resolve(fake.cached?.[lang] ?? null) : undefined,
-        prefetch: (url) => {
-          prefetches.push(url);
-        },
         url: (lang, file) => `audio/${lang}/${file}.mp3`,
-        make: (url) => {
-          const a = new FakeAudio(url, fake.refuse || fake.playError !== undefined, fake.hang, fake.playError);
-          if (fake.duration !== undefined) a.duration = fake.duration;
-          audios.push(a);
-          return a;
-        },
-        prime: () => {
-          primes++;
+        player: {
+          play: (url, { volume, rate }) => {
+            const clip = new FakeClip(url, volume, rate);
+            audios.push(clip);
+            const failure = fake.broken?.[url.split('/').at(-1)?.replace('.mp3', '') ?? ''];
+            if (failure) clip.fail(failure);
+            return clip;
+          },
+          preload: (url) => {
+            if (!prefetches.includes(url)) prefetches.push(url);
+          },
+          unlock: () => {
+            primes++;
+          },
         },
         warm: (lang) => {
           warms.push(lang);
@@ -141,7 +142,7 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
     : undefined;
   const tts = createTts(
     { synth, makeUtterance: (t) => new FakeUtterance(t), clips, onOnline: (l) => (online = l) },
-    cfg,
+    { recordedOnly: new Set(), ...cfg },
   );
   /** Маніфест «повільної» мови нарешті прийшов (без мови — усі, що чекають). */
   const loaded = (lang?: Lang): void => {

@@ -1,5 +1,6 @@
-// Типи голосу (Tts, TtsState…) і «навколишнє середовище» (SynthLike, AudioLike…), яке в браузері справжнє, а в тестах підроблене.
+// Типи голосу (Tts, TtsState…) і «навколишнє середовище» (SynthLike, ClipEnv…), яке в браузері справжнє, а в тестах підроблене.
 // Їх реекспортує tts.ts: усі споживачі імпортують лише з tts.ts.
+import type { ClipPlayer } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { VoiceDiagnostics } from './ttsDiagnostics';
 import type { Lang } from './langCode';
@@ -14,8 +15,10 @@ export type RecordedStatus = 'none' | 'partial' | 'complete';
 export interface SpeakOptions {
   /** Множник до загального темпу: < 1 — повільніше (плутані пари 13/30, 14/40…). */
   rate?: number;
-  /** Спершу скасувати поточну фразу й чергу («Posłuchaj» — повторити інструкцію спочатку). */
+  /** Спершу скасувати поточну фразу й чергу («Posłuchaj» — повторити інструкцію спочатку). Останній склад вона договорить. */
   interrupt?: boolean;
+  /** Інструкція завдання: перше речення («Policz rybki.») дозвучить, навіть коли дитина вже торкається предметів. */
+  keep?: boolean;
 }
 
 export interface TtsState {
@@ -76,28 +79,13 @@ export interface SynthLike {
   getVoices(): VoiceLike[];
   onvoiceschanged: (() => void) | null;
 }
-export interface AudioLike {
-  volume: number;
-  /** Темп запису (висота не змінюється — у браузері preservesPitch за замовчуванням). */
-  playbackRate: number;
-  /** Тривалість у секундах (NaN, поки невідома). */
-  readonly duration?: number;
-  onended: (() => void) | null;
-  onerror: (() => void) | null;
-  play(): Promise<void>;
-  pause(): void;
-}
 export interface ClipEnv {
   /** manifest.json записів мови (public/audio/<мова>/) з мережі; null — записів мови немає (404); виняток — тимчасовий збій (буде повтор). */
   load(lang: Lang): Promise<ClipManifest | null>;
   /** Остання збережена копія маніфеста (Cache API) — щоб не чекати мережі на старті; null — немає. */
   cached?(lang: Lang): Promise<ClipManifest | null>;
-  /** Наперед завантажити запис (наступне речення, фраза в черзі), щоб не чекати його в тиші. */
-  prefetch?(url: string): void;
   url(lang: Lang, file: string): string;
-  make(url: string): AudioLike;
-  /** У першому дотику: iOS дозволяє грати без дотику лише елементу, що вже раз зіграв від дотику (clipAudio.ts). */
-  prime?(): void;
+  player: ClipPlayer;
   /** Записи мови гри завантажено: найчутніші тихо докачати для офлайну (clipCache.ts); попередню мову — зупинити. */
   warm?(lang: Lang, manifest: ClipManifest): void;
 }
@@ -117,6 +105,8 @@ export interface TtsConfig {
   sentenceGapMs?: number;
   /** Скільки фраза чекає маніфест записів, що ще вантажиться (тести). */
   manifestWaitMs?: number;
+  /** Мови без браузерного голосу (voicePolicy.ts). */
+  recordedOnly?: ReadonlySet<Lang>;
   /** Збирати діагностику для /#/dev/speech (за замовчуванням — лише в режимі розробки). */
   diagnostics?: boolean;
 }
