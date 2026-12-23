@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_H, CARD_W, PANEL_H, PANEL_W, missionLayout, missionOrientation, missionScale,
+  CARD_H, CARD_W, PANEL_H, PANEL_W, missionLayout, missionOrientation, missionScale, missionShift,
   type Box, type MissionOrientation, type MissionPhase,
 } from './missionLayout';
 
@@ -66,6 +66,17 @@ describe('орієнтація, масштаб, ґрунт, декор', () => {
     expect(missionOrientation(844, 390)).toBe('landscape');
     expect(missionOrientation(390, 844)).toBe('portrait');
     expect(missionOrientation(768, 1024)).toBe('portrait');
+  });
+
+  it('портретний телефон: картка — під кнопками «Mapa» й «Posłuchaj» (низ 104 px), сцена не виходить за низ екрана', () => {
+    for (const [w, h] of [[390, 664], [360, 640], [375, 553], [360, 740], [390, 763], [390, 844], [412, 915], [768, 1024]] as const) {
+      const s = missionScale('portrait', w, h);
+      const top = h / 2 + missionShift('portrait', w, h) - 350 * s;
+      for (const phase of ['card', 'idea'] as const) expect(top + missionLayout('portrait', phase).card.y * s, `${w}×${h} ${phase}`).toBeGreaterThanOrEqual(104);
+      expect(top + 700 * s, `${w}×${h}`).toBeLessThanOrEqual(h + 1);
+    }
+    expect(missionShift('portrait', 390, 844)).toBe(0);
+    expect(missionShift('landscape', 740, 300)).toBe(0);
   });
 
   it('missionScale: альбом ≤ 1, портрет ≤ 1,5, сцена вміщається у вікно', () => {

@@ -33,8 +33,11 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* clip: новий екран заїжджає на 20 px збоку (.slide). Без цього сторінка на мить ширша за телефон, мобільний Chrome збільшує вікно
+   (innerWidth 390 → 441) — і мапа чи вступ, що саме відкриваються, рахують масштаб із неправильного розміру */
 #root {
   min-height: var(--kl-vh);
+  overflow-x: clip;
 }
 
 h1,

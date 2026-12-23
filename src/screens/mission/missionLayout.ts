@@ -64,10 +64,24 @@ export function missionOrientation(viewportW: number, viewportH: number): Missio
   return viewportW >= viewportH ? 'landscape' : 'portrait';
 }
 
-/** Масштаб сцени у вікні: вміщається повністю; альбом не збільшуємо понад 1, портрет — до 1,5 (планшет). */
+/** Низ кнопок «Mapa» й «Posłuchaj» на телефоні, px (край 24 + 80 + проміжок): вони не масштабуються, а картка стоїть під ними. */
+const CHROME_BOTTOM = 110;
+/** Найвищий край картки в портретній сцені (обидві фази). */
+const CARD_TOP = Math.min(PORTRAIT.card.card.y, PORTRAIT.idea.card.y);
+
+/** Масштаб сцени у вікні: вміщається повністю; альбом не збільшуємо понад 1, портрет — до 1,5 (планшет). У портреті частина сцени від картки
+ *  донизу має вміститися під кнопками (телефон у браузері, висота < 770 px). */
 export function missionScale(orientation: MissionOrientation, viewportW: number, viewportH: number): number {
   const base = missionLayout(orientation, 'card');
-  const cap = orientation === 'landscape' ? 1 : 1.5;
-  const s = Math.min(cap, viewportW / base.width, viewportH / base.height);
+  const portrait = orientation === 'portrait';
+  const s = Math.min(portrait ? 1.5 : 1, viewportW / base.width, viewportH / base.height, portrait ? (viewportH - CHROME_BOTTOM) / (base.height - CARD_TOP) : Infinity);
   return Number.isFinite(s) && s > 0 ? s : 1;
+}
+
+/** На скільки px опустити сцену, що стоїть по центру вікна, щоб картка не заходила під кнопки (лише низький портрет). */
+export function missionShift(orientation: MissionOrientation, viewportW: number, viewportH: number): number {
+  if (orientation === 'landscape') return 0;
+  const s = missionScale(orientation, viewportW, viewportH);
+  const cardTop = viewportH / 2 - (PORTRAIT.card.height / 2 - CARD_TOP) * s;
+  return Math.max(0, Math.round(CHROME_BOTTOM - cardTop));
 }

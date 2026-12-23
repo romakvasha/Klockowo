@@ -14,7 +14,7 @@ import type { ObjectId } from '../../speech/nouns';
 import { IdeaPanel } from './IdeaPanel';
 import type { DemoKind } from './ideaDemo';
 import {
-  CARD_H, CARD_W, PANEL_H, PANEL_W, missionLayout, missionOrientation, missionScale,
+  CARD_H, CARD_W, PANEL_H, PANEL_W, missionLayout, missionOrientation, missionScale, missionShift,
   type Box, type MissionPhase,
 } from './missionLayout';
 import styles from '../Mission.module.css';
@@ -82,7 +82,7 @@ export function MissionView({ world: worldKey, object, line, phase, kind, stage,
       </header>
 
       <div className={styles.fit}>
-        <div className={styles.stage} style={cssVars({ '--s': scale }, { width: layout.width, height: layout.height })}>
+        <div className={styles.stage} style={cssVars({ '--s': scale, '--shift': `${missionShift(orientation, viewport.width, viewport.height)}px` }, { width: layout.width, height: layout.height })}>
           <div className={styles.cardSlot} style={{ width: CARD_W, height: CARD_H, transform: `translate(${layout.card.x}px, ${layout.card.y}px) scale(${layout.card.scale})` }}>
             <MissionCard world={worldKey} object={object} label={line} />
           </div>

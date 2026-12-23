@@ -18,7 +18,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(var(--s));
+  transform: translate(-50%, calc(-50% + var(--shift, 0px))) scale(var(--s));
 }
 
 /* картка й панель стоять у лівому верхньому куті сцени, їхнє місце й розмір задає transform: так стискання до compact — плавний перехід */
