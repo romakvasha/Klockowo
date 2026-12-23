@@ -266,7 +266,8 @@
 /* телефон боком: три плитки в ряд, нижчі */
 @media (max-height: 500px) {
   .tile {
-    width: min(220px, 30vw);
+    /* завжди три в ряд: (екран − поля − два проміжки) / 3 */
+    width: min(220px, calc((var(--kl-vw) - 2 * var(--kl-edge-safe) - 2 * var(--kl-space-3) - 2px) / 3));
     min-height: 168px;
   }
 
@@ -277,5 +278,71 @@
 
   .tileIcon {
     width: 64px;
+  }
+}
+
+/* телефон боком у браузері (740×300): три плитки вміщаються й з українським підписом у два рядки */
+@media (max-height: 340px) and (orientation: landscape) {
+  .screen {
+    padding-block: 12px;
+  }
+
+  .menu {
+    gap: 12px;
+    padding-block: 0;
+  }
+
+  .tile {
+    gap: 4px;
+    width: min(220px, calc((var(--kl-vw) - 2 * var(--kl-edge-safe) - 26px) / 3));
+    min-height: 140px;
+    padding: 10px 12px;
+  }
+
+  .tileIcon,
+  .hundred,
+  .paintGrid {
+    zoom: .75;
+  }
+
+  .tileLabel {
+    font-size: 20px;
+  }
+}
+
+/* телефон боком: у занятті все на одному екрані — «Mapa» ліворуч, таблиця посередині, кольори чи кнопки лічби праворуч */
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen:has(.activity) {
+    flex-direction: row;
+  }
+
+  .screen:has(.activity) .bar {
+    align-items: flex-start;
+  }
+
+  .screen:has(.activity) .title {
+    display: none;
+  }
+
+  .activity {
+    flex-direction: row;
+    min-width: 0;
+  }
+
+  .stageArea {
+    min-height: 0;
+  }
+
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 12px;
+    align-content: center;
+    padding: 0;
+  }
+
+  .palette:has(.song) {
+    grid-template-columns: auto;
+    justify-items: center;
   }
 }
