@@ -16,9 +16,9 @@ const MAX_DECODED = 48;
 const RESUME_MS = 400;
 /** Запас, якщо подія ended загубилась. */
 const LATE_END_MS = 1500;
-/** Скільки тиші лишити перед першим і після останнього звуку, с: м'які «sz», «ć» тихіші за поріг. */
-const LEAD_S = 0.02;
-const TAIL_S = 0.07;
+/** Скільки тиші лишити перед першим і після останнього звуку, с: м'які «sz», «ć» тихіші за поріг. Те саме — у пробі голосу (tools/voice/audition.mjs). */
+export const LEAD_S = 0.02;
+export const TAIL_S = 0.07;
 const FADE_S = 0.05;
 
 interface Clip {

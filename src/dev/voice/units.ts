@@ -43,7 +43,8 @@ const WHOLE: ReadonlySet<string> = new Set([
 
 type Clips = Readonly<Record<string, string>>;
 
-/** Шматки речення, яких немає серед записів: із контекстом решти речення. */
+/** Шматки речення, яких немає серед записів: із контекстом решти речення. Посеред речення — без розділового знака: з «…» чи комою голос
+ *  на ≈ 6 півтонів вищий, ніж у справжньому реченні, і тягне останній склад (виміряно у V10c). */
 function cutUnits(lang: Lang, key: string, clips: Clips): Unit[] {
   const way = waysOf(lang, key).find((w) => w.grade === 'cut');
   if (!way) return [];
@@ -52,7 +53,7 @@ function cutUnits(lang: Lang, key: string, clips: Clips): Unit[] {
     const template = templateOf(lang, part);
     if (part in clips || template?.id === 'number' || template?.id === 'quantity') return [];
     const after = bare.slice(i + 1).join(' ');
-    return [{ key: part, text: after ? `${bare[i]}…` : `${bare[i]}.`, before: bare.slice(0, i).join(' ') || undefined, after: after ? `${after}.` : undefined }];
+    return [{ key: part, text: after ? (bare[i] ?? '') : `${bare[i]}.`, before: bare.slice(0, i).join(' ') || undefined, after: after ? `${after}.` : undefined }];
   });
 }
 
