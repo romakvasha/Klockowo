@@ -1,8 +1,8 @@
-// V10d: мова «лише записи» — браузерного голосу немає за жодних умов; перебивання; збої файлів.
+// V10d: гра говорить лише записами — збої файлів і мережі замінює іншими записами або мовчить; перебивання.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClipManifest } from './clips';
 import type { TtsConfig } from './tts';
-import { EN, PL, setup, type FakeClips } from './ttsFakes';
+import { setup, type FakeClips } from './ttsFakes';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const GAP = 100;
@@ -13,10 +13,9 @@ const CLIPS: ClipManifest = {
   },
 };
 const PROMPT = 'Policz rybki. Dotykaj po kolei.';
-const played = (t: { audios: { url: string }[] }) => t.audios.map((a) => a.url.replace(/^audio\/pl\/|\.mp3$/g, ''));
 
 async function ready(fake: Partial<FakeClips> = {}, cfg: TtsConfig = {}) {
-  const t = setup([EN, PL], { sentenceGapMs: GAP, recordedOnly: new Set(['pl']), ...cfg }, { manifests: { pl: CLIPS }, ...fake });
+  const t = setup({ manifests: { pl: CLIPS }, ...fake }, { sentenceGapMs: GAP, ...cfg });
   await flush();
   t.tts.unlock();
   return t;
@@ -29,48 +28,37 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('мова «лише записи»', () => {
-  it('стан: голос готовий і повний без жодного браузерного голосу; «Nagrany głos» вимкнути не можна', async () => {
-    const t = setup([EN], { recordedOnly: new Set(['pl']) }, { manifests: { pl: CLIPS } });
-    expect(t.tts.getState().status).toBe('loading'); // маніфест у дорозі
-    await flush();
-    expect(t.tts.getState()).toMatchObject({ status: 'ready', recorded: 'complete', voices: [] });
-    t.tts.unlock();
-    t.tts.setUseRecorded(false);
-    void t.tts.speak('Brawo!');
-    await flush();
-    expect(played(t)).toEqual(['brawo']);
-  });
-
-  it('файл не завантажився → те саме речення іншими записами, далі — решта; браузерний голос мовчить', async () => {
+describe('лише записи', () => {
+  it('файл не завантажився → те саме речення іншими записами, далі — решта', async () => {
     const t = await ready({ broken: { suma: 'clip-timeout' } });
     const p = t.tts.speak('Pięć dodać trzy równa się osiem. Brawo!');
     await flush();
-    expect(played(t)).toEqual(['suma', 'n8']);
+    expect(t.played()).toEqual(['suma', 'n8']);
     t.audios[1]?.end();
     await vi.advanceTimersByTimeAsync(GAP);
     t.audios[2]?.end();
     await expect(p).resolves.toBe('spoken');
-    expect(played(t)).toEqual(['suma', 'n8', 'brawo']);
-    expect(t.synth.real).toHaveLength(0);
+    expect(t.played()).toEqual(['suma', 'n8', 'brawo']);
     expect(t.tts.getDiagnostics().events[0]).toMatchObject({ source: 'mp3', reason: 'clip-timeout', result: 'spoken' });
   });
 
   it('мережі немає зовсім: після трьох збоїв фраза мовчки закінчується, гра йде далі', async () => {
     const t = await ready({ broken: { brawo: 'clip-error', suma: 'clip-error', n8: 'clip-error', policz: 'clip-error' } });
     await expect(t.tts.speak('Brawo! Pięć dodać trzy równa się osiem. Policz rybki. Dotykaj po kolei.')).resolves.toBe('skipped');
-    expect(played(t)).toEqual(['brawo', 'suma', 'n8']);
-    expect(t.synth.real).toHaveLength(0);
+    expect(t.played()).toEqual(['brawo', 'suma', 'n8']);
     expect(t.tts.getState().speaking).toBe(false);
   });
 
-  it('маніфест не прийшов → тиша, а не браузерний голос', async () => {
-    const t = setup([EN, PL], { recordedOnly: new Set(['pl']) }, { manifests: { pl: CLIPS }, slow: 'never' });
+  it('маніфест не приходить → фраза чекає не довше 6 с, далі — мовчки', async () => {
+    const t = setup({ manifests: { pl: CLIPS }, slow: 'never' });
     t.tts.unlock();
-    const p = t.tts.speak('Brawo!');
-    await vi.advanceTimersByTimeAsync(6000);
-    await expect(p).resolves.toBe('skipped');
-    expect(t.synth.real).toHaveLength(0);
+    let result: string | undefined;
+    void t.tts.speak('Brawo!').then((r) => (result = r));
+    await vi.advanceTimersByTimeAsync(5999);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result).toBe('skipped');
+    expect(t.audios).toHaveLength(0);
     expect(t.tts.getDiagnostics().events[0]).toMatchObject({ source: 'silent', reason: 'manifest-wait' });
   });
 
@@ -93,7 +81,7 @@ describe('перебивання', () => {
     expect(t.tts.getState().speaking).toBe(true);
     t.audios[0]?.end();
     await flush();
-    expect(played(t)).toEqual(['policz', 'n2']); // друге речення інструкції вже не потрібне
+    expect(t.played()).toEqual(['policz', 'n2']); // друге речення інструкції вже не потрібне
     t.audios[1]?.end();
     await expect(two).resolves.toBe('spoken');
   });
@@ -106,7 +94,7 @@ describe('перебивання', () => {
     await flush(); // пауза
     void t.tts.speak('jeden', { interrupt: true });
     await flush();
-    expect(played(t)).toEqual(['policz', 'n1']);
+    expect(t.played()).toEqual(['policz', 'n1']);
     void t.tts.speak(PROMPT, { interrupt: true, keep: true });
     await flush();
     expect(t.audios[1]?.paused).toBe(true);
@@ -119,7 +107,7 @@ describe('перебивання', () => {
     void t.tts.speak(PROMPT, { interrupt: true, keep: true });
     await flush();
     expect(t.audios[0]?.paused).toBe(true);
-    expect(played(t)).toEqual(['policz', 'policz']);
+    expect(t.played()).toEqual(['policz', 'policz']);
   });
 
   it('останній склад договорюється: лишилося ≤ 250 мс — нова фраза чекає, більше — перебиває', async () => {
@@ -130,15 +118,15 @@ describe('перебивання', () => {
     void t.tts.speak('dwa', { interrupt: true });
     await flush();
     expect(t.audios[0]?.paused).toBe(false);
-    expect(played(t)).toEqual(['n1']);
+    expect(t.played()).toEqual(['n1']);
     t.audios[0]?.end();
     await flush();
-    expect(played(t)).toEqual(['n1', 'n2']);
+    expect(t.played()).toEqual(['n1', 'n2']);
     t.audios[1]!.left = 400;
     void t.tts.speak('trzy', { interrupt: true });
     await flush();
     expect(t.audios[1]?.paused).toBe(true);
-    expect(played(t)).toEqual(['n1', 'n2', 'n3']);
+    expect(t.played()).toEqual(['n1', 'n2', 'n3']);
   });
 
   it('вихід з екрана (cancel) і згорнутий застосунок глушать усе одразу, навіть те, що дозвучувало', async () => {
@@ -156,7 +144,7 @@ describe('перебивання', () => {
     t.tts.setHidden(true);
     await expect(p).resolves.toBe('skipped');
     expect(t.audios[1]?.paused).toBe(true);
-    expect(played(t)).toEqual(['policz', 'policz']);
+    expect(t.played()).toEqual(['policz', 'policz']);
   });
 
   it('між перебитою фразою і новою стан «говорить» не блимає: музика не скаче, рот Kubika не завмирає', async () => {
@@ -180,6 +168,6 @@ describe('перебивання', () => {
     await vi.advanceTimersByTimeAsync(GAP - 71);
     expect(t.audios).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(played(t)).toEqual(['policz', 'dotykaj']);
+    expect(t.played()).toEqual(['policz', 'dotykaj']);
   });
 });

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../language';
 import {
-  BUTTONS, NO_VOICE_MESSAGE, PUPS, WORLD_NAMES, bonesLabel, bridgeTen, countLabel, countOnPraise, countTouch, feedAnimal,
+  BUTTONS, PUPS, WORLD_NAMES, bonesLabel, bridgeTen, countLabel, countOnPraise, countTouch, feedAnimal,
   flashReveal, frogJump, houseQuestion, howManyMissing, missionLine, neighborAnswer, neighborQuestion, pairSum, paintDigit, placeValue, praiseCorrect,
   rocketFlight, startFrom, sumQuestion, thereIs, tileLabel, twoGroups, wagonLabel,
 } from '../../lines';
@@ -27,7 +27,6 @@ describe('українська: таблиці', () => {
     expect(WORLD_NAMES.w5).toBe('Ліс Десятків');
     expect(PUPS.map((p) => p.id)).toEqual(['pon', 'nowofundland', 'pudel', 'chart', 'papillon', 'shihtzu', 'sharpei', 'akita']);
     expect(STORY_INTRO).toBe('Послухай історію.');
-    expect(NO_VOICE_MESSAGE).toMatch(/українського голосу/);
     expect(numberWords(21, 'f')).toBe('двадцять одна');
   });
 

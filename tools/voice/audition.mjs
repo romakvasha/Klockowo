@@ -12,7 +12,7 @@ import { openApp } from './app.mjs';
 import { auditionPage } from './auditionPage.mjs';
 import { PIECES, REPLACE } from './auditionPhrases.mjs';
 import { apiKey, CREDITS_PER_CHAR, loadConfig, ROOT, synthesize } from './eleven.mjs';
-import { readManifest } from './manifest.mjs';
+import { readCuts, readManifest } from './manifest.mjs';
 
 const { values: args } = parseArgs({
   options: { lang: { type: 'string', default: 'pl' }, record: { type: 'boolean', default: false }, credits: { type: 'string' }, yes: { type: 'boolean', default: false } },
@@ -32,7 +32,8 @@ try {
 } finally {
   await app.close();
 }
-const { clips } = readManifest(lang); // без вирізок (cuts.mjs): проба порівнює саме заміни; складені речення — cutsPage.mjs
+const { clips } = readManifest(lang); // без вирізок (cuts.mjs): проба порівнює саме заміни
+const cuts = readCuts(lang);
 const audio = {}; // назва → base64: усе вбудовано в сторінку
 const existing = (file) => {
   audio[file] ??= readFileSync(`${ROOT}public/audio/${lang}/${file}.mp3`).toString('base64');
@@ -114,11 +115,13 @@ const ruled = (text) => {
   const names = Object.fromEntries(Object.entries(clips).map(([k, f]) => [f, k]));
   return v && { grade: v.grade, says: v.parts.map((p) => names[p.pieces[0].file]).join(' · '), play: v.parts.map((p) => ({ file: existing(p.pieces[0].file), gapMs: p.gapMs })) };
 };
+/** Гра вже складає це речення з вирізок — воно не заміна, його слухають на сторінці cutsPage.mjs. */
+const composed = (text) => voiceSentence(lang, { ...cuts, ...without(clipKey(text)) }, text)?.grade === 'cut';
 const whole = (text) => (clips[clipKey(text)] ? [{ file: existing(clips[clipKey(text)]) }] : null);
 
 const data = {
   lang,
-  replace: REPLACE[lang].map((text) => ({ text, whole: whole(text), now: ruled(text) })),
+  replace: REPLACE[lang].filter((text) => !composed(text)).map((text) => ({ text, whole: whole(text), now: ruled(text) })),
   pieces: pieces.map((p) => ({
     title: p.title,
     text: p.whole,

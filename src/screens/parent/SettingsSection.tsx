@@ -7,12 +7,12 @@ import { MUSIC_ENABLED } from '../../speech/music';
 import { tts } from '../../speech/tts';
 import { selectActiveProgress, useAppStore, type SessionMinutes } from '../../store';
 import { Card } from './Card';
+import { OfflineVoice } from './OfflineVoice';
 import styles from './Parent.module.css';
-import { VoiceSettings } from './VoiceSettings';
 
 const SESSIONS: readonly SessionMinutes[] = [10, 15, 20];
 
-/** Ustawienia (BRIEF §6 п.15): «Długość sesji» (10/15/20 min), «Głos» (VoiceSettings), «Tempo mowy»,
+/** Ustawienia (BRIEF §6 п.15): «Długość sesji» (10/15/20 min), «Głos bez internetu» (OfflineVoice; вибору голосу немає — він лише записаний), «Tempo mowy»,
  *  «Głośność» (три повзунки «Mowa», «Efekty», «Muzyka»), «Mniej animacji»,
  *  «Zadania dodatkowe ★», «Odblokuj świat ręcznie». Зміни застосовуються одразу (SettingsSync). */
 export function SettingsSection({ t }: { t: PanelText }) {
@@ -38,8 +38,9 @@ export function SettingsSection({ t }: { t: PanelText }) {
         </div>
       </fieldset>
 
-      <VoiceSettings t={t} />
+      <OfflineVoice t={t} />
 
+      <h3 className={styles.worldTitle}>{s.speechRate}</h3>
       <Slider
         label={s.speechRate}
         startLabel={s.slower}

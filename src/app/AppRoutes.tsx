@@ -9,7 +9,6 @@ import { GameScreen } from '../screens/GameScreen';
 import { LevelComplete } from '../screens/LevelComplete';
 import { Loading } from '../screens/Loading';
 import { Mission } from '../screens/Mission';
-import { NoVoice } from '../screens/NoVoice';
 import { ParentGateScreen } from '../screens/ParentGateScreen';
 import { ParentZone } from '../screens/ParentZone';
 import { Playground } from '../screens/Playground';
@@ -39,7 +38,6 @@ const COMPONENTS: Record<ScreenId, ComponentType> = {
   'parent-gate': ParentGateScreen,
   'parent-zone': ParentZone,
   error: ErrorScreen,
-  'no-voice': NoVoice,
 };
 
 /** Службові сторінки розробника — лише в dev-збірці (у production умова стає `false`, і ліниво підключений файл у збірку не потрапляє). */

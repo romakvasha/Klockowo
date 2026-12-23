@@ -334,8 +334,6 @@ export const SKILL_NAMES: Readonly<Record<SkillId, string>> = {
   'story-problems': 'Zadania tekstowe (historyjki)',
 };
 
-const PL_NO_VOICE_MESSAGE = 'Brak polskiego głosu w tej przeglądarce. Zobacz: Strefa rodzica → Ustawienia → Głos.';
-
 export const PARENT = {
   title: 'Strefa rodzica',
   gate: { enter: 'Wejdź', wrong: 'Niepoprawny wynik. Spróbuj ponownie.' },
@@ -388,7 +386,6 @@ export let PLAYGROUND: Strings<typeof PL_PLAYGROUND> = PL_PLAYGROUND;
 export let ALBUM: Strings<typeof PL_ALBUM> = PL_ALBUM;
 export let VEHICLE_NAMES: Strings<typeof PL_VEHICLE_NAMES> = PL_VEHICLE_NAMES;
 export let BUILDING_NAMES: Readonly<Record<WorldKey, string>> = PL_BUILDING_NAMES;
-export let NO_VOICE_MESSAGE: string = PL_NO_VOICE_MESSAGE;
 
 /** Усі таблиці однієї мови: польська — PL_LINES, інші — speech/lang/*. */
 export interface LineTables {
@@ -417,7 +414,6 @@ export interface LineTables {
   ALBUM: typeof ALBUM;
   VEHICLE_NAMES: typeof VEHICLE_NAMES;
   BUILDING_NAMES: typeof BUILDING_NAMES;
-  NO_VOICE_MESSAGE: string;
 }
 
 export const PL_LINES: LineTables = {
@@ -446,7 +442,6 @@ export const PL_LINES: LineTables = {
   ALBUM: PL_ALBUM,
   VEHICLE_NAMES: PL_VEHICLE_NAMES,
   BUILDING_NAMES: PL_BUILDING_NAMES,
-  NO_VOICE_MESSAGE: PL_NO_VOICE_MESSAGE,
 };
 
 /** Перемикає живі прив'язки на таблиці мови. Викликає лише speech/language.ts. */
@@ -454,7 +449,7 @@ export function setLineTables(t: LineTables): void {
   ({
     BUTTONS, LABELS, ISLAND_STATE_LABELS, PARENT_GEAR_LABEL, TILE_STATE_LABELS, PROFILE_NO_NAME, WORLD_NAMES, CHARACTER_NAMES, GAME_TITLES, PUPS,
     START_LINES, MISSION_LINES, PRAISE, FEEDBACK_LINES, LEVEL_LINES, NODE_LABELS, CHEST_LABELS, WORLD_INTROS, SESSION_LINES, ERROR_LINES, GAME_PROMPTS,
-    PLAYGROUND, ALBUM, VEHICLE_NAMES, BUILDING_NAMES, NO_VOICE_MESSAGE,
+    PLAYGROUND, ALBUM, VEHICLE_NAMES, BUILDING_NAMES,
   } = t);
 }
 

@@ -6,7 +6,7 @@ import { createClipPlayer, isAppleTouch } from './clipPlayer';
 import { cutJoiner } from './cutSound';
 import { elementPlayer } from './elementPlayer';
 import { sfx } from './sfx';
-import type { SynthLike, TtsEnv, UtteranceLike } from './ttsTypes';
+import type { TtsEnv } from './ttsTypes';
 import { voicePack } from './voicePackEnv';
 import { webAudioPlayer } from './webAudioPlayer';
 
@@ -17,15 +17,12 @@ function playbackSession(): void {
 }
 
 export function browserEnv(): TtsEnv {
-  const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const base = import.meta.env.BASE_URL;
   const context = (): AudioContext | undefined => sfx.getContext();
   return {
     onOnline: (listener) => {
       if (typeof window !== 'undefined') window.addEventListener('online', listener);
     },
-    synth: hasSpeech ? (window.speechSynthesis as unknown as SynthLike) : undefined,
-    makeUtterance: (text) => new SpeechSynthesisUtterance(text) as unknown as UtteranceLike,
     clips:
       typeof Audio === 'undefined'
         ? undefined

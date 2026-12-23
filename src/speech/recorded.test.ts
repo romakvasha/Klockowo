@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipKey, splitSentences, type ClipManifest } from './clips';
-import { EN, PL, setup } from './ttsFakes';
+import { setup } from './ttsFakes';
 import { COUNT_GAP_MS } from './voice/rules';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
@@ -9,8 +9,8 @@ const GAP = 100;
 /** «Brawo!» і «Pięć jabłek.» записані, «Sześć gruszek.» — ні. */
 const PL_CLIPS: ClipManifest = { clips: { brawo: 'b1', 'pięć jabłek': 'p5', siedem: 's7' } };
 
-async function ready(manifest: ClipManifest = PL_CLIPS, voices = [EN, PL]) {
-  const t = setup(voices, { sentenceGapMs: GAP }, { manifests: { pl: manifest } });
+async function ready(manifest: ClipManifest = PL_CLIPS) {
+  const t = setup({ manifests: { pl: manifest } }, { sentenceGapMs: GAP });
   await flush(); // маніфест завантажився
   t.tts.unlock();
   return t;
@@ -43,8 +43,8 @@ describe('clips: речення й ключі', () => {
 });
 
 describe('tts: записаний голос', () => {
-  it('усе висловлювання записано → речення з файлів одне за одним, синтез мовчить; Promise — після останнього', async () => {
-    const { synth, tts, audios } = await ready();
+  it('речення висловлювання — файл за файлом, із паузою; Promise — після останнього', async () => {
+    const { tts, audios } = await ready();
     tts.setVolume(0.7);
     let result: string | undefined;
     void tts.speak('Brawo! Pięć jabłek.').then((r) => (result = r));
@@ -61,20 +61,21 @@ describe('tts: записаний голос', () => {
     audios[1]?.end();
     await flush();
     expect(result).toBe('spoken');
-    expect(synth.real).toHaveLength(0);
     expect(tts.getState().speaking).toBe(false);
   });
 
-  it('бракує одного речення → усе висловлювання каже браузерний голос (без змішування)', async () => {
-    const { synth, tts, audios } = await ready();
-    void tts.speak('Brawo! Sześć gruszek.');
+  it('речення, яке сказати нічим (збірка такого не пускає: voice:verify), пропускається, решта звучить', async () => {
+    const { tts, audios, played } = await ready();
+    const p = tts.speak('Sześć gruszek. Brawo!');
     await flush();
-    expect(audios).toHaveLength(0);
-    expect(synth.real.map((u) => u.text)).toEqual(['Brawo! Sześć gruszek.']);
+    expect(played()).toEqual(['b1']);
+    audios[0]?.end();
+    await expect(p).resolves.toBe('spoken');
+    await expect(tts.speak('Sześć gruszek.')).resolves.toBe('skipped');
   });
 
-  it('речення без власного запису каже правило мови наявними записами — із паузою, без браузерного голосу', async () => {
-    const { synth, tts, audios } = await ready({ clips: { brawo: 'b1', trzy: 'n3', dwa: 'n2', jeden: 'n1' } });
+  it('речення без власного запису каже правило мови наявними записами — із паузою', async () => {
+    const { tts, audios, played } = await ready({ clips: { brawo: 'b1', trzy: 'n3', dwa: 'n2', jeden: 'n1' } });
     const p = tts.speak('Brawo! Trzy, dwa, jeden.');
     for (const [i, gap] of [GAP, COUNT_GAP_MS, COUNT_GAP_MS].entries()) {
       await flush();
@@ -85,8 +86,7 @@ describe('tts: записаний голос', () => {
     }
     audios[3]?.end();
     await expect(p).resolves.toBe('spoken');
-    expect(audios.map((a) => a.url)).toEqual(['b1', 'n3', 'n2', 'n1'].map((f) => `audio/pl/${f}.mp3`));
-    expect(synth.real).toHaveLength(0);
+    expect(played()).toEqual(['b1', 'n3', 'n2', 'n1']);
   });
 
   it('темп «Tempo mowy» і повільніші пари: звичайний 0,9 — запис як є', async () => {
@@ -102,18 +102,16 @@ describe('tts: записаний голос', () => {
     expect(audios[1]?.playbackRate).toBeCloseTo(0.8);
   });
 
-  it('статус recorded: частина / усе; для мови без записів — none; маніфест мови вантажиться один раз', async () => {
+  it('статус: маніфест у дорозі — loading, є записи — ready, немає — no-voice; маніфест мови вантажиться один раз', async () => {
     const { tts, loads } = await ready();
-    expect(tts.getState().recorded).toBe('partial');
+    expect(tts.getState().status).toBe('ready');
     tts.setLanguage('uk');
-    expect(tts.getState().recorded).toBe('none');
+    expect(tts.getState().status).toBe('loading');
     await flush();
-    expect(tts.getState().recorded).toBe('none');
+    expect(tts.getState().status).toBe('no-voice');
     tts.setLanguage('pl');
-    expect(tts.getState().recorded).toBe('partial');
+    expect(tts.getState().status).toBe('ready');
     expect(loads).toEqual(['pl', 'uk']);
-    const full = await ready({ ...PL_CLIPS, complete: true });
-    expect(full.tts.getState().recorded).toBe('complete');
   });
 
   it('офлайн: найчутніші записи мови гри докачуються після завантаження маніфеста і при поверненні до мови; мова без записів — ні', async () => {
@@ -127,63 +125,27 @@ describe('tts: записаний голос', () => {
   });
 
   it('записи однієї мови не грають іншою', async () => {
-    const { synth, tts, audios } = await ready(PL_CLIPS, [EN, PL, { name: 'uk', lang: 'uk-UA', voiceURI: 'uk' }]);
+    const { tts, audios } = await ready();
     tts.setLanguage('uk');
-    await vi.advanceTimersByTimeAsync(100);
-    void tts.speak('siedem');
     await flush();
+    await expect(tts.speak('siedem')).resolves.toBe('skipped');
     expect(audios).toHaveLength(0);
-    expect(synth.real.map((u) => u.text)).toEqual(['siedem']);
-  });
-
-  it('«Nagrany głos» вимкнено → лише браузерний голос', async () => {
-    const { synth, tts, audios } = await ready();
-    tts.setUseRecorded(false);
-    void tts.speak('siedem');
-    await flush();
-    expect(audios).toHaveLength(0);
-    expect(synth.real).toHaveLength(1);
-  });
-
-  it('файл не зіграв посеред висловлювання → решту (з цього речення) каже браузерний голос', async () => {
-    const { synth, tts, audios } = await ready();
-    const p = tts.speak('Brawo! Pięć jabłek.');
-    await flush();
-    audios[0]?.end();
-    await vi.advanceTimersByTimeAsync(GAP);
-    audios[1]?.fail();
-    await flush();
-    expect(synth.real.map((u) => u.text)).toEqual(['Pięć jabłek.']);
-    synth.end();
-    await expect(p).resolves.toBe('spoken');
   });
 
   it('фраза до завантаження маніфеста (повільна мережа телефона) чекає його й звучить записом, і та, що в черзі, теж', async () => {
-    const t = setup([EN, PL], { sentenceGapMs: GAP }, { manifests: { pl: PL_CLIPS }, slow: true });
+    const t = setup({ manifests: { pl: PL_CLIPS }, slow: true }, { sentenceGapMs: GAP });
     t.tts.unlock();
     const p1 = t.tts.speak('siedem');
     void t.tts.speak('Brawo!');
     await vi.advanceTimersByTimeAsync(3000);
-    expect(t.synth.real).toHaveLength(0);
     expect(t.audios).toHaveLength(0);
     t.loaded();
     await flush();
-    expect(t.audios.map((a) => a.url)).toEqual(['audio/pl/s7.mp3']);
+    expect(t.played()).toEqual(['s7']);
     t.audios[0]?.end();
     await expect(p1).resolves.toBe('spoken');
     await flush();
-    expect(t.audios.map((a) => a.url)).toEqual(['audio/pl/s7.mp3', 'audio/pl/b1.mp3']);
-    expect(t.synth.real).toHaveLength(0);
-  });
-
-  it('маніфест не приходить → фраза чекає не довше 6 с, далі браузерний голос', async () => {
-    const t = setup([EN, PL], { sentenceGapMs: GAP }, { manifests: { pl: PL_CLIPS }, slow: 'never' });
-    t.tts.unlock();
-    void t.tts.speak('siedem');
-    await vi.advanceTimersByTimeAsync(5999);
-    expect(t.synth.real).toHaveLength(0);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(t.synth.real.map((u) => u.text)).toEqual(['siedem']);
+    expect(t.played()).toEqual(['s7', 'b1']);
   });
 
   it('cancel() під час речення чи паузи між реченнями: «cancelled», далі нічого не грає', async () => {
@@ -211,17 +173,6 @@ describe('tts: записаний голос', () => {
     tts.setHidden(true);
     await expect(p).resolves.toBe('skipped');
     expect(audios[0]?.paused).toBe(true);
-  });
-
-  it('браузерного голосу мови немає: записане звучить, незаписане — «skipped»', async () => {
-    const { tts, audios } = await ready(PL_CLIPS, [EN]);
-    await vi.advanceTimersByTimeAsync(3000);
-    expect(tts.getState().status).toBe('no-voice');
-    const p = tts.speak('siedem');
-    await flush();
-    audios[0]?.end();
-    await expect(p).resolves.toBe('spoken');
-    await expect(tts.speak('osiem')).resolves.toBe('skipped');
   });
 
   it('кожен дотик пробує «розблокувати» програвач записів (iOS): перша спроба могла не вдатися', async () => {

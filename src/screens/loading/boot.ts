@@ -1,4 +1,4 @@
-// Що саме «завантажуємо» на екрані Ładowanie (BRIEF §6.1): шрифти й визначення польського голосу. Застосунок локальний,
+// Що саме «завантажуємо» на екрані Ładowanie (BRIEF §6.1): шрифти й перелік записів голосу. Застосунок локальний,
 // тож це секунда-дві; обидва кроки мають власні стелі, щоб ніколи не зависнути.
 import { getLanguage } from '../../speech/language';
 import { tts } from '../../speech/tts';
@@ -18,7 +18,7 @@ export function whenFontsReady(): Promise<void> {
     .catch(() => undefined);
 }
 
-/** Голоси браузера вантажаться асинхронно: чекаємо, доки статус вийде зі «loading» (або стеля), щоб екран NoVoice не «блимнув». */
+/** Маніфест записів (частина збірки) завантажується окремо: чекаємо його (або стелю), щоб перше «Graj!» озвучилось одразу. */
 export function whenVoiceSettled(timeoutMs = 2500): Promise<void> {
   return new Promise((resolve) => {
     if (tts.getState().status !== 'loading') {

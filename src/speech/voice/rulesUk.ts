@@ -1,4 +1,4 @@
-// Українські правила голосу: id — як у templatesUk.ts, логіка — як у rulesPl.ts. Сталі репліки замінити нічим: їх треба записати (V10j).
+// Українські правила голосу: id — як у templatesUk.ts, логіка — як у rulesPl.ts. Сталі репліки замінити нічим: їх записано всі (V10j).
 import { numberWords } from '../lang/uk/numbers';
 import { UK_NOUNS } from '../lang/uk/nouns';
 import { COUNT_GAP_MS, countRow, cut, group as g, same, short, type Part, type VoiceRules } from './rules';

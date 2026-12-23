@@ -27,8 +27,9 @@ All on-screen text and all spoken lines follow the chosen language, including nu
 
 ## Voice
 
-- **Polish is spoken only with recordings** (about 3,000 mp3 clips made once with ElevenLabs). A sentence without its own clip is said with recorded words that mean the same, or shorter. `npm run voice:verify` checks every one of the ≈ 25,000 sentences the game can say and is part of the build, so a missing clip stops the release instead of reaching the child.
-- **Ukrainian** is mostly recorded; until the rest is, the missing lines use the browser's own voice if it has one.
+- **Kubik speaks only with recordings**, in Polish and in Ukrainian (about 5,000 mp3 clips made once with ElevenLabs). The browser's own speech synthesis is not used at all.
+- **A sentence without its own clip** is composed from cuts of other recorded sentences and played as one sound; when that is not possible, it is said with recorded words that mean the same, or shorter.
+- **Nothing can be missing:** `npm run voice:verify` checks every one of the ≈ 48,600 sentences the game can say in the two languages. It is part of the build, so a missing clip stops the release instead of reaching the child.
 - The API key is needed only on the developer's computer to record new clips. The website never contacts the service. See [`docs/VOICE.md`](docs/VOICE.md) (in Ukrainian).
 
 ## Run it locally

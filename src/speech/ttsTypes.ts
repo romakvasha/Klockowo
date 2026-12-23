@@ -1,16 +1,14 @@
-// Типи голосу (Tts, TtsState…) і «навколишнє середовище» (SynthLike, ClipEnv…), яке в браузері справжнє, а в тестах підроблене.
+// Типи голосу (Tts, TtsState…) і «навколишнє середовище» (ClipEnv…), яке в браузері справжнє, а в тестах підроблене.
 // Їх реекспортує tts.ts: усі споживачі імпортують лише з tts.ts.
 import type { ClipPlayer, Sound } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { VoiceDiagnostics } from './ttsDiagnostics';
 import type { Lang } from './langCode';
-import type { VoiceLike } from './voices';
 
-export type TtsStatus = 'unsupported' | 'loading' | 'no-voice' | 'ready';
-/** spoken — договорив; cancelled — скасовано (cancel / interrupt); skipped — не озвучено (немає дотику, голосу, збій). */
+/** Голос мови гри: loading — маніфест записів у дорозі; ready — є чим говорити; no-voice — мова без записів (англійська) або маніфест не завантажився. */
+export type TtsStatus = 'loading' | 'ready' | 'no-voice';
+/** spoken — договорив; cancelled — скасовано (cancel / interrupt); skipped — не озвучено (немає дотику чи запису, збій). */
 export type SpeakResult = 'spoken' | 'cancelled' | 'skipped';
-/** Записаний голос мови гри: none — записів немає; partial — частина фраз; complete — усе, що гра може сказати. */
-export type RecordedStatus = 'none' | 'partial' | 'complete';
 
 export interface SpeakOptions {
   /** Множник до загального темпу: < 1 — повільніше (плутані пари 13/30, 14/40…). */
@@ -25,18 +23,8 @@ export interface TtsState {
   unlocked: boolean;
   status: TtsStatus;
   speaking: boolean;
-  /** Голоси браузера мовою гри (за замовчуванням — польські), найкращі першими. */
-  voices: readonly VoiceLike[];
-  /** Скільки голосів бачить браузер усього (для діагностики «немає польського»). */
-  voiceCount: number;
-  /** Голос, обраний у Strefa rodzica; null — автовибір. */
-  voiceURI: string | null;
   rate: number;
   volume: number;
-  /** Чи є записаний голос (mp3) для мови гри. */
-  recorded: RecordedStatus;
-  /** Strefa rodzica → «Nagrany głos»: грати записи, коли вони є (інакше — завжди браузерний голос). */
-  useRecorded: boolean;
 }
 
 export interface Tts {
@@ -45,40 +33,20 @@ export interface Tts {
   cancel(): void;
   /** Вкладку сховано / знову видно: схована — голос замовкає, очікувані Promise вирішуються як 'skipped' (сценарії йдуть далі), нові фрази не звучать. */
   setHidden(hidden: boolean): void;
-  /** Мова гри: голос, записи й статус — для неї (за замовчуванням польська). */
+  /** Мова гри: записи й статус — для неї (за замовчуванням польська). */
   setLanguage(lang: Lang): void;
-  /** «Nagrany głos»: true — записи, де вони є; false — лише браузерний голос. */
-  setUseRecorded(on: boolean): void;
   /** Викликати в обробнику першого дотику (installAudioUnlock робить це сам). */
   unlock(): void;
   setRate(rate: number): void;
   setVolume(volume: number): void;
-  setVoiceURI(uri: string | null): void;
   getState(): TtsState;
   subscribe(listener: () => void): () => void;
-  /** Діагностика для /#/dev/speech: останні висловлювання, джерело звуку, причини браузерного голосу, стан маніфеста. */
+  /** Діагностика для /#/dev/speech: останні висловлювання, з яких файлів, чому не тим записом чи мовчки, стан маніфеста. */
   getDiagnostics(): VoiceDiagnostics;
   subscribeDiagnostics(listener: () => void): () => void;
 }
 
 // ---------- Навколишнє середовище (у браузері — справжнє, у тестах — підроблене) ----------
-export interface UtteranceLike {
-  text: string;
-  lang: string;
-  voice: VoiceLike | null;
-  rate: number;
-  volume: number;
-  pitch: number;
-  onend: (() => void) | null;
-  onerror: ((e: { error?: string }) => void) | null;
-}
-export interface SynthLike {
-  readonly speaking: boolean;
-  speak(u: UtteranceLike): void;
-  cancel(): void;
-  getVoices(): VoiceLike[];
-  onvoiceschanged: (() => void) | null;
-}
 export interface ClipEnv {
   /** Маніфест записів мови (voice/manifests/); null — записів мови немає; виняток — тимчасовий збій (буде повтор). */
   load(lang: Lang): Promise<ClipManifest | null>;
@@ -88,23 +56,16 @@ export interface ClipEnv {
   pack?(lang: Lang, manifest: ClipManifest): void;
 }
 export interface TtsEnv {
-  synth: SynthLike | undefined;
-  makeUtterance(text: string): UtteranceLike;
+  /** Немає — звук тут не зіграти (Node): гра мовчить. */
   clips?: ClipEnv;
   /** Підписка на «мережа повернулась» (window 'online'): маніфест, що не завантажився, пробуємо знову. */
   onOnline?(listener: () => void): void;
 }
 export interface TtsConfig {
-  /** Скільки чекати на асинхронне завантаження голосів, перш ніж вирішити «польського голосу немає». */
-  voiceWaitMs?: number;
-  /** Пауза після скасування перед наступною фразою (Chrome губить speak() одразу після cancel()). */
-  cancelCooldownMs?: number;
   /** Пауза між реченнями запису, мс. */
   sentenceGapMs?: number;
   /** Скільки фраза чекає маніфест записів, що ще вантажиться (тести). */
   manifestWaitMs?: number;
-  /** Мови без браузерного голосу (voicePolicy.ts). */
-  recordedOnly?: ReadonlySet<Lang>;
   /** Збирати діагностику для /#/dev/speech (за замовчуванням — лише в режимі розробки). */
   diagnostics?: boolean;
 }

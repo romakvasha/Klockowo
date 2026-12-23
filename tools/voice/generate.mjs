@@ -202,4 +202,4 @@ if (failure) stop(`\nЗупинилось на «${failure.text}»: ${failure.me
 console.log(`\nГотово: ${fmt(Object.keys(clips).length)} записів (${fmt(bytes / 1e6)} МБ), витрачено ≈ ${fmt(spent)} кредитів.`);
 console.log(`Тепер дитина чує: ${shares(voice())}.`);
 console.log(`Далі: вирізки з нових записів — node tools/voice/cuts.mjs --lang ${lang}; послухати — node tools/voice/compare.mjs --lang ${lang}; перевірити — npm run voice:verify; закомітити public/audio/${lang}/ і маніфест.`);
-if (complete) console.log(`Записами можна сказати все: мова «${lang}» може бути без браузерного голосу — RECORDED_ONLY у src/speech/voicePolicy.ts.`);
+if (complete) console.log(`Записами можна сказати все, що гра каже мовою «${lang}»: їй місце в RECORDED_ONLY (src/speech/voicePolicy.ts) — далі це береже кожна збірка.`);

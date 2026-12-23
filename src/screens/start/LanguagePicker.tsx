@@ -1,6 +1,4 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router';
-import { shouldShowNoVoice } from '../../session/noVoice';
 import { pickerLanguages, useLanguage } from '../../speech/language';
 import { LANG_BCP47, LANG_CODES, LANG_NATIVE_NAMES, type Lang } from '../../speech/langCode';
 import { tts } from '../../speech/tts';
@@ -11,10 +9,9 @@ import styles from './LanguagePicker.module.css';
 let greet: Lang | null = null;
 
 /** Вибір мови гри на Start: «PL», «UA», «EN» — круглі кнопки, як шестерня батьків (дорослий елемент, 64 px); обрана — заливка й галочка
- *  (не лише колір). Дотик перемикає мову гри й мову панелі батьків; голос називає мову, а якщо голосу цієї мови в браузері немає — екран «Brak głosu».
+ *  (не лише колір). Дотик перемикає мову гри й мову панелі батьків; голос називає мову.
  *  Видно лише мови із записаним голосом (PICKER_LANGS: «PL», «UA»); англійська — під капотом. Якщо мова одна, перемикача не видно. */
 export function LanguagePicker() {
-  const navigate = useNavigate();
   const current = useLanguage();
   const update = useAppStore((s) => s.updateSettings);
   const langs = pickerLanguages(current);
@@ -22,10 +19,8 @@ export function LanguagePicker() {
   useEffect(() => {
     if (greet !== current) return;
     greet = null;
-    const { status, recorded } = tts.getState();
-    if (shouldShowNoVoice(status, false, recorded)) navigate('/no-voice');
-    else void tts.speak(LANG_NATIVE_NAMES[current], { interrupt: true });
-  }, [current, navigate]);
+    void tts.speak(LANG_NATIVE_NAMES[current], { interrupt: true });
+  }, [current]);
 
   if (langs.length < 2) return null;
 

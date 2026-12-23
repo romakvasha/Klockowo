@@ -20,7 +20,6 @@ export const SCREEN_IDS = [
   'parent-gate',
   'parent-zone',
   'error',
-  'no-voice',
 ] as const;
 
 export type ScreenId = (typeof SCREEN_IDS)[number];
@@ -55,7 +54,6 @@ export const SCREENS: readonly ScreenMeta[] = [
   { id: 'parent-gate', path: '/parent-gate', name: 'Bramka rodzica', stage: 'M22', brief: '§6 п.14' },
   { id: 'parent-zone', path: '/parent', name: 'Strefa rodzica', stage: 'M22', brief: '§6 п.15' },
   { id: 'error', path: '/error', name: 'Błąd', stage: 'M21', brief: '§6 п.16' },
-  { id: 'no-voice', path: '/no-voice', name: 'Brak polskiego głosu', stage: 'M21', brief: '§6 п.16' },
 ];
 
 /** Перший екран після запуску: «Ładowanie», що за 1–3 с веде на Start. */

@@ -14,7 +14,7 @@
 
   const routes = (window.__routes ?? [
     '/loading', '/start', '/pup', '/map', '/world/w1', '/mission/w1-1', '/play/w1-1', '/done/w1-1', '/world-done/w1', '/album', '/badges',
-    '/break', '/end', '/playground', '/parent-gate', '/parent', '/error', '/no-voice',
+    '/break', '/end', '/playground', '/parent-gate', '/parent', '/error',
   ]);
   const SEL = 'button, a[href], [role="button"], .kl-brick, .kl-card, [data-layout], [class*="bubble"]';
   const W = innerWidth, H = innerHeight;

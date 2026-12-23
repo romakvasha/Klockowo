@@ -4,9 +4,7 @@ import type { AppData, ProfileProgress, Settings, SkillRecord } from './types';
 export function defaultSettings(): Settings {
   return {
     sessionMinutes: 15,
-    voiceURI: null,
     speechRate: 0.9,
-    recordedVoice: true,
     volumes: { speech: 0.8, effects: 0.6, music: 0.3 },
     reduceMotion: false,
     extraTasks: true,

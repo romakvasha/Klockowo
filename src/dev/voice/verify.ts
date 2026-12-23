@@ -1,4 +1,4 @@
-// Перевірка записів мови (V10e): збірка (tools/voice/verify.mjs — `npm run voice:verify`) і тести. Мова «лише записи» (speech/voicePolicy.ts)
+// Перевірка записів мови (V10e): збірка (tools/voice/verify.mjs — `npm run voice:verify`) і тести. Мова з RECORDED_ONLY (speech/voicePolicy.ts)
 // не має речення, яке нічим сказати, а маніфест не обіцяє файлів, яких немає.
 import { clipFile, clipKey, isCuts, type ClipManifest } from '../../speech/clips';
 import type { Lang } from '../../speech/langCode';

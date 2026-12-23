@@ -38,10 +38,9 @@ describe('налаштування', () => {
     expect(s.panelLanguage).toBe('pl');
   });
 
-  it('дозволені значення проходять; voiceURI "" → null', () => {
-    const s = normalizeSettings({ sessionMinutes: 10, voiceURI: 'urn:voice', speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
-    expect(s).toMatchObject({ sessionMinutes: 10, voiceURI: 'urn:voice', speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
-    expect(normalizeSettings({ voiceURI: '' }).voiceURI).toBeNull();
+  it('дозволені значення проходять', () => {
+    const s = normalizeSettings({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
+    expect(s).toMatchObject({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
   });
 
   it('base: неприпустиме значення лишає поточне, а не типове', () => {
@@ -49,10 +48,9 @@ describe('налаштування', () => {
     expect(normalizeSettings({ sessionMinutes: 12 }, current).sessionMinutes).toBe(20);
   });
 
-  it('«Nagrany głos»: старі дані без поля — увімкнено; вимкнене зберігається', () => {
-    expect(normalizeSettings({ sessionMinutes: 10 }).recordedVoice).toBe(true);
-    expect(normalizeSettings({ recordedVoice: false }).recordedVoice).toBe(false);
-    expect(normalizeSettings({ recordedVoice: 'no' }).recordedVoice).toBe(true);
+  it('старі дані й копії з голосом браузера (до V10j): зайві поля відкидаються, решта лишається', () => {
+    const old = { sessionMinutes: 10, voiceURI: 'Microsoft Paulina', recordedVoice: false, language: 'uk' };
+    expect(normalizeSettings(old)).toEqual({ ...defaultSettings(), sessionMinutes: 10, language: 'uk' });
   });
 });
 

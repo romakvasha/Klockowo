@@ -1,5 +1,5 @@
-// Речення → записи, якими його сказати (V10): цілий запис, а немає — найкращий спосіб із правил мови. null — сказати нічим (для польської такого не буває:
-// це перевіряє npm run voice:verify повним перебором усіх реплік).
+// Речення → записи, якими його сказати (V10): цілий запис, а немає — найкращий спосіб із правил мови. null — сказати нічим (для польської
+// й української такого не буває: це перевіряє npm run voice:verify повним перебором усіх реплік).
 import type { Sound } from '../clipPlayer';
 import { clipKey, splitSentences, type Clip, type Clips } from '../clips';
 import type { Lang } from '../langCode';
@@ -65,7 +65,7 @@ export function soundOf({ pieces }: VoicedPart, url: (file: string) => string): 
   return pieces.map(({ file, ...rest }) => ({ url: url(file), ...rest }));
 }
 
-/** Усе висловлювання: речення одне за одним із паузою `sentenceGapMs`; null, якщо хоч одне сказати нічим (`missing` — які саме). */
+/** Усе висловлювання: речення одне за одним із паузою `sentenceGapMs`; які сказати нічим — пропускаємо (`missing`). */
 export function voiceText(lang: Lang, clips: Clips, text: string, sentenceGapMs: number): { parts: VoicedPart[]; grades: Grade[]; missing: string[] } {
   const parts: VoicedPart[] = [];
   const grades: Grade[] = [];

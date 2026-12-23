@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { normalizeSettings } from '../store/normalize';
 import { defaultSettings } from '../store/defaults';
 import { availableLanguages, getLanguage, pickerLanguages, setLanguage } from './language';
-import { LANGS, isLang } from './langCode';
+import { LANGS, PICKER_LANGS, isLang } from './langCode';
 import { BUTTONS, PL_LINES, PRAISE, setLineTables, setLineTemplates, thereIs, type LineTemplates } from './lines';
 import { OBJECTS, PL_NOUNS, setNounTables } from './nouns';
 import { numberWords, setNumberWords } from './numberWords';
 import { STORY_INTRO, setStoryTemplates, storyJoin } from './stories';
-import { isVoiceFor, pickVoiceFor, voicesFor, type VoiceLike } from './voices';
+import { RECORDED_ONLY } from './voicePolicy';
 
 afterEach(() => {
   setLineTables(PL_LINES);
@@ -42,6 +42,10 @@ describe('мова гри: польська за замовчуванням', ()
     expect(pickerLanguages('pl')).toEqual(['pl', 'uk']);
     expect(pickerLanguages('uk')).toEqual(['pl', 'uk']);
     expect(pickerLanguages('en')).toEqual(['pl', 'en', 'uk']);
+  });
+
+  it('у перемикачі — лише мови, які збірка перевіряє на повноту записів: іншого голосу в гри немає', () => {
+    expect(PICKER_LANGS.filter((lang) => !RECORDED_ONLY.has(lang))).toEqual([]);
   });
 
   it('isLang: лише pl, uk, en', () => {
@@ -91,23 +95,5 @@ describe('налаштування мови', () => {
       expect(normalizeSettings({ panelLanguage: lang }).panelLanguage).toBe(lang);
     }
     expect(normalizeSettings({ panelLanguage: 'de' }).panelLanguage).toBe('pl');
-  });
-});
-
-describe('голоси за мовою', () => {
-  const V = (lang: string, name = lang, extra: Partial<VoiceLike> = {}): VoiceLike => ({ name, lang, voiceURI: `${lang}-${name}`, ...extra });
-  const all = [V('pl-PL', 'Paulina'), V('uk-UA', 'Lesya'), V('uk', 'Ostap'), V('en-US', 'Samantha'), V('en-GB', 'Daniel'), V('ru-RU'), V('ug-CN'), V('pt-PT')];
-
-  it('мова голосу: pl, uk (не ug), en', () => {
-    expect(all.filter((v) => isVoiceFor(v, 'pl')).map((v) => v.lang)).toEqual(['pl-PL']);
-    expect(all.filter((v) => isVoiceFor(v, 'uk')).map((v) => v.lang)).toEqual(['uk-UA', 'uk']);
-    expect(all.filter((v) => isVoiceFor(v, 'en')).map((v) => v.lang)).toEqual(['en-US', 'en-GB']);
-  });
-
-  it('найкращий голос мови; без голосу мови — undefined', () => {
-    expect(pickVoiceFor(all, 'uk')?.name).toBe('Lesya');
-    expect(pickVoiceFor(all, 'en')?.name).toBe('Samantha');
-    expect(pickVoiceFor([V('pl-PL')], 'uk')).toBeUndefined();
-    expect(voicesFor(all, 'en', 'en-GB-Daniel')[0]?.name).toBe('Daniel'); // обраний батьками — першим
   });
 });

@@ -8,9 +8,9 @@ import { allSentences, type SentenceMap } from './domain';
 import { playJourneys } from './journey';
 import { coverage } from './verify';
 
-/** Повний перебір: усе, що гра справді каже, є в переліку, і кожне речення з числом чи предметом розпізнано як шаблон.
- *  `manifest` — записи мови «лише записи»: кожне речення мусить чимось звучати. */
-export function domainSuite(lang: Lang, manifest?: string): void {
+/** Повний перебір: усе, що гра справді каже, є в переліку; кожне речення з числом чи предметом розпізнано як шаблон і чимось звучить.
+ *  `manifest` — записи мови (voice/manifests/<мова>.json). */
+export function domainSuite(lang: Lang, manifest: string): void {
   describe(`повний перелік реплік — ${lang}`, () => {
     let all: SentenceMap;
     beforeAll(async () => {
@@ -38,8 +38,8 @@ export function domainSuite(lang: Lang, manifest?: string): void {
       expect(all.size).toBeGreaterThan(20_000);
     });
 
-    it.runIf(manifest !== undefined)('кожне речення можна сказати записами — браузерний голос не потрібен', () => {
-      const { clips } = JSON.parse(manifest ?? '') as ClipManifest;
+    it('кожне речення можна сказати записами', () => {
+      const { clips } = JSON.parse(manifest) as ClipManifest;
       expect(coverage(lang, clips, all.keys()).unvoiced).toEqual([]);
     });
   });

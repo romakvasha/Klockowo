@@ -1,7 +1,7 @@
 // V10c2: речення з вирізок у черзі голосу — один звук програвача; не склалося — те саме речення цілими записами.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClipManifest } from './clips';
-import { EN, PL, setup, type FakeClips } from './ttsFakes';
+import { setup, type FakeClips } from './ttsFakes';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const GAP = 100;
@@ -15,11 +15,11 @@ const SUM = 'Pięć dodać trzy równa się osiem.';
 const JOINED = 'a [0–0.5] + b [0.4–1] + c [1.2–2.2]';
 const names = (urls: string[]) => urls.map((url) => url.replaceAll('audio/pl/', '').replaceAll('.mp3', ''));
 
-async function ready(fake: Partial<FakeClips> = {}, recordedOnly = true) {
-  const t = setup([EN, PL], { sentenceGapMs: GAP, recordedOnly: new Set(recordedOnly ? ['pl'] : []) }, { manifests: { pl: CLIPS }, ...fake });
+async function ready(fake: Partial<FakeClips> = {}) {
+  const t = setup({ manifests: { pl: CLIPS }, ...fake }, { sentenceGapMs: GAP });
   await flush();
   t.tts.unlock();
-  return { ...t, played: () => names(t.audios.map(({ url }) => url)) };
+  return t;
 }
 
 beforeEach(() => {
@@ -68,17 +68,8 @@ describe('речення з вирізок', () => {
     }
     await expect(p).resolves.toBe('spoken');
     expect(t.played()).toEqual([JOINED, 'n8', 'super', 'n8']);
-    expect(t.synth.real).toHaveLength(0);
     expect(t.tts.getDiagnostics().events[0]).toMatchObject({ source: 'mp3', reason: 'clip-timeout', result: 'spoken' });
     expect(t.tts.getDiagnostics().events[0]?.error).toContain('a.mp3 + b.mp3 + c.mp3');
-  });
-
-  it('мова, де браузерний голос ще є: шматок не завантажився → речення каже він', async () => {
-    const t = await ready({ broken: { c: 'clip-error' } }, false);
-    void t.tts.speak(`${SUM} Super!`);
-    await flush();
-    expect(t.played()).toEqual([JOINED]);
-    expect(t.synth.real.map((u) => u.text)).toEqual([`${SUM} Super!`]);
   });
 
   it('темп і гучність — як у звичайного запису; нова фраза перебиває одразу', async () => {

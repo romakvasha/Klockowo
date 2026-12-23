@@ -7,15 +7,14 @@ import { say, useSpeechLog } from './log';
 import styles from './Speech.module.css';
 
 const STATUS_TEXT: Record<TtsStatus, string> = {
-  unsupported: 'Браузер не вміє озвучувати (немає Web Speech API).',
-  loading: 'Голоси ще завантажуються…',
-  'no-voice': 'Польського голосу в браузері немає — дитина побачить екран NoVoice (M21).',
-  ready: 'Польський голос знайдено — можна слухати.',
+  loading: 'Перелік записів ще завантажується…',
+  'no-voice': 'Говорити нічим: у цієї мови немає записів (англійська) або їх перелік не завантажився. Гра йде мовчки.',
+  ready: 'Записи голосу на місці — можна слухати.',
 };
 
-// Вибір голосу й темпу пам'ятаємо лише для зручності на цій сторінці (справжні налаштування — M5/M22).
+// Темп і гучність пам'ятаємо лише для зручності на цій сторінці (справжні налаштування — Strefa rodzica).
 const STORE_KEY = 'klockowo.dev.speech';
-interface Saved { voiceURI?: string | null; rate?: number; volume?: number }
+interface Saved { rate?: number; volume?: number }
 
 function readSaved(): Saved {
   try {
@@ -38,7 +37,6 @@ export function VoicePanel() {
 
   useEffect(() => {
     const saved = readSaved();
-    if (saved.voiceURI !== undefined) tts.setVoiceURI(saved.voiceURI);
     if (saved.rate !== undefined) tts.setRate(saved.rate);
     if (saved.volume !== undefined) tts.setVolume(saved.volume);
   }, []);
@@ -48,7 +46,7 @@ export function VoicePanel() {
       <h2 id="voice-h" className={styles.h2}>Голос</h2>
 
       <p className={`${styles.status} ${state.status === 'ready' ? styles.ok : styles.warn}`} role="status">
-        {STATUS_TEXT[state.status]} <span className={styles.meta}>Браузер бачить голосів: {state.voiceCount}</span>
+        {STATUS_TEXT[state.status]}
       </p>
 
       <div className={styles.controls}>
@@ -71,25 +69,6 @@ export function VoicePanel() {
         </button>
         <button type="button" className={styles.btnGhost} onClick={() => tts.cancel()}>■ Стоп</button>
       </div>
-
-      <label className={styles.field}>
-        <span>Голос</span>
-        <select
-          value={state.voiceURI ?? ''}
-          onChange={(e) => {
-            const uri = e.target.value || null;
-            tts.setVoiceURI(uri);
-            writeSaved({ voiceURI: uri });
-          }}
-        >
-          <option value="">Авто (найкращий польський)</option>
-          {state.voices.map((v) => (
-            <option key={v.voiceURI} value={v.voiceURI}>
-              {v.name} · {v.lang} · {v.localService ? 'локальний' : 'онлайн'}
-            </option>
-          ))}
-        </select>
-      </label>
 
       <label className={styles.field}>
         <span>Темп: {state.rate.toFixed(2)}</span>
@@ -116,7 +95,7 @@ export function VoicePanel() {
       <div>
         <h3 className={styles.h3}>Останні озвучення</h3>
         {log.length === 0 ? (
-          <p className={styles.meta}>Ще нічого не озвучували. «spoken» = справді договорив, «skipped» = тихо пропущено (немає голосу чи дотику).</p>
+          <p className={styles.meta}>Ще нічого не озвучували. «spoken» = справді договорив, «skipped» = тихо пропущено (немає запису чи дотику).</p>
         ) : (
           <ol className={styles.log}>
             {log.map((e) => (

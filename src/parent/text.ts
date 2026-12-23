@@ -2,7 +2,6 @@
 // англійські — додано разом з англійською мовою гри. Мова панелі окрема від мови гри (її обирають на Start), але при виборі мови гри панель перемикається на неї ж.
 import type { SkillId } from '../curriculum/types';
 import { SKILL_NAMES, gateQuestion } from '../speech/lines';
-import type { Lang } from '../speech/langCode';
 import type { PanelLanguage } from '../store/types';
 
 export type SkillStateKey = 'new' | 'learning' | 'mastered' | 'review';
@@ -24,11 +23,8 @@ export interface PanelText {
   progress: { firstTry: string; hints: string; minutesPerDay: string; noData: string };
   difficulties: { none: string; confuses: (a: number, b: number) => string; countsAll: string; flagged: string };
   settings: {
-    /** voiceAuto / voiceNone — про голос мови гри (`game`), а не панелі. */
-    sessionLength: string; minutesUnit: string; voice: string; voiceAuto: (game: Lang) => string; voiceNone: (game: Lang) => string; speechRate: string; slower: string; faster: string;
+    sessionLength: string; minutesUnit: string; speechRate: string; slower: string; faster: string;
     volume: string; speech: string; effects: string; music: string; reduceMotion: string; extraTasks: string; unlockWorld: string; unlockNote: string;
-    /** «Nagrany głos» — видно, лише коли для мови гри записано не все. */
-    recordedVoice: string;
     /** «Głos bez internetu» (V10h): завантажити всі записи мови гри; megabytes — скільки ще лишилося. */
     offlineVoice: { label: string; note: string; download: (megabytes: number) => string; downloading: (percent: number) => string; ready: string; failed: string };
   };
@@ -71,12 +67,6 @@ export const SKILL_NAMES_UK: Readonly<Record<SkillId, string>> = {
 
 const UK_DIGITS = ['нуль', 'один', 'два', 'три', 'чотири', "п'ять", 'шість', 'сім', 'вісім', "дев'ять", 'десять'] as const;
 const EN_DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'] as const;
-/** Мова гри в підписі голосу: «Automatycznie (polski)», «Brak polskiego głosu…». */
-const PL_LANG_ADJ: Readonly<Record<Lang, string>> = { pl: 'polski', uk: 'ukraiński', en: 'angielski' };
-const PL_LANG_GEN: Readonly<Record<Lang, string>> = { pl: 'polskiego', uk: 'ukraińskiego', en: 'angielskiego' };
-const UK_LANG_ADJ: Readonly<Record<Lang, string>> = { pl: 'польський', uk: 'український', en: 'англійський' };
-const UK_LANG_GEN: Readonly<Record<Lang, string>> = { pl: 'польського', uk: 'українського', en: 'англійського' };
-const EN_LANG_NAME: Readonly<Record<Lang, string>> = { pl: 'Polish', uk: 'Ukrainian', en: 'English' };
 const digitWord = (words: readonly string[], n: number): string => words[n] ?? String(n);
 
 const PL: PanelText = {
@@ -104,9 +94,8 @@ const PL: PanelText = {
     flagged: 'Dziecko ma trudności nawet przy dużym wsparciu',
   },
   settings: {
-    sessionLength: 'Długość sesji', minutesUnit: 'min', voice: 'Głos', voiceAuto: (game) => `Automatycznie (${PL_LANG_ADJ[game]})`,
-    voiceNone: (game) => `Brak ${PL_LANG_GEN[game]} głosu w tej przeglądarce`, speechRate: 'Tempo mowy',
-    slower: 'Wolniej', faster: 'Szybciej', volume: 'Głośność', speech: 'Mowa', effects: 'Efekty', music: 'Muzyka', reduceMotion: 'Mniej animacji', recordedVoice: 'Nagrany głos',
+    sessionLength: 'Długość sesji', minutesUnit: 'min', speechRate: 'Tempo mowy',
+    slower: 'Wolniej', faster: 'Szybciej', volume: 'Głośność', speech: 'Mowa', effects: 'Efekty', music: 'Muzyka', reduceMotion: 'Mniej animacji',
     extraTasks: 'Zadania dodatkowe ★', unlockWorld: 'Odblokuj świat ręcznie', unlockNote: 'Dziecko może wejść do świata bez ukończenia poprzedniego.',
     // [do sprawdzenia] — рядків «Głos bez internetu» у брифі немає
     offlineVoice: {
@@ -155,9 +144,8 @@ const UK: PanelText = {
     flagged: 'Навичка не йде навіть із найбільшою допомогою',
   },
   settings: {
-    sessionLength: 'Тривалість сесії', minutesUnit: 'хв', voice: 'Голос', voiceAuto: (game) => `Автоматично (${UK_LANG_ADJ[game]})`,
-    voiceNone: (game) => `У цьому браузері немає ${UK_LANG_GEN[game]} голосу`, speechRate: 'Темп мовлення',
-    slower: 'Повільніше', faster: 'Швидше', volume: 'Гучність', speech: 'Мовлення', effects: 'Ефекти', music: 'Музика', reduceMotion: 'Менше анімацій', recordedVoice: 'Записаний голос',
+    sessionLength: 'Тривалість сесії', minutesUnit: 'хв', speechRate: 'Темп мовлення',
+    slower: 'Повільніше', faster: 'Швидше', volume: 'Гучність', speech: 'Мовлення', effects: 'Ефекти', music: 'Музика', reduceMotion: 'Менше анімацій',
     extraTasks: 'Додаткові завдання ★', unlockWorld: 'Відкрити світ вручну', unlockNote: 'Дитина зможе зайти у світ, не пройшовши попередній.',
     offlineVoice: {
       label: 'Голос без інтернету',
@@ -205,9 +193,8 @@ const EN: PanelText = {
     flagged: 'This skill is not going well even with the most help',
   },
   settings: {
-    sessionLength: 'Session length', minutesUnit: 'min', voice: 'Voice', voiceAuto: (game) => `Automatic (${EN_LANG_NAME[game]})`,
-    voiceNone: (game) => `No ${EN_LANG_NAME[game]} voice in this browser`, speechRate: 'Speech rate',
-    slower: 'Slower', faster: 'Faster', volume: 'Volume', speech: 'Speech', effects: 'Effects', music: 'Music', reduceMotion: 'Less animation', recordedVoice: 'Recorded voice',
+    sessionLength: 'Session length', minutesUnit: 'min', speechRate: 'Speech rate',
+    slower: 'Slower', faster: 'Faster', volume: 'Volume', speech: 'Speech', effects: 'Effects', music: 'Music', reduceMotion: 'Less animation',
     extraTasks: 'Extra tasks ★', unlockWorld: 'Unlock a world manually', unlockNote: 'The child can enter the world without finishing the previous one.',
     offlineVoice: {
       label: 'Voice without internet',

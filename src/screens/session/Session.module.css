@@ -1,4 +1,4 @@
-/* Czas na przerwę!, Koniec na dziś, Błąd, Brak polskiego głosu: Kubik по центру, під ним одна велика кнопка */
+/* Czas na przerwę!, Koniec na dziś, Błąd: Kubik по центру, під ним одна велика кнопка */
 .screen {
   position: relative;
   display: flex;
@@ -87,26 +87,7 @@
   transform: translateX(-50%);
 }
 
-.muted {
-  width: 120px;
-  height: 120px;
-  color: var(--kl-ink-soft);
-}
-
-/* повідомлення для дорослого: спокійний стиль, 18+ px */
-.adult {
-  max-width: 560px;
-  margin: 0;
-  padding: 16px 24px;
-  font: 600 20px / 1.4 var(--kl-font-ui);
-  text-align: center;
-  color: var(--kl-ink);
-  background: var(--kl-card);
-  border-radius: var(--kl-radius-panel);
-  box-shadow: var(--kl-card-shadow);
-}
-
-/* Телефон в альбомі (844×390): зони стають рядком — Kubik · (текст) · кнопка, щоб кнопка не опинилася нижче краю (D3) */
+/* Телефон в альбомі (844×390): зони стають рядком — Kubik · кнопка, щоб кнопка не опинилася нижче краю (D3) */
 @media (max-height: 500px) and (orientation: landscape) {
   .screen {
     flex-direction: row;
@@ -120,16 +101,5 @@
   .house {
     margin-block: -20px; /* scale не зменшує місця в потоці */
     scale: .85;
-  }
-
-  .muted {
-    width: 88px;
-    height: 88px;
-  }
-
-  .adult {
-    max-width: 300px;
-    font-size: 18px;
-    text-align: left;
   }
 }

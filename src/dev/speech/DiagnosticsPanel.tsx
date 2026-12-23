@@ -3,9 +3,8 @@ import { tts } from '../../speech/tts';
 import type { FallbackReason, VoiceDiagnostics, VoiceEvent } from '../../speech/ttsDiagnostics';
 import styles from './Speech.module.css';
 
-/** Чому не записом (чи не тим записом) — словами для власника. */
+/** Чому не тим записом або мовчки — словами для власника. */
 const REASON_TEXT: Record<FallbackReason, string> = {
-  'recorded-off': '«Nagrany głos» вимкнено в Strefa rodzica',
   'no-recordings': 'для цієї мови немає записів (src/speech/voice/manifests/)',
   'manifest-wait': 'маніфест записів не встиг завантажитися',
   'manifest-failed': 'маніфест записів не завантажився (мережа) — повтори йдуть самі',
@@ -13,7 +12,6 @@ const REASON_TEXT: Record<FallbackReason, string> = {
   'clip-error': 'mp3 не завантажився чи не відтворився',
   'clip-rejected': 'браузер не дозволив грати mp3 (iOS: потрібен дотик)',
   'clip-timeout': 'mp3 не почав грати вчасно чи завис',
-  'no-voice': 'браузерного голосу цієї мови немає — фраза мовчить',
 };
 
 const PHASE_TEXT: Record<VoiceDiagnostics['manifest']['phase'], string> = {
@@ -25,7 +23,7 @@ const PHASE_TEXT: Record<VoiceDiagnostics['manifest']['phase'], string> = {
   'gave-up': 'збій — чекаю мережу (online) чи повернення в гру',
 };
 
-const SOURCE_TEXT: Record<VoiceEvent['source'], string> = { mp3: 'MP3', browser: 'Browser TTS', silent: 'тиша', waiting: 'чекає…' };
+const SOURCE_TEXT: Record<VoiceEvent['source'], string> = { mp3: 'MP3', silent: 'тиша', waiting: 'чекає…' };
 
 function time(at: number): string {
   return new Date(at).toLocaleTimeString('uk-UA');

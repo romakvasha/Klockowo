@@ -62,7 +62,7 @@ export async function catalog(clips: Readonly<Record<string, string>>, heard: He
   return [...rows.values()].map(({ at, ...r }) => ({ ...r, places: [...at], heard: (100 * r.heard) / all, heardMissing: (100 * r.heardMissing) / all }));
 }
 
-/** Частка висловлювань (цілих tts.speak), у яких бракує хоч одного речення, %: стільки каже браузерний голос, поки немає правил голосу. */
+/** Частка висловлювань (цілих tts.speak), у яких хоч одне речення не має власного запису, %. */
 export function brokenUtterances(clips: Readonly<Record<string, string>>, heard: Heard): number {
   let all = 0;
   let broken = 0;

@@ -1,22 +1,20 @@
-// Діагностика голосу (V9d) для /#/dev/speech: що звучить, звідки (mp3 чи браузер) і чому браузер. Лише в пам'яті сторінки:
+// Діагностика голосу (V9d) для /#/dev/speech: що звучить, з яких файлів, а коли не тим записом чи мовчки — чому. Лише в пам'яті сторінки:
 // нікуди не надсилається, дитина цього не бачить (сторінки /#/dev є лише в режимі розробки).
 import type { ManifestStatus } from './manifestLoader';
 import type { Lang } from './langCode';
 import type { SpeakResult } from './ttsTypes';
 
-export type VoiceSource = 'mp3' | 'browser' | 'silent';
+export type VoiceSource = 'mp3' | 'silent';
 
-/** Чому висловлювання сказав браузерний голос (чи ніхто). */
+/** Чому висловлювання прозвучало іншими записами або не прозвучало. */
 export type FallbackReason =
-  | 'recorded-off' // Strefa rodzica → «Nagrany głos» вимкнено
-  | 'no-recordings' // для мови немає маніфеста (404) або програвача
+  | 'no-recordings' // для мови немає маніфеста або програвача
   | 'manifest-wait' // маніфест не встиг завантажитися, поки фраза чекала
   | 'manifest-failed' // маніфест не завантажився (мережа), повтори ще йдуть чи вичерпані
   | 'not-recorded' // бракує запису хоч одного речення
   | 'clip-error' // файл не завантажився / помилка відтворення
   | 'clip-rejected' // play() відхилено (iOS без дотику, автоплей)
-  | 'clip-timeout' // запис не почав грати вчасно або завис
-  | 'no-voice'; // браузерного голосу мови немає — фраза мовчить
+  | 'clip-timeout'; // запис не почав грати вчасно або завис
 
 export interface VoiceEvent {
   id: number;

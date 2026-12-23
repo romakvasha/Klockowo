@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../language';
 import {
-  BUTTONS, NO_VOICE_MESSAGE, WORLD_NAMES, animalHas, bridgeTen, compareAnswer, countLabel, countTouch, feedAnimal, frogJump,
+  BUTTONS, WORLD_NAMES, animalHas, bridgeTen, compareAnswer, countLabel, countTouch, feedAnimal, frogJump,
   houseQuestion, howManyMissing, missionLine, neighborAnswer, neighborQuestion, pairSum, paintDigit, placeValue, praiseCorrect, rocketFlight, startFrom,
   sumQuestion, thereIs, tileLabel, twoGroups,
 } from '../../lines';
@@ -36,7 +36,6 @@ describe('англійська: таблиці', () => {
     expect(BUTTONS.play).toBe('Play!');
     expect(WORLD_NAMES.w6).toBe('Hundred City');
     expect(STORY_INTRO).toBe('Listen to the story.');
-    expect(NO_VOICE_MESSAGE).toMatch(/English voice/);
     expect(numberWords(21, 'f')).toBe('twenty-one');
   });
 

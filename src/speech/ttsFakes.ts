@@ -1,50 +1,8 @@
-// Підробки браузера для тестів голосу (tts.test.ts, recorded.test.ts): поводяться, як Chrome. Гра їх не імпортує.
+// Підробки програвача й мережі для тестів голосу (tts.test.ts, recorded*.test.ts, cutSpeech.test.ts). Гра їх не імпортує.
 import { ClipError, type ClipFailure, type Playing, type Sound } from './clipPlayer';
 import type { ClipManifest } from './clips';
 import type { Lang } from './langCode';
-import { createTts, type ClipEnv, type SynthLike, type TtsConfig, type UtteranceLike } from './tts';
-import type { VoiceLike } from './voices';
-
-export class FakeUtterance implements UtteranceLike {
-  lang = '';
-  voice: VoiceLike | null = null;
-  rate = 1;
-  volume = 1;
-  pitch = 1;
-  onend: (() => void) | null = null;
-  onerror: ((e: { error?: string }) => void) | null = null;
-  constructor(public text: string) {}
-}
-
-export class FakeSynth implements SynthLike {
-  speaking = false;
-  onvoiceschanged: (() => void) | null = null;
-  utterances: FakeUtterance[] = [];
-  cancelCount = 0;
-  constructor(public voices: VoiceLike[]) {}
-  speak(u: UtteranceLike): void {
-    this.utterances.push(u as FakeUtterance);
-    this.speaking = true;
-  }
-  /** Як Chrome: cancel() завершує поточну фразу подією error 'canceled'. */
-  cancel(): void {
-    this.cancelCount++;
-    this.speaking = false;
-    this.utterances.at(-1)?.onerror?.({ error: 'canceled' });
-  }
-  getVoices(): VoiceLike[] {
-    return this.voices;
-  }
-  /** Справжні фрази (без тихої «розминки» unlock). */
-  get real(): FakeUtterance[] {
-    return this.utterances.filter((u) => u.text !== ' ');
-  }
-  /** Озвучення фрази закінчилось. */
-  end(u: FakeUtterance | undefined = this.real.at(-1)): void {
-    this.speaking = false;
-    u?.onend?.();
-  }
-}
+import { createTts, type ClipEnv, type TtsConfig } from './tts';
 
 /** Що грає програвач, одним рядком: адреса запису або «a.mp3 [0.5–1.2] + b.mp3» для речення зі шматків. */
 const nameOf = (sound: Sound): string => (typeof sound === 'string' ? sound : sound.map(({ url, cut }) => (cut ? `${url} [${cut.join('–')}]` : url)).join(' + '));
@@ -78,10 +36,6 @@ export class FakeClip implements Playing {
   }
 }
 
-export const PL: VoiceLike = { name: 'Microsoft Paulina', lang: 'pl-PL', voiceURI: 'paulina', localService: true };
-export const PL2: VoiceLike = { name: 'Google polski', lang: 'pl-PL', voiceURI: 'google-pl', localService: false };
-export const EN: VoiceLike = { name: 'Microsoft Zira', lang: 'en-US', voiceURI: 'zira', localService: true };
-
 export interface FakeClips {
   /** Маніфести за мовою; мови без маніфеста — записів немає. */
   manifests?: Partial<Record<Lang, ClipManifest>>;
@@ -93,9 +47,8 @@ export interface FakeClips {
   failures?: Partial<Record<Lang, number>>;
 }
 
-/** Типово — мови, де браузерний голос ще є (`recordedOnly` порожній). */
-export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake: FakeClips | null = null) {
-  const synth = new FakeSynth(voices);
+/** Голос із підробленим програвачем; `fake` = null — звук тут не зіграти зовсім (середовище без Audio). */
+export function setup(fake: FakeClips | null, cfg: TtsConfig = {}) {
   const audios: FakeClip[] = [];
   const loads: Lang[] = [];
   const packs: Lang[] = [];
@@ -142,10 +95,7 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
         },
       }
     : undefined;
-  const tts = createTts(
-    { synth, makeUtterance: (t) => new FakeUtterance(t), clips, onOnline: (l) => (online = l) },
-    { recordedOnly: new Set(), ...cfg },
-  );
+  const tts = createTts({ clips, onOnline: (l) => (online = l) }, cfg);
   /** Маніфест «повільної» мови нарешті прийшов (без мови — усі, що чекають). */
   const loaded = (lang?: Lang): void => {
     for (const l of lang ? [lang] : (Object.keys(releases) as Lang[])) {
@@ -154,5 +104,7 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
       for (const r of list) r();
     }
   };
-  return { synth, tts, audios, loads, packs, prefetches, primes: () => primes, loaded, online: () => online() };
+  /** Що вже грало: файли польських записів без адреси й «.mp3», по черзі. */
+  const played = (): string[] => audios.map(({ url }) => url.replaceAll('audio/pl/', '').replaceAll('.mp3', ''));
+  return { tts, audios, played, loads, packs, prefetches, primes: () => primes, loaded, online: () => online() };
 }

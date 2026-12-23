@@ -1,9 +1,9 @@
 // Перевірка голосу перед кожною збіркою (V10e): `npm run voice:verify`, частина `npm run build`. Без мережі, ключа й кредитів.
 // 1) маніфест кожної мови: усі файли на місці, цілі й справді mp3; ключі — як їх шукає гра;
 // 2) вирізки (<мова>.cuts.json): кожна — відрізок запису з маніфеста;
-// 3) мови «лише записи» (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
-//    а на сайті лишається попередня версія: дитина не почує ні тиші, ні робота.
-// `--all` — ще й скільки бракує решті мов.
+// 3) мови з RECORDED_ONLY (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
+//    а на сайті лишається попередня версія: дитина не почує тиші замість голосу.
+// `--all` — ще й скільки бракує мовам, яким записи лише починають робити.
 import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { openApp } from './app.mjs';
 import { audioDir, manifestPath, readCuts, readManifest } from './manifest.mjs';
@@ -43,7 +43,7 @@ try {
     const manifest = readManifest(lang);
     const only = RECORDED_ONLY.has(lang);
     if (!manifest) {
-      if (only) fail(`${lang}: мова «лише записи», а маніфеста немає`, [manifestPath(lang)]);
+      if (only) fail(`${lang}: мова з RECORDED_ONLY, а маніфеста записів немає`, [manifestPath(lang)]);
       continue;
     }
     const files = new Map(readdirSync(dir).filter((f) => f.endsWith('.mp3')).map((f) => [f, statSync(dir + f).size]));
@@ -65,7 +65,7 @@ try {
     const how = `цілим записом ${grades.whole ?? 0}, іншими словами ${grades.same ?? 0}, з вирізок ${grades.cut ?? 0}, коротше ${grades.short ?? 0}`;
     if (unvoiced.length === 0) console.log(`✓ ${lang}: усі ${sentences.length} речень гри звучать записами (${how})`);
     else if (only) fail(`${lang}: немає чим сказати (дописати: docs/VOICE.md)`, unvoiced);
-    else console.log(`· ${lang}: ${unvoiced.length} із ${sentences.length} речень ще каже браузерний голос (${how})`);
+    else console.log(`· ${lang}: ${unvoiced.length} із ${sentences.length} речень сказати ще нічим (${how})`);
   }
 } finally {
   await app.close();

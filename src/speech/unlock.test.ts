@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tts } from './tts';
 import { installAudioUnlock } from './unlock';
 
-// У Vitest (node) немає window: підставляємо прості EventTarget. Справжні tts/sfx тут «unsupported» — це не заважає.
+// У Vitest (node) немає window: підставляємо прості EventTarget. Звуку в tts/sfx тут немає — це не заважає.
 function setup() {
   const target = new EventTarget();
   const doc = Object.assign(new EventTarget(), { hidden: false });
