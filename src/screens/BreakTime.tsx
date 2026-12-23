@@ -33,6 +33,8 @@ export function BreakTime() {
   const volume = useAppStore((s) => s.settings.volumes.speech);
   const calm = lessMotion(useAppStore((s) => s.settings.reduceMotion));
   const audio = useRef<HTMLAudioElement | null>(null);
+  /** Застосунок згорнуто, а пісня мала грати: заграє, коли повернуться. */
+  const resume = useRef(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(150);
   const [playing, setPlaying] = useState(false);
@@ -44,6 +46,10 @@ export function BreakTime() {
   const play = () => {
     const a = audio.current;
     if (!a) return;
+    if (document.hidden) {
+      resume.current = true;
+      return;
+    }
     if (a.error) a.load(); // файл не завантажився (мережа) — пробуємо ще раз
     a.play().then(
       () => setBlocked(false),
@@ -64,12 +70,12 @@ export function BreakTime() {
       sfx.play('correct');
     };
     // вкладка сховалась — пауза; повернулась — грає далі, якщо грала
-    let resume = false;
     const onVisibility = () => {
       if (document.hidden) {
-        resume = !a.paused;
+        resume.current = !a.paused;
         a.pause();
-      } else if (resume) {
+      } else if (resume.current) {
+        resume.current = false;
         void a.play().catch(() => setBlocked(true));
       }
     };

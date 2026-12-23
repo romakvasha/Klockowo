@@ -1,7 +1,6 @@
 // «Tajemnicza tablica» (BRIEF §7 гра 13, PEDAGOGY §2 п.13): таблиця 100 — мініатюра й лупа-рядок. Режими: find (знайти число), hidden (що під листочком), paint (розфарбувати числа
 // з цифрою на кінці), neighbors (на 1 чи на 10 більше/менше). Складність: діапазон 1–30 → 100; листочки-перешкоди. Генератор детермінований.
 import type { AnswerStyle, ChartMode, ChartTask, TaskSpec } from '../../curriculum/types';
-import { columnOf, rowOf } from '../../components/math/chartLayout';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -134,9 +133,6 @@ export function checkChart(instance: Pick<ChartInstance, 'mode' | 'target' | 'de
   if (value === answer) return { ok: true };
   return { ok: false, almost: instance.mode !== 'paint' && Math.abs(value - answer) === 1 };
 }
-
-/** Рядок і стовпчик числа (для підказок). */
-export const cellOf = (n: number): { row: number; col: number } => ({ row: rowOf(n), col: columnOf(n) });
 
 /** Чи розфарбовано рівно потрібні числа. */
 export function paintedCorrectly(painted: ReadonlySet<number>, paintSet: readonly number[]): boolean {

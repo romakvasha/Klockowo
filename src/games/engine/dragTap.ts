@@ -10,16 +10,18 @@ export const DRAG_THRESHOLD = 8;
 
 export type DragState<Id extends string = string> =
   | { mode: 'idle'; selected: Id | null }
-  | { mode: 'pressed'; id: Id; start: Point; selected: Id | null }
-  | { mode: 'dragging'; id: Id; start: Point; at: Point; over: string | null };
+  | { mode: 'pressed'; id: Id; start: Point; selected: Id | null; pointer: number }
+  | { mode: 'dragging'; id: Id; start: Point; at: Point; over: string | null; pointer: number };
 
+/** `pointer` — який палець (pointerId): предмет веде той, що його взяв; другий палець на іншому предметі нічого не смикає. */
 export type DragEvent<Id extends string = string> =
-  | { type: 'down'; id: Id; at: Point }
-  | { type: 'move'; at: Point; over: string | null }
-  | { type: 'up'; at: Point; over: string | null }
+  | { type: 'down'; id: Id; at: Point; pointer?: number }
+  | { type: 'move'; at: Point; over: string | null; pointer?: number }
+  | { type: 'up'; at: Point; over: string | null; pointer?: number }
   | { type: 'tapZone'; zone: string }
   | { type: 'tapItem'; id: Id }
-  | { type: 'cancel' };
+  /** Без `pointer` — палець, що вів предмет, загубився (елемент зник). */
+  | { type: 'cancel'; pointer?: number };
 
 export interface DragStep<Id extends string = string> {
   state: DragState<Id>;
@@ -34,15 +36,16 @@ const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y
 /** Перший дотик вибирає предмет (selected), повторний — знімає вибір; дотик до місця при вибраному предметі ставить його туди.
  *  Рух далі за поріг — перетягування: відпустили над місцем — предмет там, поза місцем — повертається. */
 export function dragStep<Id extends string>(state: DragState<Id>, event: DragEvent<Id>): DragStep<Id> {
+  if (state.mode !== 'idle' && 'pointer' in event && event.pointer !== state.pointer) return { state };
   switch (event.type) {
     case 'down':
       if (state.mode === 'dragging') return { state };
-      return { state: { mode: 'pressed', id: event.id, start: event.at, selected: state.selected } };
+      return { state: { mode: 'pressed', id: event.id, start: event.at, selected: state.selected, pointer: event.pointer ?? 0 } };
 
     case 'move':
       if (state.mode === 'pressed') {
         if (distance(state.start, event.at) < DRAG_THRESHOLD) return { state };
-        return { state: { mode: 'dragging', id: state.id, start: state.start, at: event.at, over: event.over } };
+        return { state: { mode: 'dragging', id: state.id, start: state.start, at: event.at, over: event.over, pointer: state.pointer } };
       }
       if (state.mode === 'dragging') return { state: { ...state, at: event.at, over: event.over } };
       return { state };

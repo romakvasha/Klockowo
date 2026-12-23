@@ -21,7 +21,7 @@ export interface DragTap<Id extends string> {
     onPointerDown(e: PointerEvent<HTMLElement>): void;
     onPointerMove(e: PointerEvent<HTMLElement>): void;
     onPointerUp(e: PointerEvent<HTMLElement>): void;
-    onPointerCancel(): void;
+    onPointerCancel(e: PointerEvent<HTMLElement>): void;
     onKeyDown(e: KeyboardEvent<HTMLElement>): void;
     style: { touchAction: 'none' };
   };
@@ -37,6 +37,8 @@ export function useDragTap<Id extends string>({ onDrop, disabled = false }: UseD
   const dropRef = useRef(onDrop);
   dropRef.current = onDrop;
   const zones = useRef(new Map<string, HTMLElement>());
+  /** Хто веде предмет. Елемент зник посеред руху — «відпускання» не прийде ніколи, тож наступний дотик бере все на себе. */
+  const held = useRef<{ el: HTMLElement; pointer: number } | null>(null);
 
   const apply = useCallback((event: DragEvent<Id>) => {
     const step = dragStep(stateRef.current, event);
@@ -54,23 +56,26 @@ export function useDragTap<Id extends string>({ onDrop, disabled = false }: UseD
   const itemProps: DragTap<Id>['itemProps'] = (id) => ({
     onPointerDown(e) {
       if (disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (held.current && !held.current.el.hasPointerCapture(held.current.pointer)) apply({ type: 'cancel' });
+      if (stateRef.current.mode !== 'idle') return; // предмет уже веде інший палець
       try {
         e.currentTarget.setPointerCapture(e.pointerId); // рух і відпускання приходять, навіть коли палець зійшов з предмета
       } catch {
         /* вказівник уже не активний чи захоплення недоступне — працюємо без нього */
       }
-      apply({ type: 'down', id, at: { x: e.clientX, y: e.clientY } });
+      held.current = { el: e.currentTarget, pointer: e.pointerId };
+      apply({ type: 'down', id, at: { x: e.clientX, y: e.clientY }, pointer: e.pointerId });
     },
     onPointerMove(e) {
       if (stateRef.current.mode === 'idle') return;
-      apply({ type: 'move', at: { x: e.clientX, y: e.clientY }, over: over(e) });
+      apply({ type: 'move', at: { x: e.clientX, y: e.clientY }, over: over(e), pointer: e.pointerId });
     },
     onPointerUp(e) {
       if (stateRef.current.mode === 'idle') return;
-      apply({ type: 'up', at: { x: e.clientX, y: e.clientY }, over: over(e) });
+      apply({ type: 'up', at: { x: e.clientX, y: e.clientY }, over: over(e), pointer: e.pointerId });
     },
-    onPointerCancel() {
-      apply({ type: 'cancel' });
+    onPointerCancel(e) {
+      apply({ type: 'cancel', pointer: e.pointerId });
     },
     onKeyDown(e) {
       if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;

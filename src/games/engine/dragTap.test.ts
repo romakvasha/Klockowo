@@ -66,6 +66,44 @@ describe('перетягування', () => {
   });
 });
 
+describe('два пальці одразу', () => {
+  it('предмет веде той палець, що його взяв: другий на іншому предметі не смикає, не кладе й не скасовує', () => {
+    const r = run([
+      { type: 'down', id: 'a', at: at(0, 0), pointer: 1 },
+      { type: 'move', at: at(30, 0), over: null, pointer: 1 },
+      { type: 'down', id: 'b', at: at(200, 200), pointer: 2 },
+      { type: 'move', at: at(240, 200), over: 'plate', pointer: 2 },
+      { type: 'up', at: at(240, 200), over: 'plate', pointer: 2 },
+      { type: 'cancel', pointer: 2 },
+    ]);
+    expect(r.drops).toEqual([]);
+    expect(dragOffset(r.state)).toEqual({ x: 30, y: 0 });
+    expect(run([{ type: 'up', at: at(80, 60), over: 'plate', pointer: 1 }], r.state).drops).toEqual([{ id: 'a', zone: 'plate' }]);
+  });
+
+  it('другий палець не перехоплює предмет, який перший лише притис', () => {
+    const r = run([
+      { type: 'down', id: 'a', at: at(0, 0), pointer: 1 },
+      { type: 'down', id: 'b', at: at(200, 200), pointer: 2 },
+      { type: 'up', at: at(200, 200), over: null, pointer: 2 },
+      { type: 'up', at: at(0, 0), over: null, pointer: 1 },
+    ]);
+    expect(r.state).toEqual({ mode: 'idle', selected: 'a' });
+  });
+
+  it('палець загубився (елемент зник) — cancel без номера звільняє, і можна тягнути далі', () => {
+    const r = run([
+      { type: 'down', id: 'a', at: at(0, 0), pointer: 1 },
+      { type: 'move', at: at(30, 0), over: null, pointer: 1 },
+      { type: 'cancel' },
+      { type: 'down', id: 'b', at: at(5, 5), pointer: 2 },
+      { type: 'move', at: at(50, 5), over: 'plate', pointer: 2 },
+      { type: 'up', at: at(50, 5), over: 'plate', pointer: 2 },
+    ]);
+    expect(r.drops).toEqual([{ id: 'b', zone: 'plate' }]);
+  });
+});
+
 describe('заміна двома дотиками (BRIEF §7)', () => {
   it('тап по предмету вибирає його, тап по місцю ставить: предмет сам стає на місце', () => {
     const r = run([

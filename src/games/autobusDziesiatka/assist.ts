@@ -4,7 +4,7 @@
 import { GAME_PROMPTS, pairSum } from '../../speech/lines';
 import { numberWords } from '../../speech/numberWords';
 import type { Assist, AssistContext, HelpInfo } from '../engine/types';
-import { BUS_CAPACITY, busAnswer, type BusInstance } from './generate';
+import { BUS_CAPACITY, type BusInstance } from './generate';
 
 const BETWEEN_MS = 260;
 const ROW_HOLD_MS = 1400;
@@ -78,6 +78,3 @@ export async function togetherBus(instance: BusInstance, ctx: AssistContext): Pr
   await countAloud(countedSeats(instance), ctx, 'together', 1);
   await ctx.say(pairSum(instance.passengers, instance.capacity - instance.passengers), { interrupt: true });
 }
-
-/** Відповідь завдання (для тестів і сцени). */
-export const answerOf = (instance: Pick<BusInstance, 'passengers' | 'ask'> & { capacity?: number }): number => busAnswer(instance.passengers, instance.ask, instance.capacity);

@@ -77,7 +77,6 @@ const PL_LANG_GEN: Readonly<Record<Lang, string>> = { pl: 'polskiego', uk: 'ukra
 const UK_LANG_ADJ: Readonly<Record<Lang, string>> = { pl: 'польський', uk: 'український', en: 'англійський' };
 const UK_LANG_GEN: Readonly<Record<Lang, string>> = { pl: 'польського', uk: 'українського', en: 'англійського' };
 const EN_LANG_NAME: Readonly<Record<Lang, string>> = { pl: 'Polish', uk: 'Ukrainian', en: 'English' };
-const PL_DIGITS = ['zero', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć'] as const;
 const digitWord = (words: readonly string[], n: number): string => words[n] ?? String(n);
 
 const PL: PanelText = {
@@ -270,6 +269,3 @@ export const panelText = (lang: PanelLanguage): PanelText => PANEL_TEXT[lang] ??
 
 /** Назва навички для панелі: польська (SKILL_NAMES), українська чи англійська. */
 export const skillName = (id: SkillId, lang: PanelLanguage): string => (lang === 'uk' ? SKILL_NAMES_UK[id] : lang === 'en' ? SKILL_NAMES_EN[id] : SKILL_NAMES[id]);
-
-/** Польські цифри-слова для перевірки гейта в тестах. */
-export const gateDigitWord = (n: number): string => digitWord(PL_DIGITS, n);

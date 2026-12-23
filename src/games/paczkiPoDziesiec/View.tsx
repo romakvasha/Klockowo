@@ -37,7 +37,6 @@ export function buildDesign(cell: number): { w: number; h: number } {
   const mat = placeValueMatSize(cell);
   return { w: mat.w + 24 + BUILD_BUTTON, h: mat.h };
 }
-export const BUILD_DESIGN = buildDesign(MAT_CELL);
 const MAX_SCALE = 1.4;
 
 /** Позиція i-ї коробки в сітці 3×3 правої зони (design-px). */

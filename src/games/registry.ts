@@ -36,8 +36,3 @@ const GAMES: Partial<Record<GameId, GameDef>> = {
 };
 
 export const resolveGame: GameResolver = (game) => GAMES[game];
-
-/** Які ігри вже реалізовано (для тестів і dev-сторінки). */
-export function implementedGames(): GameId[] {
-  return Object.keys(GAMES) as GameId[];
-}

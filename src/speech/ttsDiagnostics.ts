@@ -79,4 +79,3 @@ export function createDiagRecorder(enabled: boolean, now: () => number = () => D
     },
   };
 }
-export type DiagRecorder = ReturnType<typeof createDiagRecorder>;
