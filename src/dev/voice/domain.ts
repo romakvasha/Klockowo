@@ -1,4 +1,4 @@
-// Повний перелік того, що гра може сказати поточною мовою (V10a): усі шаблони з усіма значеннями слотів, а не випадкова вибірка (inventory.ts).
+// Повний перелік того, що гра може сказати поточною мовою (V10a): усі шаблони з усіма значеннями слотів, а не випадкова вибірка.
 // На ньому тримаються каталог docs/VOICE_V10.md, кошторис (tools/voice/units.mjs) і перевірка повноти записів (tools/voice/verify.mjs).
 // Лише для розробки: у збірку гри не потрапляє.
 import type { GameId } from '../../curriculum/types';
@@ -27,25 +27,33 @@ const setAssist = (): void => undefined;
 /** Усі речення поточною мовою. */
 export async function allSentences(): Promise<SentenceMap> {
   const out: SentenceMap = new Map();
-  /** Уже додані репліки кожного місця: одну й ту саму кажуть тисячі завдань. */
-  const added = new Map<Place, Set<string>>();
-  const add = (text: string, place: Place) => {
-    let texts = added.get(place);
-    if (!texts) added.set(place, (texts = new Set()));
-    if (texts.has(text)) return;
-    texts.add(text);
+  await eachUtterance((text, place) => {
     for (const sentence of splitSentences(text)) {
       const places = out.get(sentence);
       if (places) places.add(place);
       else out.set(sentence, new Set([place]));
     }
+  });
+  return out;
+}
+
+/** Кожне висловлювання (один tts.speak) поточною мовою — раз для кожного місця. */
+export async function eachUtterance(visit: (text: string, place: Place) => void): Promise<void> {
+  /** Уже сказане в кожному місці: одне й те саме кажуть тисячі завдань. */
+  const said = new Map<Place, Set<string>>();
+  const add = (text: string, place: Place) => {
+    let texts = said.get(place);
+    if (!texts) said.set(place, (texts = new Set()));
+    if (texts.has(text)) return;
+    texts.add(text);
+    visit(text, place);
   };
 
   for (let n = 0; n <= 100; n++) add(numberWords(n), 'число');
   for (const line of screenLines()) add(line.text, `екран: ${line.where}`);
   for (const id of ANIMAL_IDS) add(ANIMALS[id].one, 'ktoMaWiecej: дотик');
 
-  const said = new Set<string>();
+  const asked = new Set<string>();
   const helped = new Set<string>();
   const played = new Set<string>();
   for (const { spec, world } of placedSpecs()) {
@@ -58,8 +66,8 @@ export async function allSentences(): Promise<SentenceMap> {
     for (const { fields, assist } of instancesOf(spec, world)) {
       const inst = fields as unknown as TaskBase;
       const key = JSON.stringify(fields);
-      if (!said.has(key)) {
-        said.add(key);
+      if (!asked.has(key)) {
+        asked.add(key);
         add(def.prompt(inst), `${spec.game}: інструкція`);
         add(def.praise(inst, PRAISE[0]), `${spec.game}: похвала`);
       }
@@ -75,5 +83,4 @@ export async function allSentences(): Promise<SentenceMap> {
       await def.together(inst, ctx(`${spec.game}: разом`), { nth: 2, response: null });
     }
   }
-  return out;
 }

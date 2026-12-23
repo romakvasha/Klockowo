@@ -1,7 +1,7 @@
 // Каталог реплік (docs/VOICE_V10.md): кожен шаблон — скільки речень можливо, скільки записано, як часто дитина його чує. Кредитів не витрачає.
 //   node tools/voice/catalog.mjs [--lang pl|uk] [--children 24]
-import { readFileSync } from 'node:fs';
 import { openApp } from './app.mjs';
+import { readManifest } from './manifest.mjs';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -14,7 +14,7 @@ const num = (x, digits = 0) => x.toLocaleString('uk-UA', { minimumFractionDigits
 const app = await openApp();
 try {
   (await app.load('/src/speech/language.ts')).setLanguage(lang);
-  const { clips } = JSON.parse(readFileSync(new URL(`../../public/audio/${lang}/manifest.json`, import.meta.url), 'utf8'));
+  const { clips } = readManifest(lang);
   const heard = await (await app.load('/src/dev/voice/journey.ts')).playJourneys({ children });
   const { catalog, brokenUtterances } = await app.load('/src/dev/voice/catalog.ts');
   const rows = await catalog(clips, heard);

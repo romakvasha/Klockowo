@@ -88,8 +88,6 @@ export interface FakeClips {
   slow?: boolean | 'never' | Partial<Record<Lang, boolean>>;
   /** Скільки перших запитів маніфеста мови закінчуються збоєм мережі (503, офлайн). */
   failures?: Partial<Record<Lang, number>>;
-  /** Копія маніфеста в кеші браузера (Cache API). */
-  cached?: Partial<Record<Lang, ClipManifest>>;
 }
 
 /** Типово — мови, де браузерний голос ще є (`recordedOnly` порожній). */
@@ -97,7 +95,7 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
   const synth = new FakeSynth(voices);
   const audios: FakeClip[] = [];
   const loads: Lang[] = [];
-  const warms: Lang[] = [];
+  const packs: Lang[] = [];
   let primes = 0;
   const releases: Partial<Record<Lang, (() => void)[]>> = {};
   const prefetches: string[] = [];
@@ -118,7 +116,6 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
           if (slow) return new Promise((resolve) => (releases[lang] ??= []).push(() => resolve(m)));
           return Promise.resolve(m);
         },
-        cached: fake.cached ? (lang) => Promise.resolve(fake.cached?.[lang] ?? null) : undefined,
         url: (lang, file) => `audio/${lang}/${file}.mp3`,
         player: {
           play: (url, { volume, rate }) => {
@@ -135,8 +132,8 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
             primes++;
           },
         },
-        warm: (lang) => {
-          warms.push(lang);
+        pack: (lang) => {
+          packs.push(lang);
         },
       }
     : undefined;
@@ -152,5 +149,5 @@ export function setup(voices: VoiceLike[] = [EN, PL], cfg: TtsConfig = {}, fake:
       for (const r of list) r();
     }
   };
-  return { synth, tts, audios, loads, warms, prefetches, primes: () => primes, loaded, online: () => online() };
+  return { synth, tts, audios, loads, packs, prefetches, primes: () => primes, loaded, online: () => online() };
 }

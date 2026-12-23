@@ -66,15 +66,6 @@ describe('tts: маніфест після збою', () => {
     t.tts.setHidden(false);
     expect(t.loads.length).toBe(tries + 1);
   });
-
-  it('копія маніфеста з кешу браузера: перша фраза звучить записом, не чекаючи повільної мережі', async () => {
-    const t = setup([EN, PL], {}, { manifests: { pl: PL_CLIPS }, cached: { pl: PL_CLIPS }, slow: 'never' });
-    t.tts.unlock();
-    await flush();
-    void t.tts.speak('siedem');
-    await flush();
-    expect(t.audios.map((a) => a.url)).toEqual(['audio/pl/s7.mp3']);
-  });
 });
 
 describe('tts: швидке перемикання мов PL → UK → PL', () => {
@@ -104,7 +95,7 @@ describe('tts: швидке перемикання мов PL → UK → PL', () 
     t.loaded('uk');
     await flush();
     expect(t.tts.getState().recorded).toBe('none');
-    expect(t.warms).toEqual([]);
+    expect(t.packs).toEqual([]);
   });
 });
 

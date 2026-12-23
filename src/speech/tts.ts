@@ -80,15 +80,14 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
   }
 
   // ---------- Маніфести записів і браузерний голос ----------
-  /** Маніфест, з якого вже докачували записи (повторно не докачуємо той самий). */
-  const warmed = new Map<Lang, ClipManifest>();
+  /** Маніфест, записи якого вже докачуються (voicePack.ts): той самий двічі не починаємо. */
+  const packed = new Map<Lang, ClipManifest>();
   const loader = createManifestLoader({
     load: (l) => (clipEnv ? clipEnv.load(l) : Promise.resolve(null)),
-    cached: clipEnv?.cached ? (l) => clipEnv.cached!(l) : undefined,
     onChange: (l) => {
       if (l === lang) {
         sync();
-        warmLang(l, false);
+        packLang(l, false);
       }
       diag.changed();
     },
@@ -103,12 +102,12 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     patch(only ? { recorded, status: loader.pending(lang) ? 'loading' : 'ready', voices: NO_VOICES, voiceCount: 0 } : { recorded, ...browser.getState() });
   }
 
-  /** Найчутніші записи мови гри докачуються для офлайну: раз для кожного нового маніфеста, і знову — при поверненні до мови. */
-  function warmLang(l: Lang, again: boolean): void {
+  /** Записи мови гри докачуються для офлайну: раз для кожного нового маніфеста, і знову — при поверненні до мови. */
+  function packLang(l: Lang, again: boolean): void {
     const m = loader.get(l);
-    if (!m || (!again && warmed.get(l) === m)) return;
-    warmed.set(l, m);
-    clipEnv?.warm?.(l, m);
+    if (!m || (!again && packed.get(l) === m)) return;
+    packed.set(l, m);
+    clipEnv?.pack?.(l, m);
     preloadNumbers();
   }
 
@@ -125,7 +124,7 @@ export function createTts(env: TtsEnv, cfg: TtsConfig = {}): Tts {
     if (clipEnv) {
       const known = loader.status(l).phase !== 'idle';
       loader.ensure(l);
-      if (known) warmLang(l, true);
+      if (known) packLang(l, true);
     }
     sync();
   }

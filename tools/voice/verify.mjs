@@ -3,9 +3,9 @@
 // 2) мови «лише записи» (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
 //    а на сайті лишається попередня версія: дитина не почує ні тиші, ні робота.
 // `--all` — ще й скільки бракує решті мов.
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { openApp } from './app.mjs';
-import { ROOT } from './eleven.mjs';
+import { audioDir, manifestPath, readManifest } from './manifest.mjs';
 
 const LANGS = ['pl', 'uk', 'en'];
 const SHOW = 12;
@@ -37,13 +37,13 @@ try {
   const { allSentences } = await app.load('/src/dev/voice/domain.ts');
 
   for (const lang of LANGS) {
-    const dir = `${ROOT}public/audio/${lang}/`;
+    const dir = audioDir(lang);
+    const manifest = readManifest(lang);
     const only = RECORDED_ONLY.has(lang);
-    if (!existsSync(`${dir}manifest.json`)) {
-      if (only) fail(`${lang}: мова «лише записи», а маніфеста немає`, [`${dir}manifest.json`]);
+    if (!manifest) {
+      if (only) fail(`${lang}: мова «лише записи», а маніфеста немає`, [manifestPath(lang)]);
       continue;
     }
-    const manifest = JSON.parse(readFileSync(`${dir}manifest.json`, 'utf8'));
     const files = new Map(readdirSync(dir).filter((f) => f.endsWith('.mp3')).map((f) => [f, statSync(dir + f).size]));
     const used = [...new Set(Object.values(manifest.clips))];
     const problems = manifestProblems(manifest, files);

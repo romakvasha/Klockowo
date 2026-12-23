@@ -22,6 +22,7 @@ export interface Unit {
 }
 
 export const PACKS = {
+  must: 'Репліки, які зараз сказати нічим: без них мова не може бути без браузерного голосу',
   whole: 'Сталі й короткі репліки цілими реченнями',
   things: 'Предмети з числом 1–20 («Pięć rybek.»)',
   cuts: 'Шматки з паузою («…dodać pięć», «…równa się dziewięć», «Daj misiowi…»)',
@@ -66,6 +67,7 @@ export async function recordingPacks(lang: Lang, clips: Clips): Promise<Record<P
   };
   const sentences = [...(await allSentences()).keys()].map((text) => ({ text, key: clipKey(text) }));
   const id = (key: string) => templateOf(lang, key)?.id ?? FIXED;
+  for (const { text, key } of sentences) if (voiceSentence(lang, clips, text) === null) put('must', { key, text });
   for (const { text, key } of sentences) if (WHOLE.has(id(key))) put('whole', { key, text });
   for (const noun of Object.values(OBJECTS)) {
     for (let n = 1; n <= MAX_THINGS; n++) {

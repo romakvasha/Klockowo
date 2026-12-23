@@ -1,5 +1,5 @@
 // Репліки екранів (не ігор): Start, цуценята, місії й показ нової ідеї, кінець рівня, світи, перерва, альбом, Plac Zabaw, пробна фраза Strefy rodzica.
-// Спільне для вибірки (inventory.ts — що чутно найчастіше) і повного перебору (domain.ts — що взагалі можливо).
+// Частина повного перебору (domain.ts); recording.ts докачує їх серед перших.
 import { LEVELS } from '../../curriculum/levels';
 import { missionObject } from '../../curriculum/flow';
 import { WORLD_KEYS } from '../../curriculum/worlds';

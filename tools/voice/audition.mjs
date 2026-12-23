@@ -10,9 +10,9 @@ import { parseArgs } from 'node:util';
 import { openApp } from './app.mjs';
 import { auditionPage } from './auditionPage.mjs';
 import { PIECES, REPLACE } from './auditionPhrases.mjs';
-import { apiKey, loadConfig, ROOT, synthesize } from './eleven.mjs';
+import { apiKey, CREDITS_PER_CHAR, loadConfig, ROOT, synthesize } from './eleven.mjs';
+import { readManifest } from './manifest.mjs';
 
-const CREDITS_PER_CHAR = 0.43;
 const { values: args } = parseArgs({ options: { lang: { type: 'string', default: 'pl' }, record: { type: 'boolean', default: false }, yes: { type: 'boolean', default: false } } });
 const lang = args.lang;
 const config = loadConfig();
@@ -28,7 +28,7 @@ try {
 } finally {
   await app.close();
 }
-const { clips } = JSON.parse(readFileSync(`${ROOT}public/audio/${lang}/manifest.json`, 'utf8'));
+const { clips } = readManifest(lang);
 const audio = {}; // назва → base64: усе вбудовано в сторінку
 const existing = (file) => {
   audio[file] ??= readFileSync(`${ROOT}public/audio/${lang}/${file}.mp3`).toString('base64');

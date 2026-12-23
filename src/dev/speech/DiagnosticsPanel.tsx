@@ -3,11 +3,11 @@ import { tts } from '../../speech/tts';
 import type { FallbackReason, VoiceDiagnostics, VoiceEvent } from '../../speech/ttsDiagnostics';
 import styles from './Speech.module.css';
 
-/** Причини браузерного голосу — словами для власника. */
+/** Чому не записом (чи не тим записом) — словами для власника. */
 const REASON_TEXT: Record<FallbackReason, string> = {
   'recorded-off': '«Nagrany głos» вимкнено в Strefa rodzica',
-  'no-recordings': 'для цієї мови немає записів (manifest.json 404)',
-  'manifest-wait': 'маніфест записів не встиг завантажитися (фраза чекала й пішла браузерним голосом)',
+  'no-recordings': 'для цієї мови немає записів (src/speech/voice/manifests/)',
+  'manifest-wait': 'маніфест записів не встиг завантажитися',
   'manifest-failed': 'маніфест записів не завантажився (мережа) — повтори йдуть самі',
   'not-recorded': 'бракує запису речення',
   'clip-error': 'mp3 не завантажився чи не відтворився',
@@ -51,7 +51,7 @@ export function DiagnosticsPanel() {
       <h2 id="diag-h" className={styles.h2}>Діагностика голосу</h2>
       <p className={styles.meta}>
         Маніфест записів ({d.lang}): <b>{PHASE_TEXT[m.phase]}</b>
-        {m.phase === 'ready' && ` — ${m.clips} записів, ${m.source === 'cache' ? 'з кешу (мережа ще не відповіла)' : 'з мережі'}`}
+        {m.phase === 'ready' && ` — ${m.clips} записів`}
         {m.failures > 0 && ` · збоїв поспіль: ${m.failures}`}
         {m.lastError && ` · остання помилка: ${m.lastError}`}
         {m.retryAt && ` · повтор о ${time(m.retryAt)}`}

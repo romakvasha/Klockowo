@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
     // Офлайн і встановлення на телефон (M24): service worker кешує всю збірку (код, шрифти, картинки), записаний голос — поступово (V5), маніфест додає іконку «Klockowo» на екран. У тестах плагін не потрібен.
     mode !== 'test' &&
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt', // нову версію вмикаємо самі — лише на Ładowanie і Start (app/registerOffline.ts)
         injectRegister: false, // реєструємо самі в main.tsx — лише в production
         includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
         manifest: {
@@ -33,19 +33,13 @@ export default defineConfig(({ mode }) => ({
           // не в першому завантаженні: кешуються, коли з'являються, а світ, у який дитина заходить, підвантажується наперед (map/art.ts prefetchWorldArt)
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,woff,json,mp3,ogg,wav}'],
           // Записаний голос (тисячі mp3, десятки МБ) — не в першому завантаженні: файли кешуються, коли звучать, а найчутніші
-          // тихо докачуються після старту (speech/clipCache.ts). Маніфест — спершу з мережі (нові записи), без мережі — з кешу; гра ще й сама
-          // бере його копію з цього кешу одразу на старті (speech/clips.ts cachedClipManifest), а мережевий потім її замінює (V9c).
+          // тихо докачуються після старту (speech/clipCache.ts). Маніфест записів — частина збірки (assets/pl-*.json, V10h), тож завжди відповідає коду.
           globIgnores: ['audio/**', 'assets/bg-*.webp', 'assets/path-*.webp'],
           runtimeCaching: [
             {
               urlPattern: ({ url }) => /\/assets\/(bg|path)-[^/]+\.webp$/.test(url.pathname),
               handler: 'CacheFirst',
               options: { cacheName: 'klockowo-world', cacheableResponse: { statuses: [200] } },
-            },
-            {
-              urlPattern: ({ url }) => url.pathname.includes('/audio/') && url.pathname.endsWith('/manifest.json'),
-              handler: 'NetworkFirst',
-              options: { cacheName: 'klockowo-voice-manifest', networkTimeoutSeconds: 4 },
             },
             {
               urlPattern: ({ url }) => url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'),
@@ -56,6 +50,7 @@ export default defineConfig(({ mode }) => ({
           ],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
+          clientsClaim: true, // уже перший візит — під service worker: голос кешується одразу
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         },
         devOptions: { enabled: false },

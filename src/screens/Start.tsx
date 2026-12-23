@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { allowUpdate } from '../app/registerOffline';
 import { Kubik } from '../characters/Kubik';
 import { PlayerPup } from '../characters/PlayerPup';
 import { PUP_TINTS } from '../characters/pups';
@@ -32,6 +33,7 @@ export function Start() {
   const pickRequested = (location.state as { pick?: boolean } | null)?.pick === true;
   const [phase, setPhase] = useState<Phase>(pickRequested && profiles.length > 0 ? 'who' : 'play');
 
+  useEffect(() => (phase === 'play' ? allowUpdate() : undefined), [phase]);
   useEffect(() => {
     if (phase !== 'who') return;
     void tts.speak(START_LINES.whoPlays, { interrupt: true });

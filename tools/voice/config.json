@@ -22,6 +22,10 @@
     "pl": {
       "previous": "Liczymy razem po polsku.",
       "maxChars": 60
+    },
+    "uk": {
+      "previous": "Рахуємо разом українською.",
+      "maxChars": 60
     }
   }
 }

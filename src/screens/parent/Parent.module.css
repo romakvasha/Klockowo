@@ -203,6 +203,12 @@
   border-radius: 10px;
 }
 
+.progress {
+  width: min(100%, 420px);
+  height: 18px;
+  accent-color: var(--kl-ink);
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;

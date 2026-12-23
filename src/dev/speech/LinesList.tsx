@@ -65,7 +65,7 @@ export function LinesList() {
       </div>
       <p className={styles.meta}>
         Позначка «§9» — рядки, яких немає в BRIEF (затверджені Claude у POLISH_COPY §9; остаточно — за власником, на слух).
-        Праворуч сірим — ім’я файла-заміни в public/audio/ (додайте його в manifest.json).
+        Праворуч сірим — ім’я файла-заміни в public/audio/ (додайте його в src/speech/voice/manifests/).
       </p>
 
       {GROUPS.map((group) => (

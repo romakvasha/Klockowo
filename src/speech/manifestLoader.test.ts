@@ -60,7 +60,7 @@ describe('manifestLoader', () => {
     net.calls[2]?.resolve(M1);
     await flush();
     expect(loader.get('pl')).toBe(M1);
-    expect(loader.status('pl')).toMatchObject({ phase: 'ready', failures: 0, source: 'network' });
+    expect(loader.status('pl')).toMatchObject({ phase: 'ready', failures: 0, clips: 1 });
   });
 
   it('довга пауза до повтору → не «чекати» (фраза не мовчить), а запит усе одно буде', async () => {
@@ -98,7 +98,7 @@ describe('manifestLoader', () => {
     expect(loader.get('pl')).toBe(M1);
   });
 
-  it('404 — записів мови немає: без повторів; wake() питає ще раз', async () => {
+  it('записів мови немає: без повторів, wake() теж не питає', async () => {
     const net = network();
     const loader = createManifestLoader({ load: net.load, onChange: () => undefined });
     loader.ensure('en');
@@ -109,7 +109,7 @@ describe('manifestLoader', () => {
     await vi.advanceTimersByTimeAsync(120_000);
     expect(net.calls).toHaveLength(1);
     loader.wake();
-    expect(net.calls).toHaveLength(2);
+    expect(net.calls).toHaveLength(1);
   });
 
   it('мови незалежні: відповідь однієї мови повідомляє лише про неї', async () => {
@@ -125,51 +125,5 @@ describe('manifestLoader', () => {
     expect(loader.pending('pl')).toBe(true);
     expect(loader.get('pl')).toBeNull();
     expect(loader.get('uk')).toBe(M2);
-  });
-
-  it('копія з кешу — одразу; мережа потім замінює її новішим маніфестом', async () => {
-    const net = network();
-    const loader = createManifestLoader({ load: net.load, cached: () => Promise.resolve(M1), onChange: () => undefined });
-    loader.ensure('pl');
-    await flush();
-    expect(loader.get('pl')).toBe(M1);
-    expect(loader.pending('pl')).toBe(false);
-    expect(loader.status('pl').source).toBe('cache');
-    net.calls[0]?.resolve(M2);
-    await flush();
-    expect(loader.get('pl')).toBe(M2);
-    expect(loader.status('pl').source).toBe('network');
-  });
-
-  it('мережа відповіла раніше за кеш — старий кеш її не перекриває', async () => {
-    const net = network();
-    let fromCache = (_: ClipManifest | null): void => undefined;
-    const loader = createManifestLoader({
-      load: net.load,
-      cached: () => new Promise((r) => (fromCache = r)),
-      onChange: () => undefined,
-    });
-    loader.ensure('pl');
-    net.calls[0]?.resolve(M2);
-    await flush();
-    fromCache(M1);
-    await flush();
-    expect(loader.get('pl')).toBe(M2);
-  });
-
-  it('оновлення не вдалося — лишається останній вдалий маніфест', async () => {
-    let now = 0;
-    const net = network();
-    const loader = createManifestLoader({ load: net.load, onChange: () => undefined, now: () => now });
-    loader.ensure('pl');
-    net.calls[0]?.resolve(M1);
-    await flush();
-    now += 2 * 60 * 60 * 1000; // минуло дві години — wake() оновлює
-    loader.wake();
-    expect(net.calls).toHaveLength(2);
-    net.calls[1]?.reject(new Error('offline'));
-    await flush();
-    expect(loader.get('pl')).toBe(M1);
-    expect(loader.status('pl').phase).toBe('ready');
   });
 });

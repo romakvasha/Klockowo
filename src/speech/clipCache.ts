@@ -1,6 +1,5 @@
-// Записаний голос офлайн (V5): mp3 не входять у перше завантаження сайту (десятки МБ). Service worker (vite.config.ts) кладе в кеш
-// кожен запис, що прозвучав, а найчутніші (manifest.core) гра тихо докачує після старту — по одному, з паузами.
-// Без service worker (npm run dev, перший візит до його запуску) нічого не робимо: браузер і так кешує сам.
+// Завантаження записів, що звучать зараз чи прозвучать наступними; у кеш їх кладе service worker (vite.config.ts), решту докачує voicePack.ts.
+// Без service worker (npm run dev, перший візит до його запуску) браузер і так кешує сам.
 import { ClipError } from './clipPlayer';
 
 function controlled(): boolean {
@@ -57,27 +56,4 @@ export function prefetchClip(url: string): void {
   if (!controlled() || prefetched.has(url)) return;
   prefetched.add(url);
   fetch(url).catch(() => prefetched.delete(url));
-}
-
-/** Тихо докачує записи (найчутніші першими) через `delayMs` після старту; не на «економії трафіку». Повертає «зупинити» (зміна мови). */
-export function warmClips(urls: readonly string[], delayMs = 8000, gapMs = 150): () => void {
-  const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-  if (!controlled() || saveData || urls.length === 0) return () => undefined;
-  let stopped = false;
-  const run = async () => {
-    for (const url of urls) {
-      if (stopped) return;
-      try {
-        await fetch(url);
-      } catch {
-        return; // немає мережі — докачаємо наступного разу
-      }
-      await new Promise((r) => setTimeout(r, gapMs));
-    }
-  };
-  const timer = setTimeout(() => void run(), delayMs);
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-  };
 }

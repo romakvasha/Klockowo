@@ -80,14 +80,12 @@ export interface SynthLike {
   onvoiceschanged: (() => void) | null;
 }
 export interface ClipEnv {
-  /** manifest.json записів мови (public/audio/<мова>/) з мережі; null — записів мови немає (404); виняток — тимчасовий збій (буде повтор). */
+  /** Маніфест записів мови (voice/manifests/); null — записів мови немає; виняток — тимчасовий збій (буде повтор). */
   load(lang: Lang): Promise<ClipManifest | null>;
-  /** Остання збережена копія маніфеста (Cache API) — щоб не чекати мережі на старті; null — немає. */
-  cached?(lang: Lang): Promise<ClipManifest | null>;
   url(lang: Lang, file: string): string;
   player: ClipPlayer;
-  /** Записи мови гри завантажено: найчутніші тихо докачати для офлайну (clipCache.ts); попередню мову — зупинити. */
-  warm?(lang: Lang, manifest: ClipManifest): void;
+  /** Маніфест мови гри завантажено: записи — докачувати для офлайну (voicePack.ts). */
+  pack?(lang: Lang, manifest: ClipManifest): void;
 }
 export interface TtsEnv {
   synth: SynthLike | undefined;

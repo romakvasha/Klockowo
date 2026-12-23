@@ -117,13 +117,13 @@ describe('tts: записаний голос', () => {
   });
 
   it('офлайн: найчутніші записи мови гри докачуються після завантаження маніфеста і при поверненні до мови; мова без записів — ні', async () => {
-    const { tts, warms } = await ready();
-    expect(warms).toEqual(['pl']);
+    const { tts, packs } = await ready();
+    expect(packs).toEqual(['pl']);
     tts.setLanguage('uk');
     await flush();
-    expect(warms).toEqual(['pl']);
+    expect(packs).toEqual(['pl']);
     tts.setLanguage('pl');
-    expect(warms).toEqual(['pl', 'pl']);
+    expect(packs).toEqual(['pl', 'pl']);
   });
 
   it('записи однієї мови не грають іншою', async () => {

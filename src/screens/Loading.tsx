@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { allowUpdate } from '../app/registerOffline';
 import { Kubik } from '../characters/Kubik';
 import { CubeStrip, CubeTower } from '../components/ui/Cubes';
 import { Logo } from '../components/ui/Logo';
@@ -16,6 +17,7 @@ import styles from './Loading.module.css';
 export function Loading() {
   const navigate = useNavigate();
   const [filled, setFilled] = useState(0);
+  useEffect(allowUpdate, []);
 
   useEffect(() => {
     const started = performance.now();

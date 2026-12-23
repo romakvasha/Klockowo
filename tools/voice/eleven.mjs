@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const API = 'https://api.elevenlabs.io';
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+/** Кредитів за символ: виміряно на eleven_v4 (V9f: 14 символів — 6 кредитів). */
+export const CREDITS_PER_CHAR = 0.43;
 
 /** Ключ з .env.local (ELEVENLABS_API_KEY=…). Файл не комітиться (.gitignore: .env.*). optional — без ключа повертає null, а не зупиняє скрипт. */
 export function apiKey({ optional = false } = {}) {

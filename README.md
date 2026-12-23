@@ -4,15 +4,16 @@
 
 A small, ad-free maths game for children aged 5–6. The child learns to count to 100 and to add, guided by Kubik, a block-world beagle, and his team of rescue puppies. It is a personal project (not an app-store product): it runs entirely in the browser, needs no backend, and sends nothing anywhere.
 
-The game is available in three languages, chosen on the start screen:
+The language is chosen on the start screen:
 
 | Button | Language |
 | --- | --- |
 | **PL** | Polish (the original, default) |
-| **EN** | English |
 | **UA** | Ukrainian |
 
-All on-screen text and all spoken lines follow the chosen language, including number words and noun agreement ("two apples" / "дві груші" / "dwie gruszki"). The parent zone has its own panel language (Polish / English / Ukrainian).
+English is complete in the code but hidden from the start screen until its voice is recorded.
+
+All on-screen text and all spoken lines follow the chosen language, including number words and noun agreement ("two apples" / "дві груші" / "dwie gruszki"). The parent zone has its own panel language.
 
 ## What is inside
 
@@ -20,18 +21,15 @@ All on-screen text and all spoken lines follow the chosen language, including nu
 - **Gentle by design:** no timers, no lives, no red crosses; a wrong answer gets "let's try again", then a hint, then Kubik solves it together with the child. Difficulty adapts to how the child is doing and earlier skills are revisited.
 - **Rewards that are predictable:** one sticker per level, a few badges, a sticker album and a free-play playground. No streaks, currency or random prizes.
 - **Parent zone** (hold the gear for 3 seconds, then answer a multiplication question): progress and skill map, difficulties, settings, several profiles, and backup/restore of progress as a file.
-- **Offline and installable:** a service worker caches the whole app, so after the first visit it works without internet and can be added to a phone or tablet home screen.
-- **Voice and sound:** spoken instructions use the browser's own text-to-speech (Web Speech API). Sound effects and quiet background music are synthesised with Web Audio — there are no audio files.
+- **Offline and installable:** a service worker caches the whole app, so after the first visit it works without internet and can be added to a phone or tablet home screen. The parent zone has a button that downloads the whole voice before a trip.
+- **Voice and sound:** Kubik speaks with recorded clips. Sound effects and quiet background music are synthesised with Web Audio.
 - **Responsive and accessible:** touch targets of at least 64 px (80 px on phones), keyboard focus ring, a "less animation" setting, and signals that never rely on colour alone.
 
-## Voices — important
+## Voice
 
-The voice comes from the **device and browser**, not from the website. A language is spoken only if the browser has a voice for it:
-
-- Polish, English: normally available.
-- Ukrainian: Edge on Windows has online Ukrainian voices; Chrome on Windows needs a Ukrainian language pack with speech installed in Windows; Android (Google) and iOS ("Lesya") usually have one.
-
-If no voice exists for the chosen language, the game shows a short notice for adults and still works silently (instructions remain visible as pictures and digits).
+- **Polish is spoken only with recordings** (about 3,000 mp3 clips made once with ElevenLabs). A sentence without its own clip is said with recorded words that mean the same, or shorter. `npm run voice:verify` checks every one of the ≈ 25,000 sentences the game can say and is part of the build, so a missing clip stops the release instead of reaching the child.
+- **Ukrainian** is mostly recorded; until the rest is, the missing lines use the browser's own voice if it has one.
+- The API key is needed only on the developer's computer to record new clips. The website never contacts the service. See [`docs/VOICE.md`](docs/VOICE.md) (in Ukrainian).
 
 ## Run it locally
 
@@ -47,7 +45,8 @@ Other scripts:
 
 ```bash
 npm test             # unit tests (Vitest)
-npm run build        # type-check + production build into dist/
+npm run voice:verify # every sentence of the game has a recording
+npm run build        # type-check + voice check + production build into dist/
 npm run preview      # serve the production build on http://localhost:4173
 ```
 
@@ -73,7 +72,7 @@ src/
   characters/   Kubik, the puppy team, player pups
   games/        engine (task loop, hints, retry queue) + one folder per mini-game
   curriculum/   worlds, level data, adaptivity, review, rewards
-  speech/       tts, sound effects, music, all text (lines.ts), numbers, nouns, plural rules
+  speech/       recorded voice, sound effects, music, all text (lines.ts), numbers, nouns, plural rules
     lang/       Ukrainian (uk/) and English (en/) packs
   store/        profiles, settings, progress
   parent/       parent gate, report, backup
@@ -92,6 +91,7 @@ Polish is the reference: its strings live in `src/speech/lines.ts`, nouns in `no
 - [`docs/PEDAGOGY.md`](docs/PEDAGOGY.md) — methodology, levels and adaptivity
 - [`docs/POLISH_COPY.md`](docs/POLISH_COPY.md) — Polish grammar notes and copy
 - [`docs/PLAN.md`](docs/PLAN.md) — development stages and journal
+- [`docs/VOICE.md`](docs/VOICE.md) — recording and checking the voice
 - [`docs/INSTALL.md`](docs/INSTALL.md) — installing on a phone or tablet
 
 ## Note on characters

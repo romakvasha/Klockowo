@@ -1,4 +1,4 @@
-// Записаний голос (ElevenLabs, tools/voice/generate.mjs): по одному mp3 на речення в public/audio/<мова>/ і manifest.json там же:
+// Записаний голос (ElevenLabs, tools/voice/generate.mjs): по одному mp3 на речення в public/audio/<мова>/, а перелік — voice/manifests/<мова>.json:
 //   { "voice": "…", "model": "…", "complete": false, "clips": { "<ключ речення>": "<файл без .mp3>" } }
 // Чим сказати висловлювання (і речення без власного запису) — voice/voicing.ts. Ключ — речення без регістру й без крапки чи знака оклику
 // в кінці: «Siedem.» і «siedem» — один файл.
@@ -34,9 +34,11 @@ export function clipKey(sentence: string): string {
 export interface ClipManifest {
   voice?: string;
   model?: string;
-  /** Записано все, що гра може сказати цією мовою. */
+  /** Записами можна сказати все, що є в грі цією мовою. */
   complete?: boolean;
-  /** Найчутніші записи (файли) — гра докачує їх для офлайну першими (clipCache.ts). */
+  /** Скільки важать усі записи, байтів. */
+  bytes?: number;
+  /** Найчутніші записи (файли) — гра докачує їх для офлайну першими (voicePack.ts). */
   core?: readonly string[];
   clips: Readonly<Record<string, string>>;
 }
@@ -47,31 +49,18 @@ function isManifest(data: unknown): data is ClipManifest {
   return typeof clips === 'object' && clips !== null && Object.values(clips).every((v) => typeof v === 'string');
 }
 
-const manifestUrl = (baseUrl: string, lang: string): string => `${baseUrl}audio/${lang}/manifest.json`;
+/** Маніфести — частина збірки: файл із хешем у назві, у кеші service worker разом із кодом (V10h). */
+const MANIFESTS = import.meta.glob<string>('./voice/manifests/*.json', { query: '?url', import: 'default', eager: true });
 
-/** Читає public/audio/<мова>/manifest.json з мережі. 404/410 — null (записів цієї мови немає, браузерний голос).
- *  Збій мережі, 5xx, обірваний чи зіпсований файл — виняток: це тимчасово, manifestLoader.ts спробує ще (V9c). */
-export async function loadClipManifest(baseUrl: string, lang: string): Promise<ClipManifest | null> {
-  const res = await fetch(manifestUrl(baseUrl, lang));
-  if (res.status === 404 || res.status === 410) return null;
+/** null — записів цієї мови немає. Збій мережі, 5xx, обірваний файл — виняток: це тимчасово, manifestLoader.ts спробує ще. */
+export async function loadClipManifest(lang: string): Promise<ClipManifest | null> {
+  const url = MANIFESTS[`./voice/manifests/${lang}.json`];
+  if (!url) return null;
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data: unknown = await res.json();
-  if (!isManifest(data)) throw new Error('manifest.json: nieprawidłowy format');
+  if (!isManifest(data)) throw new Error(`manifests/${lang}.json: зіпсований файл`);
   return data;
-}
-
-/** Остання копія маніфеста з кешу service worker (Cache API), без мережі: гра починає одразу, а свіжий маніфест із мережі
- *  потім її замінює. Немає кешу (перший візит, npm run dev, http без https) — null. */
-export async function cachedClipManifest(baseUrl: string, lang: string): Promise<ClipManifest | null> {
-  if (typeof caches === 'undefined' || typeof location === 'undefined') return null;
-  try {
-    const res = await caches.match(new URL(manifestUrl(baseUrl, lang), location.href).href);
-    if (!res?.ok) return null;
-    const data: unknown = await res.json();
-    return isManifest(data) ? data : null;
-  } catch {
-    return null;
-  }
 }
 
 export function clipUrl(baseUrl: string, lang: string, file: string): string {

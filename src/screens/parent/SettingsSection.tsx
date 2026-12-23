@@ -5,14 +5,14 @@ import type { PanelText } from '../../parent/text';
 import { PRAISE } from '../../speech/lines';
 import { MUSIC_ENABLED } from '../../speech/music';
 import { tts } from '../../speech/tts';
-import { useTts } from '../../speech/useTts';
 import { selectActiveProgress, useAppStore, type SessionMinutes } from '../../store';
 import { Card } from './Card';
 import styles from './Parent.module.css';
+import { VoiceSettings } from './VoiceSettings';
 
 const SESSIONS: readonly SessionMinutes[] = [10, 15, 20];
 
-/** Ustawienia (BRIEF §6 п.15): «Długość sesji» (10/15/20 min), «Głos» (голоси браузера мовою гри; «Nagrany głos» — лише коли є записи цієї мови), «Tempo mowy»,
+/** Ustawienia (BRIEF §6 п.15): «Długość sesji» (10/15/20 min), «Głos» (VoiceSettings), «Tempo mowy»,
  *  «Głośność» (три повзунки «Mowa», «Efekty», «Muzyka»), «Mniej animacji»,
  *  «Zadania dodatkowe ★», «Odblokuj świat ręcznie». Зміни застосовуються одразу (SettingsSync). */
 export function SettingsSection({ t }: { t: PanelText }) {
@@ -20,7 +20,6 @@ export function SettingsSection({ t }: { t: PanelText }) {
   const update = useAppStore((s) => s.updateSettings);
   const progress = useAppStore(selectActiveProgress);
   const setWorldUnlocked = useAppStore((s) => s.setWorldUnlocked);
-  const { voices, recorded } = useTts();
   const s = t.settings;
   const pct = (v: number) => Math.round(v * 100);
   const sample = () => void tts.speak(PRAISE[0], { interrupt: true }); // пробна фраза мовою гри
@@ -39,18 +38,7 @@ export function SettingsSection({ t }: { t: PanelText }) {
         </div>
       </fieldset>
 
-      <label className={styles.field}>
-        <span>{s.voice}</span>
-        <select value={settings.voiceURI ?? ''} onChange={(e) => update({ voiceURI: e.target.value || null })} disabled={voices.length === 0}>
-          <option value="">{voices.length === 0 ? s.voiceNone(settings.language) : s.voiceAuto(settings.language)}</option>
-          {voices.map((v) => (
-            <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>
-          ))}
-        </select>
-      </label>
-      {recorded !== 'none' && (
-        <Toggle label={s.recordedVoice} checked={settings.recordedVoice} onChange={(recordedVoice) => update({ recordedVoice })} />
-      )}
+      <VoiceSettings t={t} />
 
       <Slider
         label={s.speechRate}

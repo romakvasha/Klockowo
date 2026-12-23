@@ -1,11 +1,9 @@
 // Кошторис записів V10 (docs/VOICE_V10.md «Кошторис»): які записи дописати, скільки це символів і кредитів і як після цього звучатиме гра.
 // Нічого не записує й кредитів не витрачає.  node tools/voice/units.mjs [--lang pl|uk] [--list whole]
-import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { openApp } from './app.mjs';
-
-/** Кредитів за символ: виміряно на eleven_v4 (V9f: 14 символів — 6 кредитів). */
-export const CREDITS_PER_CHAR = 0.43;
+import { CREDITS_PER_CHAR } from './eleven.mjs';
+import { readManifest } from './manifest.mjs';
 
 const { values: args } = parseArgs({ options: { lang: { type: 'string', default: 'pl' }, list: { type: 'string' }, children: { type: 'string', default: '24' } } });
 const num = (x, digits = 0) => x.toLocaleString('uk-UA', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -13,7 +11,7 @@ const num = (x, digits = 0) => x.toLocaleString('uk-UA', { minimumFractionDigits
 const app = await openApp();
 try {
   (await app.load('/src/speech/language.ts')).setLanguage(args.lang);
-  const clips = { ...JSON.parse(readFileSync(new URL(`../../public/audio/${args.lang}/manifest.json`, import.meta.url), 'utf8')).clips };
+  const clips = { ...readManifest(args.lang).clips };
   const { recordingPacks, heardShares, PACKS, PACK_IDS } = await app.load('/src/dev/voice/units.ts');
   const packs = await recordingPacks(args.lang, clips);
   if (args.list) {
