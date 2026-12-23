@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* композиція в дизайнових px; масштабується цілим */
+/* режим «Zbuduj»: композиція в дизайнових px, масштабується цілою (loose і packed — у px сцени, layout.ts) */
 .stage {
   position: absolute;
   transform-origin: 0 0;
@@ -37,8 +37,14 @@
   box-shadow: 0 0 0 4px var(--kl-reward-edge);
 }
 
-.slot {
+/* місце коробки: коли все спаковано, коробки на телефоні плавно більшають */
+.place {
   position: absolute;
+  transform-origin: 0 0;
+  transition: left 250ms var(--kl-ease-out), top 250ms var(--kl-ease-out), transform 250ms var(--kl-ease-out);
+}
+
+.slot {
   width: 100px;
   height: 100px;
   animation: var(--kl-anim-pop-in) var(--kl-dur-count) var(--kl-ease-pop) both;
@@ -94,10 +100,8 @@ span.box {
 
 .matSlot {
   position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
+  width: max-content;
+  transform-origin: 0 0;
 }
 
 /* «Zapakuj»: 80 px у координатах сцени */

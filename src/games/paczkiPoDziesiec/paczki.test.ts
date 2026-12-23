@@ -8,7 +8,8 @@ import type { Assist, AssistContext, GenContext, SceneKind } from '../engine/typ
 import { boxesFor, hintPack, tensCount, togetherPack } from './assist';
 import { LOOSE_MAX, PACK_MAX, PACK_MIN, checkPack, digitsOf, generatePack, packAnswer, pickPackOptions, swapDigits, type PackInstance } from './generate';
 import { paczkiPoDziesiec, promptOf } from './index';
-import { BOX, BOX_GAP, BUILD_BUTTON, MAT_CELL_NARROW, buildDesign, CELL, LOOSE_ZONE, PACK_BUTTON, PACK_BUTTON_X, PACK_DESIGN, looseWidth, RIGHT_X, boxPosition } from './View';
+import { BUILD_BUTTON, MAT_CELL_NARROW, buildDesign } from './BuildView';
+import { BOX, BOX_GAP, CELL, LOOSE_ZONE, PACK_BUTTON, PACK_BUTTON_X, PACK_DESIGN, looseWidth, packLayout, RIGHT_X, boxPosition } from './layout';
 
 const level: Level = { id: 'w5-3', world: 'w5', index: 3, kind: 'main', newIdea: true, skills: ['bundle-ten'], tasks: [], draft: false };
 const ctxFor = (seed: number, previous: readonly number[] = []): GenContext => ({ level, world: 'w5', index: previous.length, rng: createRng(seed), previous });
@@ -220,6 +221,59 @@ describe('композиція', () => {
       expect(x + PACK_BUTTON / 2, kind).toBeLessThanOrEqual(area.w);
       expect(y - PACK_BUTTON / 2, kind).toBeGreaterThanOrEqual(0);
       expect(y + PACK_BUTTON / 2, kind).toBeLessThanOrEqual(area.h);
+    }
+  });
+
+  /** Дошки справжніх телефонів (внутрішній розмір): браузер із адресним рядком, 360 px, повний екран, боком. */
+  const phones: { kind: SceneKind; area: { w: number; h: number } }[] = [
+    { kind: 'portrait', area: { w: 336, h: 262 } }, { kind: 'portrait', area: { w: 306, h: 247 } }, { kind: 'portrait', area: { w: 336, h: 330 } },
+    { kind: 'portrait', area: { w: 321, h: 155 } }, { kind: 'phone', area: { w: 424, h: 336 } }, { kind: 'phone', area: { w: 293, h: 262 } },
+  ];
+  const at = (c: (typeof phones)[number], total: number, boxes: number, packing: boolean) =>
+    packLayout({ area: c.area, reserved: sceneReserved(c.kind, c.area), packing, boxes, loose: total - 10 * boxes, tens: digitsOf(total).tens });
+
+  it('телефон: на кожному кроці пакування нічого не виходить за дошку й не накладається — предмети, коробки, «Zapakuj»', () => {
+    for (const c of phones) {
+      for (const total of [11, 29, 30, 47, 59]) {
+        for (let boxes = 0; boxes <= digitsOf(total).tens; boxes++) {
+          const where = `${c.area.w}×${c.area.h}: ${total}, коробок ${boxes}`;
+          const l = at(c, total, boxes, true);
+          expect(l.items, where).toHaveLength(total - 10 * boxes);
+          expect(l.boxes, where).toHaveLength(boxes);
+          const button = { x: l.button.x - PACK_BUTTON / 2, y: l.button.y - PACK_BUTTON / 2, w: PACK_BUTTON, h: PACK_BUTTON };
+          const all = [...l.items, ...l.boxes, ...(l.items.length >= 10 ? [button] : [])];
+          for (const r of all) {
+            expect(Math.min(r.x, r.y, c.area.w - r.x - r.w, c.area.h - r.y - r.h), where).toBeGreaterThanOrEqual(-1);
+            expect(r.w, where).toBeGreaterThan(0);
+          }
+          for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(intersects(all[i]!, all[j]!), `${where} ${i}/${j}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('телефон: предмети помітно більші, ніж у зменшеній композиції ПК (там 29 ягід — по 14 px); коробки, коли все спаковано, — від 48 px', () => {
+    const [browser, narrow, , , sideways] = phones as [(typeof phones)[number], (typeof phones)[number], unknown, unknown, (typeof phones)[number]];
+    expect(at(browser, 29, 0, true).items[0]!.w).toBeGreaterThanOrEqual(28);
+    expect(at(narrow, 29, 0, true).items[0]!.w).toBeGreaterThanOrEqual(24);
+    expect(at(sideways, 29, 0, true).items[0]!.w).toBeGreaterThanOrEqual(34);
+    expect(at(narrow, 47, 4, true).boxes[0]!.w).toBeGreaterThanOrEqual(60);
+    expect(at(narrow, 99, 9, false).boxes[0]!.w).toBeGreaterThanOrEqual(48);
+  });
+
+  it('телефон: поки дитина пакує, складені коробки не зсуваються, а «Zapakuj» стоїть на місці', () => {
+    const c = phones[0]!;
+    const [one, two] = [at(c, 47, 1, true), at(c, 47, 2, true)];
+    expect(two.boxes[0]).toEqual(one.boxes[0]);
+    expect(two.button).toEqual(one.button);
+  });
+
+  it('ПК і планшет — композиція з дизайну: предмети ліворуч, коробки праворуч від «Zapakuj»', () => {
+    for (const area of [{ w: 933, h: 406 }, { w: 731, h: 446 }, { w: 594, h: 446 }]) {
+      const l = packLayout({ area, reserved: [], packing: true, boxes: 2, loose: 27, tens: 4 });
+      expect(l.stacked).toBe(false);
+      expect(Math.max(...l.items.map((r) => r.x + r.w))).toBeLessThan(l.button.x);
+      expect(Math.min(...l.boxes.map((r) => r.x))).toBeGreaterThan(l.button.x);
     }
   });
 
