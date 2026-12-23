@@ -27,7 +27,13 @@ const setAssist = (): void => undefined;
 /** Усі речення поточною мовою. */
 export async function allSentences(): Promise<SentenceMap> {
   const out: SentenceMap = new Map();
+  /** Уже додані репліки кожного місця: одну й ту саму кажуть тисячі завдань. */
+  const added = new Map<Place, Set<string>>();
   const add = (text: string, place: Place) => {
+    let texts = added.get(place);
+    if (!texts) added.set(place, (texts = new Set()));
+    if (texts.has(text)) return;
+    texts.add(text);
     for (const sentence of splitSentences(text)) {
       const places = out.get(sentence);
       if (places) places.add(place);

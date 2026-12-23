@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run voice:verify && vite build",
+    "voice:verify": "node tools/voice/verify.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

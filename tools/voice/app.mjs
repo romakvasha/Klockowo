@@ -10,7 +10,7 @@ export async function openApp() {
     mode: 'test',
     logLevel: 'error',
     appType: 'custom',
-    server: { middlewareMode: true, hmr: false, ws: false },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null }, // без стеження за файлами: у public/audio їх тисячі
     optimizeDeps: { noDiscovery: true, include: [] },
   });
   return {

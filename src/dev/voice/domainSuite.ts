@@ -1,14 +1,16 @@
+// Тести повного переліку реплік (V10a) — спільні для мов; файл на мову (domain.<мова>.test.ts), щоб мови перевірялись паралельно.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import manifestPl from '../../../public/audio/pl/manifest.json?raw';
-import { clipKey, splitSentences } from '../../speech/clips';
+import { clipKey, splitSentences, type ClipManifest } from '../../speech/clips';
+import type { Lang } from '../../speech/langCode';
 import { setLanguage } from '../../speech/language';
 import { templateOf } from '../../speech/voice/templates';
-import { voiceSentence } from '../../speech/voice/voicing';
 import { allSentences, type SentenceMap } from './domain';
 import { playJourneys } from './journey';
+import { coverage } from './verify';
 
-/** Повний перебір реплік (V10a): усе, що гра справді каже, є в переліку, і кожне речення з числом чи предметом розпізнано як шаблон. */
-for (const lang of ['pl', 'uk'] as const) {
+/** Повний перебір: усе, що гра справді каже, є в переліку, і кожне речення з числом чи предметом розпізнано як шаблон.
+ *  `manifest` — записи мови «лише записи»: кожне речення мусить чимось звучати. */
+export function domainSuite(lang: Lang, manifest?: string): void {
   describe(`повний перелік реплік — ${lang}`, () => {
     let all: SentenceMap;
     beforeAll(async () => {
@@ -36,10 +38,9 @@ for (const lang of ['pl', 'uk'] as const) {
       expect(all.size).toBeGreaterThan(20_000);
     });
 
-    // Українській ще бракує сталих реплік (V10j): тоді список тут має спорожніти, а мова — стати в один ряд із польською
-    it.runIf(lang === 'pl')('кожне речення можна сказати записами — браузерний голос не потрібен', () => {
-      const { clips } = JSON.parse(manifestPl) as { clips: Record<string, string> };
-      expect([...all.keys()].filter((sentence) => voiceSentence(lang, clips, sentence) === null)).toEqual([]);
+    it.runIf(manifest !== undefined)('кожне речення можна сказати записами — браузерний голос не потрібен', () => {
+      const { clips } = JSON.parse(manifest ?? '') as ClipManifest;
+      expect(coverage(lang, clips, all.keys()).unvoiced).toEqual([]);
     });
   });
 }

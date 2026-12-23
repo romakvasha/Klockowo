@@ -1,5 +1,5 @@
 // Повний перебір завдань кожної гри (V10a): не вибірка за зернами, а всі значення, від яких залежить репліка (числа, предмет, тваринка, режим).
-// Межі повторюють генератори (games/*/generate.ts); що нічого не пропущено, перевіряє domain.test.ts: кожне речення випадкової вибірки є в переборі.
+// Межі повторюють генератори (games/*/generate.ts); що нічого не пропущено, перевіряє domainSuite.ts: кожне речення випадкової вибірки є в переборі.
 import { groupSizes } from '../../components/math/dotPatterns';
 import type { PendingTask, TaskSpec, WorldKey } from '../../curriculum/types';
 import { BIG_MAX, type Addend } from '../../games/bigAdd';
