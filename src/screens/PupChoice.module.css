@@ -3,7 +3,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(180px, 1fr) auto minmax(160px, 1fr);
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   overflow: hidden;
   background: var(--kl-hub-50);
   isolation: isolate;
@@ -91,8 +91,13 @@
   }
 }
 
-/* Телефон, альбом: картки 120, Kubik менший, бульбашка — над ним */
+/* Телефон, альбом: картки до 120 (рахує responsive.css), Kubik менший, бульбашка — над ним. Бічні колонки — рівно під Kubika й «Gotowe»,
+   щоб кнопка не опинилася за краєм на 667–844 px завширшки */
 @media (max-height: 500px) and (orientation: landscape) {
+  .page {
+    grid-template-columns: minmax(120px, 1fr) auto minmax(calc(var(--kl-check-w) + var(--kl-edge-safe) + 12px), 1fr);
+  }
+
   .guide {
     padding-left: 16px;
   }
@@ -103,5 +108,6 @@
 
   .picker {
     padding-top: var(--kl-space-3);
+    padding-bottom: 16px;
   }
 }

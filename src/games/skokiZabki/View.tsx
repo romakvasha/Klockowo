@@ -78,7 +78,7 @@ export function PondScene({ instance, world, area, reserved, assist, phase, cele
   const labelled = labelledPads(instance.max, instance.pads, start, celebrating ? [target] : []);
   const anchor = frogAnchor(layout, pad);
   const hit = {
-    x: Math.round(place.x + anchor.x * place.scale),
+    x: Math.min(area.w - FROG_HIT / 2, Math.max(FROG_HIT / 2, Math.round(place.x + anchor.x * place.scale))), // зона дотику не виходить за дошку
     y: Math.round(place.y + (anchor.y - FROG_H / 2) * place.scale),
   };
 

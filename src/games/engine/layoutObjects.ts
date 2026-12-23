@@ -1,6 +1,7 @@
 // Розкладка предметів лічби на сцені (BRIEF §10, PEDAGOGY §2 п.1: рядок → коло → розсип; design etap2/07 «Розкладання»).
 // Чисті функції: за областю, кількістю й зерном дають позиції лівих верхніх кутів коробок size×size. Предмети не перекриваються,
 // не виходять за область і не лізуть у ділянки, зайняті Kubikom (reserved). Той самий вхід → та сама розкладка.
+import { fitGrid, gridCell } from '../../components/math/fitGrid';
 import type { Arrangement } from '../../curriculum/types';
 import type { Rng } from './rng';
 
@@ -205,29 +206,37 @@ function scatterLayout(input: LayoutInput, size: number, margin: number): Point[
   });
 }
 
-/** «Десять і ще n»: перша десятка — блок 5×2, решта — другий блок 5×2 поруч (як двоповерхова рамка-десятка, але без рамок). Для ≤ 10 — один блок.
- *  Індекси: 0…9 — перший блок рядами зліва направо, далі — другий. Блок шукає вільне від reserved місце ближче до центру. */
+/** «Десять і ще n»: перша десятка — блок 5×2, решта — другий блок 5×2 (як двоповерхова рамка-десятка, але без рамок): на широкій сцені поруч,
+ *  на телефоні й у портреті — під першим. Для ≤ 10 — один блок. Індекси: 0…9 — перший блок рядами зліва направо, далі — другий.
+ *  Блок шукає вільне від reserved місце ближче до центру. */
 function tensLayout(input: LayoutInput, size: number, margin: number): Point[] | null {
   const { count, area, reserved = [] } = input;
   const blocks = count > 10 ? 2 : 1;
+  const stacked = area.w < area.h * 1.5;
   const cols = 5;
   const blockW = cols * size + (cols - 1) * GAP;
-  const blockGap = Math.max(GAP * 3, size * 0.6);
   const blockH = 2 * size + GAP;
-  const totalW = blocks * blockW + (blocks - 1) * blockGap;
+  const blockGap = Math.max(GAP * 3, size * 0.6);
+  const across = stacked ? 1 : blocks;
+  const down = stacked ? blocks : 1;
+  const totalW = across * blockW + (across - 1) * blockGap;
+  const totalH = down * blockH + (down - 1) * blockGap;
   const usableW = area.w - 2 * margin;
   const usableH = area.h - 2 * margin;
-  if (totalW > usableW || blockH > usableH) return null;
+  if (totalW > usableW || totalH > usableH) return null;
   const build = (dx: number, dy: number): Point[] => {
     const x0 = margin + (usableW - totalW) / 2 + dx;
-    const y0 = margin + (usableH - blockH) / 2 + dy;
+    const y0 = margin + (usableH - totalH) / 2 + dy;
     return Array.from({ length: count }, (_, i): Point => {
       const block = Math.floor(i / 10);
       const k = i % 10;
-      return { x: x0 + block * (blockW + blockGap) + (k % cols) * (size + GAP), y: y0 + Math.floor(k / cols) * (size + GAP) };
+      return {
+        x: x0 + (stacked ? 0 : block * (blockW + blockGap)) + (k % cols) * (size + GAP),
+        y: y0 + (stacked ? block * (blockH + blockGap) : 0) + Math.floor(k / cols) * (size + GAP),
+      };
     });
   };
-  for (const o of offsets((usableW - totalW) / 2, (usableH - blockH) / 2)) {
+  for (const o of offsets((usableW - totalW) / 2, (usableH - totalH) / 2)) {
     const items = build(o.x, o.y);
     if (insideOf(items, size, area, margin) && freeOf(items, size, reserved)) return items;
   }
@@ -241,8 +250,20 @@ const MAKERS: Record<Arrangement, (input: LayoutInput, size: number, margin: num
   tens: tensLayout,
 };
 
+/** Остання спроба: щільна сітка на всю область без огляду на reserved і найменший розмір — краще дрібніше чи під куточком, ніж предмет за краєм
+ *  дошки (дитина не змогла б його порахувати). */
+function packedLayout(count: number, area: LayoutInput['area'], floor: number, margin: number): Layout {
+  const w = Math.max(1, area.w - 2 * margin);
+  const h = Math.max(1, area.h - 2 * margin);
+  const fit = fitGrid(count, w, h, GAP / 2, floor);
+  return { size: fit.size, items: Array.from({ length: count }, (_, i): Point => {
+    const cell = gridCell(fit, i, count, w, h);
+    return { x: margin + cell.x, y: margin + cell.y };
+  }) };
+}
+
 /** Розкладка `count` предметів. Якщо при бажаному розмірі всі не вміщаються — розмір зменшується кроками по 8 % до MIN_SIZE,
- *  а коли й так не виходить, предмети кладуться рядками без урахування reserved (краще перекрити куточок, ніж загубити предмет). */
+ *  а коли й так не виходить, предмети кладуться рядками без урахування reserved, а далі — щільною сіткою (packedLayout). */
 export function layoutObjects(input: LayoutInput): Layout {
   const { count, arrangement } = input;
   if (count <= 0) return { size: input.size, items: [] };
@@ -255,8 +276,8 @@ export function layoutObjects(input: LayoutInput): Layout {
     size = Math.max(floor, Math.floor(size * 0.92));
     if (size === floor && attempt > 8) break;
   }
-  const items = lineLayout({ ...input, reserved: [] }, floor, margin) ?? Array.from({ length: count }, (_, i): Point => ({ x: margin + (i % 10) * (floor + GAP), y: margin + Math.floor(i / 10) * (floor + GAP) }));
-  return { size: floor, items };
+  const items = lineLayout({ ...input, reserved: [] }, floor, margin);
+  return items ? { size: floor, items } : packedLayout(count, input.area, floor, margin);
 }
 
 /** У якому порядку Kubik лічить предмети в підказці: рядок — зліва направо (рядки зверху вниз), коло — за годинниковою стрілкою від верху,

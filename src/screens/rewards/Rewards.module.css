@@ -5,7 +5,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   background: var(--world, var(--kl-hub-50));
   overflow: hidden;
@@ -50,7 +50,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--kl-space-2);
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   background: var(--kl-hub-50);
   isolation: isolate;

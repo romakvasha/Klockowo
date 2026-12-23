@@ -2,6 +2,9 @@
    тому адаптивність живе в одному місці; будь-який елемент можна перевизначити локально (style або батьківський клас).
    Базово — сцена 1280×720. Порядок правил важливий: пізніші перекривають ширші. */
 :root {
+  /* Видима частина екрана без вирізу й смуги жестів (iPhone): body має такі самі відступи (global.css). Екрани беруть висоту звідси, а не 100dvh */
+  --kl-vw: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --kl-vh: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   /* IconButton, панель HUD */
   --kl-btn: 72px;
   --kl-btn-icon: 40px;
@@ -53,7 +56,7 @@
 @media (max-width: 1150px) and (orientation: landscape) {
   :root {
     --kl-pup-gap: 16px;
-    --kl-pup-card: clamp(112px, calc((100vw - 420px) / 4), 176px);
+    --kl-pup-card: clamp(112px, calc((var(--kl-vw) - 420px) / 4), 176px);
   }
 }
 
@@ -114,5 +117,54 @@
     --kl-kubik-scale: .65;
     --kl-pup-card: 120px;
     --kl-pup-gap: 16px;
+  }
+}
+
+/* ---------- Малі телефони: видно адресний рядок браузера або екран 360–393 px завширшки ----------
+   Повний екран 390×844 буває лише у встановленій грі; у браузері лишається 390×664, 360×640, боком — 740×300. */
+
+/* Портрет: три плитки завжди в один ряд (інакше лоток удвічі вищий, а дошка — смужка). 98 = 2×24 краї + 2×8 поля лотка + 2×16 проміжки + 2 запас */
+@media (max-width: 599px) and (orientation: portrait) {
+  :root {
+    --kl-tile: clamp(72px, calc((var(--kl-vw) - 98px) / 3), 96px);
+    --kl-tile-digit: calc(var(--kl-tile) * .583);
+  }
+}
+
+/* Низький портрет: цуценята 3×3 замість 2×4 (щоб «Gotowe» було видно без прокрутки) */
+@media (max-width: 599px) and (max-height: 839px) and (orientation: portrait) {
+  :root {
+    --kl-pup-cols: 3;
+    --kl-pup-card: clamp(72px, calc((var(--kl-vw) - 72px) / 3), 112px);
+  }
+}
+
+/* Низький портрет у грі: Kubik ділить нижній ряд із «Gotowe» (GameFrame.module.css) */
+@media (max-width: 599px) and (max-height: 799px) and (orientation: portrait) {
+  :root {
+    --kl-kubik-h: 88px;
+  }
+}
+
+/* Боком: цуценята 4×2 так, щоб поруч помістились Kubik і «Gotowe», а два ряди — у висоту */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --kl-pup-card: clamp(64px, min(calc((var(--kl-vw) - 292px) / 4), calc((var(--kl-vh) - 60px) / 2)), 120px);
+  }
+}
+
+/* Боком у браузері (висота 280–379): стовпці плиток, кнопок і Kubika не вищі за екран */
+@media (max-height: 379px) and (orientation: landscape) {
+  :root {
+    --kl-tile: clamp(72px, calc((var(--kl-vh) - 60px) / 3), 88px);
+    --kl-tile-digit: calc(var(--kl-tile) * .557);
+    --kl-kubik-h: clamp(64px, calc(var(--kl-vh) - 246px), 120px);
+  }
+}
+
+@media (max-height: 330px) and (orientation: landscape) {
+  :root {
+    --kl-edge-safe: 16px;
+    --kl-kubik-h: clamp(64px, calc(var(--kl-vh) - 208px), 120px);
   }
 }

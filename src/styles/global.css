@@ -34,7 +34,7 @@ body {
 }
 
 #root {
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
 }
 
 h1,

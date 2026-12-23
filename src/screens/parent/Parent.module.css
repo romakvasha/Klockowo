@@ -5,7 +5,7 @@
   gap: var(--kl-space-2);
   max-width: 920px;
   margin: 0 auto;
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   font: 400 var(--kl-fs-parent) / 1.5 var(--kl-font-ui);
   color: var(--kl-ink);
@@ -250,7 +250,7 @@
   gap: var(--kl-space-2);
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   font: 400 var(--kl-fs-parent) / 1.5 var(--kl-font-ui);
   background: var(--kl-neutral-100, #F5F3FA);

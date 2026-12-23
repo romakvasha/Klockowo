@@ -65,6 +65,41 @@ describe.each(ARRANGEMENTS)('layoutObjects: %s', (arrangement) => {
   });
 });
 
+describe('малі екрани: телефон у браузері', () => {
+  /** Дошка в iPhone SE (375×553), на 360×560 і боком на 740×300 — тут 20 предметів раніше опинялися за краєм екрана. */
+  const SMALL = [{ w: 321, h: 155 }, { w: 306, h: 167 }, { w: 293, h: 216 }, { w: 336, h: 206 }, { w: 180, h: 120 }] as const;
+
+  it('жоден предмет не виходить за дошку й не лягає на інший — від 1 до 20 штук у будь-якій розкладці', () => {
+    for (const area of SMALL) {
+      for (const arrangement of [...ARRANGEMENTS, 'tens'] as const) {
+        for (let count = 1; count <= 20; count++) {
+          const { items, size } = layoutObjects({ arrangement, count, area, size: itemSize(area), rng: createRng(count * 7) });
+          const where = `${area.w}×${area.h} ${arrangement} ${count}`;
+          expect(items, where).toHaveLength(count);
+          expect(size, where).toBeGreaterThanOrEqual(20);
+          for (const p of items) {
+            expect(Math.min(p.x, p.y, area.w - p.x - size, area.h - p.y - size), where).toBeGreaterThanOrEqual(-0.5);
+          }
+          for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) expect(gapBetween(items[i] as Point, items[j] as Point, size), where).toBeGreaterThan(-1);
+          }
+        }
+      }
+    }
+  });
+
+  it('«десять і ще n» на вузькій дошці — два блоки 5×2 один під одним, на широкій — поруч', () => {
+    const narrow = layoutObjects({ arrangement: 'tens', count: 14, area: { w: 336, h: 262 }, size: 64, rng: createRng(1) });
+    const xs = new Set(narrow.items.map((p) => Math.round(p.x)));
+    expect(xs.size).toBe(5);
+    expect(narrow.size).toBeGreaterThanOrEqual(MIN_SIZE);
+    const [last10, first11] = [narrow.items[9] as Point, narrow.items[10] as Point];
+    expect(first11.y - last10.y).toBeGreaterThan(narrow.size + 16); // помітний проміжок між десяткою й рештою
+    const wide = layoutObjects({ arrangement: 'tens', count: 14, area: { w: 939, h: 412 }, size: 82, rng: createRng(1) });
+    expect((wide.items[10] as Point).y).toBe((wide.items[0] as Point).y);
+  });
+});
+
 describe('ділянка Kubika (reserved)', () => {
   const area = { w: 1280, h: 432 };
   const kubik: Rect = { x: 0, y: 294, w: 313, h: 138 }; // бульбашка й голова Kubika в нижньому лівому куті сцени

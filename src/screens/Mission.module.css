@@ -2,7 +2,7 @@
    Кнопки «Mapa», «Posłuchaj», «Graj!» — справжнього розміру поверх сцени (дотик ≥ 72/80 px на будь-якому екрані). */
 .page {
   position: relative;
-  height: 100dvh;
+  height: var(--kl-vh);
   overflow: hidden;
   background: var(--bg);
   isolation: isolate;

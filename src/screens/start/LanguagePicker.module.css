@@ -1,16 +1,16 @@
 /* Вибір мови на Start: ліворуч угорі, дзеркально до шестерні батьків. Широкий екран — стовпчик уздовж краю (логотип по центру не заважає),
-   вузький (< 800 px) — рядок у смузі шестерні над логотипом. Кнопки 64 px, проміжки 16 px (BRIEF §12). */
+   вузький портрет (< 800 px) — рядок у смузі шестерні над логотипом. Кнопки 64 px, проміжки 16 px (BRIEF §12). */
 .picker {
   position: absolute;
   z-index: 5;
-  top: max(var(--kl-edge-safe), env(safe-area-inset-top));
-  left: max(var(--kl-edge-safe), env(safe-area-inset-left));
+  top: var(--kl-edge-safe);
+  left: var(--kl-edge-safe);
   display: flex;
   flex-direction: column;
   gap: var(--kl-gap-min);
 }
 
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .picker {
     flex-direction: row;
   }

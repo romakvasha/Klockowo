@@ -17,7 +17,7 @@ export interface HudProps {
   onListen?: () => void;
   /** «Posłuchaj» пульсує один раз, коли голос договорив нову інструкцію. */
   listenPulse?: boolean;
-  /** Кнопки лише для бічної смуги 844×390 («Pomóż mi» стоїть під «Posłuchaj»); в інших розкладках не показуються. */
+  /** «Pomóż mi» для бічної смуги 844×390 (під «Posłuchaj») і низького портрета (поруч із «Posłuchaj»); в інших розкладках не показується. */
   stripExtra?: ReactNode;
   className?: string;
 }

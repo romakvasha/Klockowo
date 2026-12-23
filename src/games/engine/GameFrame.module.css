@@ -1,6 +1,7 @@
 /* Ігровий екран (полотно D1 «сітка гри», docs/DESIGN_V2.md §3): CSS Grid із зонами, які не перетинаються, проміжки ≥ 16 px.
    wide — «hud hud hud / guide board board / guide tray check»: провідник колонкою ліворуч (≤ 26 % ширини), лоток і «Gotowe» під дошкою;
    portrait — «hud / guide / board / tray / check»: провідник рядом над дошкою-квадратом;
+   низький portrait (телефон у браузері, < 800 px) — «hud / board / tray / guide check»: провідник поруч із «Gotowe», лампочка — у HUD;
    phone (844×390) — «hud board guide tray / hud board check tray»: бічна смуга, дошка, провідник над «Gotowe», лоток-стовпець.
    Збігається з frameKind у frameMath.ts. Розміри плиток, кнопок і Kubika — з responsive.css. */
 .game {
@@ -16,7 +17,7 @@
   grid-template-columns: clamp(180px, 21vw, 300px) minmax(0, 1fr) auto;
   gap: 16px var(--zone-gap);
   box-sizing: border-box;
-  height: 100dvh;
+  height: var(--kl-vh);
   padding: 0 var(--kl-edge-safe) var(--kl-edge-safe);
   overflow: hidden;
   background: var(--kl-bg);
@@ -146,10 +147,43 @@
   }
 }
 
+/* три плитки — в один ряд: розмір плитки рахує responsive.css (поля лотка 8, проміжки 16) */
 @media (max-width: 599px) and (orientation: portrait) {
   .tray {
-    padding: 12px 16px;
+    padding: 12px 8px;
     border-radius: 22px;
+  }
+
+  /* чотири плитки по 64 px на 360 px завширшки: проміжок 12 (digitTileSize) */
+  .tray:has(> :nth-child(4)) {
+    column-gap: 12px;
+  }
+}
+
+/* ---------- Низький портрет: видно адресний рядок браузера ---------- */
+@media (max-width: 599px) and (max-height: 799px) and (orientation: portrait) {
+  .game {
+    grid-template-areas:
+      'hud hud'
+      'board board'
+      'tray tray'
+      'guide check';
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  .hintSlot {
+    display: none;
+  }
+
+  /* «Pomóż mi» стає в HUD між кісточками й «Posłuchaj»: кісточки дрібнішають, кнопки ≥ 68 px */
+  .game[data-hint='true'] {
+    --kl-btn: clamp(68px, calc((var(--kl-vw) - 152px) / 3), 80px);
+    --kl-bone-w: 20px;
+    --kl-bone-h: 9px;
+    --kl-bone-gap: 5px 3px;
+    --kl-bone-pad: 8px 6px;
   }
 }
 
@@ -188,11 +222,11 @@
     display: none;
   }
 
-  /* стовпець плиток: проміжок 12 + 16 під пупирці й край цеглинки */
+  /* стовпець плиток: проміжок 12 + 16 під пупирці й край цеглинки; на низькому екрані — менший, щоб три плитки вміщалися */
   .tray {
     flex-direction: column;
     flex-wrap: nowrap;
-    gap: 28px;
+    gap: clamp(18px, calc((var(--kl-vh) - 3 * var(--kl-tile) - 24px) / 2), 28px);
     align-self: center;
     min-height: 0;
     padding: 0;
@@ -203,5 +237,14 @@
     align-self: end;
     justify-content: center;
     margin-bottom: var(--kl-edge-safe);
+  }
+}
+
+/* Боком у браузері: чотири плитки стовпцем уже не вміщаються — 2×2 */
+@media (max-height: 349px) and (orientation: landscape) {
+  .tray:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 28px 16px;
   }
 }

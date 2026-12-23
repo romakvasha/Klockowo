@@ -1,7 +1,7 @@
 /* Ścieżka świata (design etap2/14–16): тло світу --bg, сцена 1280×720 (альбом) за масштабом --s по центру; портрет і смуга — гортаються. */
 .page {
   position: relative;
-  height: 100dvh;
+  height: var(--kl-vh);
   overflow: hidden;
   background: var(--bg);
   isolation: isolate;

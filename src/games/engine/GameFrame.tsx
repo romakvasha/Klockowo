@@ -49,7 +49,8 @@ export interface GameFrameProps {
 
 /** Ігровий екран (BRIEF §7, полотно D1 «сітка гри», docs/DESIGN_V2.md §3): CSS Grid із зонами HUD · провідник (Kubik, бульбашка, лампочка) · дошка (сцена) · лоток · «Gotowe».
  *  Зони не перетинаються: wide — провідник колонкою ліворуч, лоток і «Gotowe» під дошкою; portrait — провідник рядом над дошкою, лоток і «Gotowe» під нею;
- *  phone — бічна смуга HUD, дошка, колонка провідника з «Gotowe» унизу, лоток-стовпець. Лише верстка: стан, голос і перевірку веде TaskPlayer. */
+ *  phone — бічна смуга HUD, дошка, колонка провідника з «Gotowe» унизу, лоток-стовпець; низький portrait (телефон у браузері) — провідник поруч із «Gotowe»,
+ *  а лампочка — у HUD. Лише верстка: стан, голос і перевірку веде TaskPlayer. */
 export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListen, mascot, speaking, bubble, hint, sceneLabel, tray, check, children }: GameFrameProps) {
   const viewport = useViewport();
   const kind = frameKind(viewport.width, viewport.height);
@@ -59,7 +60,7 @@ export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListe
   const hintButton = <HintButton visible={hint.visible} active={hint.active} onPress={hint.onPress} />;
 
   return (
-    <main className={styles.game} data-kind={kind} data-world={world}>
+    <main className={styles.game} data-kind={kind} data-world={world} data-hint={hint.visible}>
       <Backdrop src={BG_URL(world)} blur />
       <HUD className={styles.hud} world={world} filled={filled} arriving={arriving} onMap={onMap} onListen={onListen} listenPulse={listenPulse} stripExtra={hintButton} />
       <aside className={styles.guide}>

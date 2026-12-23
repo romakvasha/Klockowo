@@ -2,7 +2,7 @@
    «Mapa» і «Dalej» — справжнього розміру поверх сцени (72/80 px і 88 px). */
 .page {
   position: relative;
-  height: 100dvh;
+  height: var(--kl-vh);
   overflow: hidden;
   background: var(--bg);
   isolation: isolate;

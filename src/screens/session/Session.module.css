@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--kl-space-3);
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   background: var(--kl-hub-50);
   overflow: hidden;
@@ -114,10 +114,11 @@
   }
 
   .screen [style*='--rig-h'] {
-    --rig-h: min(280px, calc(100dvh - 64px)) !important;
+    --rig-h: min(280px, calc(var(--kl-vh) - 64px)) !important;
   }
 
   .house {
+    margin-block: -20px; /* scale не зменшує місця в потоці */
     scale: .85;
   }
 

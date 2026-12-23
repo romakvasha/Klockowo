@@ -80,8 +80,15 @@ describe('digitTileSize', () => {
     const s = digitTileSize('portrait', { w: 390, h: 844 }, 4, 88);
     expect(s).toBeLessThan(88);
     expect(s).toBeGreaterThanOrEqual(64);
-    expect(4 * s + 3 * 16).toBeLessThanOrEqual(390 - 32);
+    expect(4 * s + 3 * 12).toBeLessThanOrEqual(390 - 48 - 16);
     expect(digitTileSize('portrait', { w: 390, h: 844 }, 2, 88)).toBe(88);
+  });
+
+  it('телефон 360 px завширшки: три й чотири плитки — в один ряд (лоток 312 px, поля по 8)', () => {
+    expect(3 * digitTileSize('portrait', { w: 360, h: 640 }, 3, 96) + 2 * 16).toBeLessThanOrEqual(360 - 48 - 16);
+    const four = digitTileSize('portrait', { w: 360, h: 640 }, 4, 96);
+    expect(four).toBeGreaterThanOrEqual(64);
+    expect(4 * four + 3 * 12).toBeLessThanOrEqual(360 - 48 - 16);
   });
 
   it('телефон в альбомі: плитки в стовпці вміщуються за висотою', () => {

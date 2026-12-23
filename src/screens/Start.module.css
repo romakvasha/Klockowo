@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   justify-items: center;
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   overflow: hidden;
   background: var(--kl-w3-50);
   isolation: isolate;
@@ -14,8 +14,8 @@
 .gear {
   position: absolute;
   z-index: 5;
-  top: max(var(--kl-edge-safe), env(safe-area-inset-top));
-  right: max(var(--kl-edge-safe), env(safe-area-inset-right));
+  top: var(--kl-edge-safe); /* безпечну зону вже відступило body (global.css) */
+  right: var(--kl-edge-safe);
 }
 
 .top {
@@ -24,7 +24,7 @@
 }
 
 /* вузький екран: логотип нижче шестерні (24 px від краю + зона 64 px), щоб вони не накладалися */
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .top {
     padding-top: calc(var(--kl-edge-safe) + var(--kl-target) + var(--kl-space-1));
   }
@@ -42,7 +42,7 @@
 .avatars {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--kl-space-3) var(--kl-space-6);
+  gap: var(--kl-space-3) clamp(16px, 6vw, var(--kl-space-6)); /* на 360 px — теж по два в ряд */
   align-items: flex-start;
   justify-content: center;
   max-width: 100%;
@@ -126,27 +126,24 @@
   height: 34px;
 }
 
-/* Телефон, альбом: місця мало — «будиночок» опускається, Kubik стоїть у кутку */
+/* Телефон, альбом: місця мало — «будиночка» й хмаринки немає (голос питає «Kto dziś gra?»), Kubik стоїть у кутку й не займає висоти;
+   логотип — між мовами й шестернею (по 24 + 64 + 16 px з боків) */
 @media (max-height: 500px) and (orientation: landscape) {
-  .start {
-    --base-h: 230px;
+  .top > * {
+    max-width: calc(var(--kl-vw) - 208px);
   }
 
-  .base {
+  .base,
+  .bubble {
     display: none;
   }
 
   .bottom {
-    height: calc(var(--kl-kubik-h) + 8px);
+    height: 0;
   }
 
   .kubik {
     bottom: 4px;
     left: var(--kl-edge-safe);
-  }
-
-  .bubble {
-    left: calc(var(--kl-kubik-h) * .7);
-    transform-origin: left bottom;
   }
 }

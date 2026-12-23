@@ -7,6 +7,7 @@
 //     --full                                  вся сторінка (до 12000 px заввишки)
 //     --scale=2                               щільність пікселів (чіткіше дрібні деталі)
 //     --touch                                 емуляція телефона (mobile + touch)
+//     --insets=верх,право,низ,ліво             безпечні зони (iPhone з вирізом боком: 0,47,21,47; вертикально: 47,0,34,0)
 //     --reduce | --dark                       prefers-reduced-motion / prefers-color-scheme: dark
 //     --wait=1200                             скільки мс чекати після завантаження (рендер React, шрифти)
 //     --json=js                               виконати JS на сторінці й вивести результат (до взаємодій)
@@ -99,6 +100,10 @@ try {
     width: W, height: H, deviceScaleFactor: SCALE, mobile: Boolean(args.touch),
   });
   if (args.touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  if (args.insets) {
+    const [top, right, bottom, left] = String(args.insets).split(',').map(Number);
+    await send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } });
+  }
   const features = [];
   if (args.reduce) features.push({ name: 'prefers-reduced-motion', value: 'reduce' });
   if (args.dark) features.push({ name: 'prefers-color-scheme', value: 'dark' });

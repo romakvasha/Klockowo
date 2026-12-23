@@ -1,5 +1,5 @@
 .stub {
-  min-height: 100dvh;
+  min-height: var(--kl-vh);
   display: flex;
   flex-direction: column;
   align-items: center;

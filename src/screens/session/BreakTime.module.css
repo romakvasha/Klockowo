@@ -7,7 +7,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: 'ttl next' 'stage stage' 'lyr lyr';
   gap: var(--kl-space-3);
-  height: 100dvh;
+  height: var(--kl-vh);
   padding: var(--kl-edge-safe);
   background: var(--kl-hub-50);
   overflow: hidden;

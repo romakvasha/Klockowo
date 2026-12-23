@@ -3,7 +3,7 @@
 .map {
   --sea: #6dbdf7;
   position: relative;
-  height: 100dvh;
+  height: var(--kl-vh);
   overflow: hidden;
   background: var(--sea);
   isolation: isolate;
