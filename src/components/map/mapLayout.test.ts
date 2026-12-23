@@ -42,6 +42,18 @@ describe.each(layouts)('розкладка мапи: %s', (_name, layout) => {
     }
   });
 
+  it('підпис острова (під ним, 204 одиниці борда від верху) не лягає на інший острів — замок закритого світу його не закриває', () => {
+    const all = boxes(layout);
+    for (const a of all) {
+      const chip = { top: a.y + 204 * layout.scale, bottom: a.y + 204 * layout.scale + Math.max(12, 16 * layout.scale) * 1.3 + 6 };
+      for (const b of all) {
+        if (a.id === b.id || a.x + a.w <= b.x || b.x + b.w <= a.x) continue;
+        expect(chip.bottom <= b.y + 1 || chip.top >= b.y + b.h, `${a.id} над ${b.id}`).toBe(true);
+      }
+      expect(chip.bottom, a.id).toBeLessThanOrEqual(layout.height);
+    }
+  });
+
   it('стежка: 7 відрізків до світів + хаб; кожен починається в точці попереднього вузла й закінчується в цільовому', () => {
     expect(layout.trail.map((t) => t.to).sort()).toEqual([...WORLD_IDS].sort());
     for (const seg of layout.trail) {
@@ -83,7 +95,9 @@ describe('портретна розкладка', () => {
     for (let w = 1; w < 7; w++) {
       expect(nodes[`w${w + 1}` as 'w1'].y, `w${w + 1} вище за w${w}`).toBeLessThan(nodes[`w${w}` as 'w1'].y);
     }
-    expect(nodes.base.y).toBe(nodes.hub.y);
+    // хаб трохи нижче за базу — щоб замок не закривав підпис W1 над ним
+    expect(nodes.hub.y - nodes.base.y).toBeGreaterThanOrEqual(0);
+    expect(nodes.hub.y - nodes.base.y).toBeLessThanOrEqual(30);
     expect(nodes.base.y).toBeGreaterThan(nodes.w1.y);
   });
 

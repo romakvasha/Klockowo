@@ -80,7 +80,7 @@ const portraitNodes: MapLayout['nodes'] = {
   w2: { x: LEFT, y: row(5) },
   w1: { x: RIGHT, y: row(6) },
   base: { x: LEFT, y: row(7) },
-  hub: { x: RIGHT, y: row(7) },
+  hub: { x: RIGHT, y: row(7) + 24 }, // нижче за базу: над ним в тій самій колонці — підпис W1 (інші сусіди по колонці — через ряд)
 };
 
 const portraitBase: Omit<MapLayout, 'trail'> = {

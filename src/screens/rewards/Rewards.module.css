@@ -45,6 +45,48 @@
   flex: none;
 }
 
+/* телефон: «Dalej» завжди на екрані — менші цуценята й скриня, а боком кнопка стоїть праворуч */
+@media (max-width: 599px) and (orientation: portrait) {
+  .doneStage [style*='--fig-h'] {
+    --fig-h: clamp(96px, calc(var(--kl-vh) * .36 - 100px), 190px) !important;
+  }
+
+  .chest img {
+    max-width: min(40vw, calc(var(--kl-vh) * .4 - 110px));
+  }
+
+  .chest .building {
+    max-height: calc(var(--kl-vh) * .4 - 64px);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .done {
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .doneStage {
+    flex-wrap: nowrap;
+  }
+
+  .doneStage [style*='--fig-h'] {
+    --fig-h: min(calc(var(--kl-vw) * .2), calc(var(--kl-vh) - 110px), 190px) !important;
+  }
+
+  .chest img {
+    max-width: calc(var(--kl-vw) * .19);
+  }
+
+  .chest .building {
+    max-width: calc(var(--kl-vw) * .15);
+  }
+
+  .next {
+    margin-top: 0;
+  }
+}
+
 /* Album z naklejkami і Odznaki */
 .page {
   display: flex;
