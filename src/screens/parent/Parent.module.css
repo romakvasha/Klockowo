@@ -64,7 +64,7 @@
 
 .facts {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 24px;
   margin: 0;
 }
@@ -147,7 +147,7 @@
 
 .bars {
   display: flex;
-  gap: 10px;
+  gap: clamp(4px, 1.5vw, 10px);
   align-items: flex-end;
   margin: 0;
   padding: 0;
@@ -159,11 +159,12 @@
   flex-direction: column;
   gap: 2px;
   align-items: center;
-  min-width: 40px;
+  flex: 0 1 46px;
+  min-width: 0;
 }
 
 .bar {
-  width: 28px;
+  width: min(28px, 100%);
   background: var(--kl-w3-500);
   border: 2px solid var(--kl-ink);
   border-radius: 6px 6px 0 0;
@@ -176,6 +177,14 @@
 .barDay {
   font-size: 16px;
   color: var(--kl-ink-soft);
+  white-space: nowrap;
+}
+
+/* телефон: сім днів поруч без прокрутки вбік */
+@media (max-width: 480px) {
+  .barDay {
+    font-size: clamp(12px, 3.6vw, 14px);
+  }
 }
 
 .field {

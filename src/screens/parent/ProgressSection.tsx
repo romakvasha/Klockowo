@@ -25,7 +25,7 @@ export function ProgressSection({ progress, t, lang }: { progress: ProfileProgre
             <li key={m.day} className={styles.barItem}>
               <span className={styles.bar} style={{ height: `${Math.max(4, (m.minutes / maxMinutes) * 72)}px` }} aria-hidden="true" />
               <span className={styles.barValue}>{m.minutes}</span>
-              <span className={styles.barDay}>{m.day.slice(5)}</span>
+              <span className={styles.barDay}>{`${m.day.slice(8)}.${m.day.slice(5, 7)}`}</span>
             </li>
           ))}
         </ol>
