@@ -49,6 +49,14 @@
   }
 }
 
+/* альбом до 1150 px (iPad): картки цуценят звужуються, щоб поруч помістились Kubik (180) і «Gotowe» (192) */
+@media (max-width: 1150px) and (orientation: landscape) {
+  :root {
+    --kl-pup-gap: 16px;
+    --kl-pup-card: clamp(112px, calc((100vw - 420px) / 4), 176px);
+  }
+}
+
 /* 768×1024 портрет: Kubik 120 px (BRIEF §12) */
 @media (max-width: 899px) and (orientation: portrait) {
   :root {
