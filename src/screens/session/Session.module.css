@@ -113,8 +113,8 @@
     gap: 32px;
   }
 
-  .screen [style*='--rig-h'] {
-    --rig-h: min(280px, calc(var(--kl-vh) - 64px)) !important;
+  .screen [style*='--fig-h'] {
+    --fig-h: min(260px, calc(var(--kl-vh) - 64px)) !important;
   }
 
   .house {

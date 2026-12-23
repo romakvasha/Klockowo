@@ -54,6 +54,21 @@
   }
 }
 
+/* телефон боком у браузері (740×300) */
+@media (max-height: 340px) {
+  .loading {
+    padding-block: 12px;
+  }
+
+  .logo {
+    width: 58vh;
+  }
+
+  .tower {
+    width: 48px;
+  }
+}
+
 /* видимий лише екранним дикторам */
 .live {
   position: absolute;

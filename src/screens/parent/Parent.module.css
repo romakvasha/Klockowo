@@ -306,6 +306,13 @@
   }
 }
 
+/* телефон боком у браузері (740×300): клавіатура 4 ряди по 64 px уся на екрані */
+@media (max-height: 330px) and (orientation: landscape) {
+  .gate {
+    padding-block: 4px;
+  }
+}
+
 /* Profile, підтвердження */
 .profileList {
   display: flex;
