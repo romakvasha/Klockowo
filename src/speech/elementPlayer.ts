@@ -5,7 +5,7 @@ import { cacheClip, loadLimitMs, noteTimeout, prefetchClip } from './clipCache';
 import { wavOf } from './wav';
 
 /** Те з HTMLAudioElement, що потрібне програвачу (у тестах — підробка). */
-export type AudioElementLike = Pick<HTMLAudioElement, 'src' | 'volume' | 'playbackRate' | 'duration' | 'currentTime' | 'paused' | 'play' | 'pause' | 'onended' | 'onerror' | 'onplaying'>;
+export type AudioElementLike = Pick<HTMLAudioElement, 'src' | 'volume' | 'muted' | 'playbackRate' | 'duration' | 'currentTime' | 'paused' | 'play' | 'pause' | 'onended' | 'onerror' | 'onplaying'>;
 
 /** Тиша на краях записів, яку Web Audio не грає (середнє): на стільки коротша пауза після <audio>. */
 export const CLIP_SILENCE_MS = 110;
@@ -29,8 +29,9 @@ export function elementPlayer(create: () => AudioElementLike = () => new Audio()
   const audio = (): AudioElementLike => {
     if (!element) {
       element = create();
-      element.onplaying = () => {
-        allowed = true;
+      const el = element;
+      el.onplaying = () => {
+        if (!el.muted) allowed = true; // беззвучно iOS грає й без дотику — це ще не дозвіл
       };
     }
     return element;
@@ -66,7 +67,8 @@ export function elementPlayer(create: () => AudioElementLike = () => new Audio()
         el.onended = () => end(() => resolve(CLIP_SILENCE_MS));
         el.onerror = () => fail('clip-error', '<audio>: помилка файла');
         el.src = url; // спершу src: він скидає темп
-        el.volume = volume;
+        el.volume = volume; // на iPhone та iPad не діє (там гучність — кнопками пристрою), а muted діє: «Mowa 0%» — тиша
+        el.muted = volume <= 0;
         el.playbackRate = rate;
         timer = setTimeout(() => fail('clip-timeout', '<audio>: не почав грати'), loadLimitMs());
         el.play().then(
@@ -94,6 +96,7 @@ export function elementPlayer(create: () => AudioElementLike = () => new Audio()
       const el = audio();
       if (allowed || !el.paused) return;
       el.src = quiet ??= silence();
+      el.muted = false;
       el.play().catch(() => undefined);
     },
   };

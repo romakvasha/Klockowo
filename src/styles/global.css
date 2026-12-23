@@ -1,7 +1,18 @@
+/* Дві руки на екрані не збільшують гру щипком (app/pinch.ts). Щипок лишається у Strefa rodzica (data-adult) і там, де екран уже збільшено. */
+:root {
+  --kl-touch: pan-x pan-y;
+}
+
+:root:has([data-adult]),
+:root[data-zoomed] {
+  --kl-touch: manipulation;
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  touch-action: var(--kl-touch); /* для кожного елемента — щоб діяло й усередині прокрутки (мапа, альбом) */
 }
 
 html {
@@ -24,11 +35,11 @@ body {
   line-height: 1.3;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  /* дитина тримає палець довго й б'є двічі: без меню картинки (iPhone), виділення тексту й збільшення екрана (app/longPress.ts — те саме для Android) */
+  /* дитина тримає палець довго й б'є двічі: без меню картинки (iPhone) і виділення тексту (app/longPress.ts — те саме для Android);
+     збільшення екрана подвійним дотиком вимикає --kl-touch */
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: manipulation;
   /* безпечні зони телефона (вирізи, жести) */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }

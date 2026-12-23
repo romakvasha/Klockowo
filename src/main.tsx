@@ -8,6 +8,8 @@ import './styles/motion.css';
 import './styles/brick.css';
 import { App } from './app/App';
 import { installLongPressGuard } from './app/longPress';
+import { installMultiTouch } from './app/multiTouch';
+import { installPinchGuard } from './app/pinch';
 import { installAudioUnlock } from './speech/unlock';
 import { registerOffline } from './app/registerOffline';
 import { setLanguage } from './speech/language';
@@ -20,6 +22,10 @@ if (!root) throw new Error('#root not found');
 installAudioUnlock();
 // Довгий дотик по картинці не відкриває меню браузера
 installLongPressGuard();
+// Дві руки на екрані: дотик не губиться
+installMultiTouch();
+// …і не збільшує гру щипком
+installPinchGuard();
 // Офлайн: service worker лише в production-збірці
 registerOffline();
 // Мова гри — ще до першого рендеру, щоб перший екран був одразу потрібною мовою (польська за замовчуванням)

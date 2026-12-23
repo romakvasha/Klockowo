@@ -2,6 +2,7 @@ import { Slider } from '../../components/ui/Slider';
 import { Toggle } from '../../components/ui/Toggle';
 import { WORLD_KEYS } from '../../curriculum/worlds';
 import type { PanelText } from '../../parent/text';
+import { isAppleTouch } from '../../speech/clipPlayer';
 import { PRAISE } from '../../speech/lines';
 import { MUSIC_ENABLED } from '../../speech/music';
 import { tts } from '../../speech/tts';
@@ -56,6 +57,7 @@ export function SettingsSection({ t }: { t: PanelText }) {
 
       <h3 className={styles.worldTitle}>{s.volume}</h3>
       <Slider label={s.speech} value={pct(settings.volumes.speech)} min={0} max={100} step={5} valueText={`${pct(settings.volumes.speech)}%`} onChange={(v) => update({ volumes: { speech: v / 100 } })} onCommit={sample} />
+      {isAppleTouch() && <p className={styles.muted}>{s.speechNoteApple}</p>}
       <Slider label={s.effects} value={pct(settings.volumes.effects)} min={0} max={100} step={5} valueText={`${pct(settings.volumes.effects)}%`} onChange={(v) => update({ volumes: { effects: v / 100 } })} />
       {MUSIC_ENABLED && (
         <Slider label={s.music} value={pct(settings.volumes.music)} min={0} max={100} step={5} valueText={`${pct(settings.volumes.music)}%`} onChange={(v) => update({ volumes: { music: v / 100 } })} />

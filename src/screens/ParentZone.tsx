@@ -25,7 +25,7 @@ export function ParentZone() {
   if (!profile) return <Navigate to="/start" replace />;
 
   return (
-    <main className={styles.zone} lang={lang}>
+    <main className={styles.zone} lang={lang} data-adult>
       <header className={styles.header}>
         <h1 className={styles.zoneTitle}>{t.title}</h1>
         <div className={styles.lang} role="group" aria-label={t.language}>

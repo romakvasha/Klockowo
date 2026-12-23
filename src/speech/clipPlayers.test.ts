@@ -128,7 +128,7 @@ describe('createClipPlayer: два програвачі', () => {
 
 describe('elementPlayer (<audio>)', () => {
   const setup = (play: () => Promise<void> = () => Promise.resolve()) => {
-    const el = { src: '', volume: 1, playbackRate: 1, duration: NaN, currentTime: 0, paused: true, onended: null, onerror: null, onplaying: null } as unknown as AudioElementLike & { paused: boolean; duration: number };
+    const el = { src: '', volume: 1, muted: false, playbackRate: 1, duration: NaN, currentTime: 0, paused: true, onended: null, onerror: null, onplaying: null } as unknown as AudioElementLike & { paused: boolean; duration: number };
     let plays = 0;
     el.play = () => {
       plays++;
@@ -152,6 +152,21 @@ describe('elementPlayer (<audio>)', () => {
     expect(p.leftMs()).toBeCloseTo(1000);
     fire(el.onended);
     await expect(p.done).resolves.toBe(CLIP_SILENCE_MS);
+  });
+
+  it('«Mowa 0%» — без звуку й на iPhone, де volume не діє; беззвучне відтворення ще не дозвіл грати без дотику', () => {
+    const { el, player, plays } = setup();
+    player.play('a.mp3', { volume: 0, rate: 1 }).stop();
+    expect(el.muted).toBe(true);
+    fire(el.onplaying);
+    player.unlock();
+    expect(el).toMatchObject({ src: 'silence', muted: false });
+    expect(plays()).toBe(2);
+    fire(el.onplaying);
+    player.play('b.mp3', NORMAL).stop();
+    expect(el.muted).toBe(false);
+    player.unlock(); // тепер дозволено: зайвої тиші немає
+    expect(plays()).toBe(3);
   });
 
   it('без дотику (iOS) — clip-rejected; зіпсований файл — clip-error', async () => {

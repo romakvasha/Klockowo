@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // tokens.css і brick.css читають тести узгодженості (кольори світів, пресети цеглинок); решту CSS Vitest замінює порожнім рядком
-    css: { include: [/styles[\\/](tokens|brick)\.css/] },
+    // tokens.css, brick.css і global.css читають тести узгодженості (кольори світів, пресети цеглинок, щипок); решту CSS Vitest замінює порожнім рядком
+    css: { include: [/styles[\\/](tokens|brick|global)\.css/] },
   },
 }));

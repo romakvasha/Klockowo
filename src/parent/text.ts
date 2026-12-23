@@ -24,7 +24,7 @@ export interface PanelText {
   difficulties: { none: string; confuses: (a: number, b: number) => string; countsAll: string; flagged: string };
   settings: {
     sessionLength: string; minutesUnit: string; speechRate: string; slower: string; faster: string;
-    volume: string; speech: string; effects: string; music: string; reduceMotion: string; extraTasks: string; unlockWorld: string; unlockNote: string;
+    volume: string; speech: string; speechNoteApple: string; effects: string; music: string; reduceMotion: string; extraTasks: string; unlockWorld: string; unlockNote: string;
     /** «Głos bez internetu» (V10h): завантажити всі записи мови гри; megabytes — скільки ще лишилося. */
     offlineVoice: { label: string; note: string; download: (megabytes: number) => string; downloading: (percent: number) => string; ready: string; failed: string };
   };
@@ -95,7 +95,8 @@ const PL: PanelText = {
   },
   settings: {
     sessionLength: 'Długość sesji', minutesUnit: 'min', speechRate: 'Tempo mowy',
-    slower: 'Wolniej', faster: 'Szybciej', volume: 'Głośność', speech: 'Mowa', effects: 'Efekty', music: 'Muzyka', reduceMotion: 'Mniej animacji',
+    slower: 'Wolniej', faster: 'Szybciej', volume: 'Głośność', speech: 'Mowa', effects: 'Efekty',
+    speechNoteApple: 'Na iPhonie i iPadzie głośność mowy zmieniają przyciski urządzenia. Suwak na 0% wyłącza mowę.', music: 'Muzyka', reduceMotion: 'Mniej animacji',
     extraTasks: 'Zadania dodatkowe ★', unlockWorld: 'Odblokuj świat ręcznie', unlockNote: 'Dziecko może wejść do świata bez ukończenia poprzedniego.',
     // [do sprawdzenia] — рядків «Głos bez internetu» у брифі немає
     offlineVoice: {
@@ -145,7 +146,8 @@ const UK: PanelText = {
   },
   settings: {
     sessionLength: 'Тривалість сесії', minutesUnit: 'хв', speechRate: 'Темп мовлення',
-    slower: 'Повільніше', faster: 'Швидше', volume: 'Гучність', speech: 'Мовлення', effects: 'Ефекти', music: 'Музика', reduceMotion: 'Менше анімацій',
+    slower: 'Повільніше', faster: 'Швидше', volume: 'Гучність', speech: 'Мовлення', effects: 'Ефекти',
+    speechNoteApple: 'На iPhone та iPad гучність мовлення змінюють кнопки пристрою. Повзунок на 0% вимикає мовлення.', music: 'Музика', reduceMotion: 'Менше анімацій',
     extraTasks: 'Додаткові завдання ★', unlockWorld: 'Відкрити світ вручну', unlockNote: 'Дитина зможе зайти у світ, не пройшовши попередній.',
     offlineVoice: {
       label: 'Голос без інтернету',
@@ -194,7 +196,8 @@ const EN: PanelText = {
   },
   settings: {
     sessionLength: 'Session length', minutesUnit: 'min', speechRate: 'Speech rate',
-    slower: 'Slower', faster: 'Faster', volume: 'Volume', speech: 'Speech', effects: 'Effects', music: 'Music', reduceMotion: 'Less animation',
+    slower: 'Slower', faster: 'Faster', volume: 'Volume', speech: 'Speech', effects: 'Effects',
+    speechNoteApple: 'On iPhone and iPad, the device buttons change the speech volume. The slider at 0% turns speech off.', music: 'Music', reduceMotion: 'Less animation',
     extraTasks: 'Extra tasks ★', unlockWorld: 'Unlock a world manually', unlockNote: 'The child can enter the world without finishing the previous one.',
     offlineVoice: {
       label: 'Voice without internet',
