@@ -8,6 +8,7 @@
 //     --scale=2                               щільність пікселів (чіткіше дрібні деталі)
 //     --touch                                 емуляція телефона (mobile + touch)
 //     --insets=верх,право,низ,ліво             безпечні зони (iPhone з вирізом боком: 0,47,21,47; вертикально: 47,0,34,0)
+//     --cpu=4                                 сповільнити процесор у стільки разів (слабкий телефон) — для вимірів плавності в --json
 //     --reduce | --dark                       prefers-reduced-motion / prefers-color-scheme: dark
 //     --wait=1200                             скільки мс чекати після завантаження (рендер React, шрифти)
 //     --json=js                               виконати JS на сторінці й вивести результат (до взаємодій)
@@ -114,6 +115,7 @@ try {
   await evaluate('document.fonts.ready.then(() => true)');
   await sleep(num(args.wait, 1200));
 
+  if (args.cpu) await send('Emulation.setCPUThrottlingRate', { rate: num(args.cpu, 1) });
   if (args.json) console.log(JSON.stringify(await evaluate(args.json), null, 2));
 
   const tabs = num(args.tab, 0);
