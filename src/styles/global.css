@@ -24,6 +24,11 @@ body {
   line-height: 1.3;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* дитина тримає палець довго й б'є двічі: без меню картинки (iPhone), виділення тексту й збільшення екрана (app/longPress.ts — те саме для Android) */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
   /* безпечні зони телефона (вирізи, жести) */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -44,6 +49,13 @@ h3 {
 button {
   font: inherit;
   color: inherit;
+}
+
+input,
+textarea,
+select {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 img,

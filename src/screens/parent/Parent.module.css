@@ -10,6 +10,9 @@
   font: 400 var(--kl-fs-parent) / 1.5 var(--kl-font-ui);
   color: var(--kl-ink);
   background: var(--kl-neutral-100, #F5F3FA);
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .header {
