@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import manifestPl from '../../../public/audio/pl/manifest.json?raw';
 import { clipKey, splitSentences } from '../../speech/clips';
 import { setLanguage } from '../../speech/language';
 import { templateOf } from '../../speech/voice/templates';
+import { voiceSentence } from '../../speech/voice/voicing';
 import { allSentences, type SentenceMap } from './domain';
 import { playJourneys } from './journey';
 
@@ -32,6 +34,12 @@ for (const lang of ['pl', 'uk'] as const) {
       expect(fixed.length).toBeGreaterThan(80);
       expect(fixed.length).toBeLessThan(110);
       expect(all.size).toBeGreaterThan(20_000);
+    });
+
+    // Українській ще бракує сталих реплік (V10j): тоді список тут має спорожніти, а мова — стати в один ряд із польською
+    it.runIf(lang === 'pl')('кожне речення можна сказати записами — браузерний голос не потрібен', () => {
+      const { clips } = JSON.parse(manifestPl) as { clips: Record<string, string> };
+      expect([...all.keys()].filter((sentence) => voiceSentence(lang, clips, sentence) === null)).toEqual([]);
     });
   });
 }
