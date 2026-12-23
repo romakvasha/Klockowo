@@ -5,7 +5,7 @@
 //  • на «економії трафіку» сама нічого не качає.
 // Записи, яких у новому маніфесті немає, із кешу прибираються. Без service worker (npm run dev, http без https) — phase 'off'.
 
-/** Записи мови гри: тека, адреси (найчутніші — першими, їх `core`) і вага всіх. */
+/** Записи мови гри (її тека — `dir`) і пісенька перерви: адреси, найчутніші — першими (їх `core`), і вага всіх. */
 export interface Pack {
   dir: string;
   urls: readonly string[];
@@ -24,8 +24,8 @@ export interface PackState {
 export interface PackEnv {
   /** Дочекатися service worker: він і кладе записи в кеш. */
   controlled(): Promise<void>;
-  /** Адреси записів теки `dir`, які вже в кеші (інша мова й пісенька перерви — в інших теках). */
-  cached(dir: string): Promise<readonly string[]>;
+  /** Адреси всього, що вже в кеші голосу (і записів іншої мови). */
+  cached(): Promise<readonly string[]>;
   forget(urls: readonly string[]): Promise<void>;
   /** Завантажити запис (у кеш — service worker); виняток — не вдалося. */
   fetch(url: string): Promise<void>;
@@ -63,12 +63,12 @@ export function createVoicePack(env: PackEnv): VoicePack {
     for (const listener of [...listeners]) listener();
   };
 
-  /** Яких записів ще немає в кеші; зайві — прибрати. */
+  /** Яких записів ще немає в кеші; зайві записи цієї мови — прибрати. */
   async function check(): Promise<string[]> {
     const { dir, urls } = pack;
     const wanted = new Set(urls);
-    const have = new Set(await env.cached(dir));
-    const stale = [...have].filter((url) => !wanted.has(url));
+    const have = new Set(await env.cached());
+    const stale = [...have].filter((url) => url.startsWith(dir) && !wanted.has(url));
     if (stale.length > 0) await env.forget(stale);
     const absent = urls.filter((url) => !have.has(url));
     if (urls === pack.urls) patch({ ready: urls.length - absent.length });

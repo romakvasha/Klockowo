@@ -14,8 +14,10 @@ export interface SongPart {
   lines: readonly string[];
 }
 
-/** Файл пісні (public/audio/song; офлайн — кеш голосу `klockowo-voice`, vite.config.ts). */
+/** Файл пісні (public/audio/song; офлайн — кеш голосу `klockowo-voice`, vite.config.ts; докачується разом із записами мови, speech/voicePack.ts). */
 export const SONG_FILE = 'audio/song/kubik-liczy-do-dziesieciu.mp3';
+/** Вага файла — для «скільки ще завантажити» у Strefa rodzica. */
+export const SONG_BYTES = 3_618_073;
 
 /** Кінець співу, с (далі — лише програш до кінця файла, 150 с). */
 export const SONG_END = 147.5;

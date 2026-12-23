@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createVoicePack, type PackEnv } from './voicePack';
 
-const PACK = { dir: '', urls: ['a', 'b', 'c', 'd'], core: 2, bytes: 1000 };
+const PACK = { dir: 'pl/', urls: ['pl/a', 'pl/b', 'pl/c', 'song'], core: 2, bytes: 1000 };
 const MIN = 60_000;
 
 function setup(network: ReturnType<PackEnv['network']> = 'unknown', have: string[] = []) {
@@ -10,7 +10,7 @@ function setup(network: ReturnType<PackEnv['network']> = 'unknown', have: string
     cache, broken: new Set<string>(), fetched: [] as string[], persisted: 0, full: Infinity,
     env: {
       controlled: () => Promise.resolve(),
-      cached: async (dir) => [...cache].filter((url) => url.startsWith(dir)),
+      cached: async () => [...cache],
       forget: async (urls) => urls.forEach((url) => cache.delete(url)),
       fetch: async (url) => {
         t.fetched.push(url);
@@ -33,14 +33,14 @@ afterEach(() => {
 
 describe('voicePack', () => {
   it('після старту докачує лише найчутніші; зайве зі старого маніфеста прибирає', async () => {
-    const { pack, fetched, cache } = setup('unknown', ['a', 'old']);
+    const { pack, fetched, cache } = setup('unknown', ['pl/a', 'pl/old', 'uk/x']);
     pack.use(PACK);
     await vi.advanceTimersByTimeAsync(0);
     expect(pack.getState()).toEqual({ phase: 'idle', total: 4, ready: 1, bytes: 1000 });
     expect(fetched).toEqual([]); // перші секунди — для гри
     await vi.advanceTimersByTimeAsync(MIN);
-    expect(fetched).toEqual(['b']);
-    expect([...cache]).toEqual(['a', 'b']);
+    expect(fetched).toEqual(['pl/b']);
+    expect([...cache]).toEqual(['pl/a', 'uk/x', 'pl/b']);
     expect(pack.getState().ready).toBe(2);
   });
 
@@ -48,7 +48,7 @@ describe('voicePack', () => {
     const wifi = setup('free');
     wifi.pack.use(PACK);
     await vi.advanceTimersByTimeAsync(MIN);
-    expect(wifi.fetched).toEqual(['a', 'b', 'c', 'd']);
+    expect(wifi.fetched).toEqual(['pl/a', 'pl/b', 'pl/c', 'song']);
     const saver = setup('saver');
     saver.pack.use(PACK);
     await vi.advanceTimersByTimeAsync(MIN);
@@ -56,7 +56,7 @@ describe('voicePack', () => {
   });
 
   it('кнопка: докачує решту з поступом і просить не прибирати кеш', async () => {
-    const { pack, t, fetched } = setup('saver', ['a']);
+    const { pack, t, fetched } = setup('saver', ['pl/a']);
     pack.use(PACK);
     await vi.advanceTimersByTimeAsync(0);
     const seen: string[] = [];
@@ -64,7 +64,7 @@ describe('voicePack', () => {
     pack.downloadAll();
     pack.downloadAll(); // подвійний дотик
     await vi.advanceTimersByTimeAsync(MIN);
-    expect(fetched.sort()).toEqual(['b', 'c', 'd']);
+    expect(fetched.sort()).toEqual(['pl/b', 'pl/c', 'song']);
     expect(seen[0]).toBe('downloading 1');
     expect(pack.getState()).toMatchObject({ phase: 'idle', ready: 4 });
     expect(t.persisted).toBe(1);
@@ -74,7 +74,7 @@ describe('voicePack', () => {
     const { pack, t, fetched } = setup('saver');
     pack.use(PACK);
     await vi.advanceTimersByTimeAsync(0);
-    t.broken.add('c');
+    t.broken.add('song');
     pack.downloadAll();
     await vi.advanceTimersByTimeAsync(MIN);
     expect(pack.getState().phase).toBe('failed');
@@ -82,7 +82,7 @@ describe('voicePack', () => {
     fetched.length = 0;
     pack.downloadAll();
     await vi.advanceTimersByTimeAsync(MIN);
-    expect(fetched).toEqual(['c']);
+    expect(fetched).toEqual(['song']);
     expect(pack.getState()).toMatchObject({ phase: 'idle', ready: 4 });
 
     const small = setup('saver');
@@ -100,8 +100,8 @@ describe('voicePack', () => {
     await vi.advanceTimersByTimeAsync(8000 + 150);
     pack.use({ dir: 'uk/', urls: ['uk/x', 'uk/y'], core: 2, bytes: 5 });
     await vi.advanceTimersByTimeAsync(MIN);
-    expect(fetched).toEqual(['a', 'b', 'uk/x', 'uk/y']);
-    expect([...cache]).toEqual(['a', 'b', 'uk/x', 'uk/y']);
+    expect(fetched).toEqual(['pl/a', 'pl/b', 'uk/x', 'uk/y']);
+    expect([...cache]).toEqual(['pl/a', 'pl/b', 'uk/x', 'uk/y']);
     expect(pack.getState()).toEqual({ phase: 'idle', total: 2, ready: 2, bytes: 5 });
   });
 

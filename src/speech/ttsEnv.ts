@@ -1,4 +1,5 @@
 // Справжній браузер для tts.ts (у тестах — ttsFakes.ts).
+import { SONG_BYTES, SONG_FILE } from '../session/breakSong';
 import { clipUrl, loadClipManifest } from './clips';
 import { fetchClip } from './clipCache';
 import { createClipPlayer, isAppleTouch } from './clipPlayer';
@@ -33,7 +34,8 @@ export function browserEnv(): TtsEnv {
             pack: (l, m) => {
               const dir = new URL(`${base}audio/${l}/`, location.href).href;
               const files = new Set([...(m.core ?? []), ...Object.values(m.clips)]);
-              voicePack.use({ dir, urls: [...files].map((file) => `${dir}${file}.mp3`), core: m.core?.length ?? 0, bytes: m.bytes ?? 0 });
+              const song = new URL(SONG_FILE, location.href).href;
+              voicePack.use({ dir, urls: [...[...files].map((file) => `${dir}${file}.mp3`), song], core: m.core?.length ?? 0, bytes: (m.bytes ?? 0) + SONG_BYTES });
             },
           },
   };

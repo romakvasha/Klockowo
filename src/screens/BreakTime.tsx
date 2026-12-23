@@ -44,6 +44,7 @@ export function BreakTime() {
   const play = () => {
     const a = audio.current;
     if (!a) return;
+    if (a.error) a.load(); // файл не завантажився (мережа) — пробуємо ще раз
     a.play().then(
       () => setBlocked(false),
       () => setBlocked(true), // браузер не дав звук без дотику (iOS) — дитина натисне ▶

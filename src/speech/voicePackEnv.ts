@@ -13,10 +13,10 @@ const env: PackEnv = {
       if (sw?.controller) resolve();
       else sw?.addEventListener('controllerchange', () => resolve(), { once: true }); // перший візит: service worker ще ставиться
     }),
-  cached: async (dir) => {
+  cached: async () => {
     void caches.delete(OLD_CACHE);
     const requests = await (await caches.open(CACHE)).keys();
-    return requests.map((request) => request.url).filter((url) => url.startsWith(dir));
+    return requests.map((request) => request.url);
   },
   forget: async (urls) => {
     const cache = await caches.open(CACHE);

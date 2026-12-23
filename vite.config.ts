@@ -31,7 +31,8 @@ export default defineConfig(({ mode }) => ({
         workbox: {
           // webp — картинки v2, які імпортує код (персонажі, тваринки, острови, скрині, споруди). Фони світів і доріжок (bg-*, path-*, ≈ 3 МБ) —
           // не в першому завантаженні: кешуються, коли з'являються, а світ, у який дитина заходить, підвантажується наперед (map/art.ts prefetchWorldArt)
-          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,woff,json,mp3,ogg,wav}'],
+          // (старі .woff не потрібні: де є service worker, там є й woff2)
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json}'],
           // Записаний голос (тисячі mp3, десятки МБ) — не в першому завантаженні: файли кешуються, коли звучать, а найчутніші
           // тихо докачуються після старту (speech/clipCache.ts). Маніфест записів — частина збірки (assets/pl-*.json, V10h), тож завжди відповідає коду.
           globIgnores: ['audio/**', 'assets/bg-*.webp', 'assets/path-*.webp'],
