@@ -60,7 +60,11 @@ export function setNumberWords(next: ((n: number, gender: Gender) => string) | n
 
 /** Число словами: 0–100. Без іменника рід не потрібен (за замовчуванням чоловічий — «jeden, dwa, trzy»). Мовою гри: інша мова підставляє свої слова. */
 export function numberWords(n: number, gender: Gender = 'm'): string {
-  if (localized) return localized(n, gender);
+  return (localized ?? plNumberWords)(n, gender);
+}
+
+/** Те саме завжди польською (правила голосу, speech/voice). */
+export function plNumberWords(n: number, gender: Gender = 'm'): string {
   assertCount(n);
   if (n === 100) return 'sto';
   if (n >= 20) {
