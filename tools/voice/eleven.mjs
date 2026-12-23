@@ -49,10 +49,10 @@ export function rejectedField(detail, body) {
 /**
  * Озвучує текст: { audio: mp3 (Buffer), cost: витрачені кредити з відповіді або null }. `context` — сусідній текст для природної
  * інтонації (previous_text / next_text): він не озвучується. Якщо модель не приймає необов'язкове поле (422), прибираємо його
- * (по одному, з попередженням) і далі не надсилаємо. 429 і 5xx — повтор із паузою.
+ * (по одному, з попередженням) і далі не надсилаємо. 429 і 5xx — повтор із паузою. `timestamps` — ще й мітки часу символів (alignment).
  */
-export async function synthesize({ key, voiceId, text, lang, config, context = {} }) {
-  const url = `${API}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${config.output_format}`;
+export async function synthesize({ key, voiceId, text, lang, config, context = {}, timestamps = false }) {
+  const url = `${API}/v1/text-to-speech/${encodeURIComponent(voiceId)}${timestamps ? '/with-timestamps' : ''}?output_format=${config.output_format}`;
   const body = {
     text,
     model_id: config.model,
@@ -66,12 +66,17 @@ export async function synthesize({ key, voiceId, text, lang, config, context = {
   for (let attempt = 1; attempt <= 8; attempt++) {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: timestamps ? 'application/json' : 'audio/mpeg' },
       body: JSON.stringify(body),
     });
     if (res.ok) {
-      const cost = Number(res.headers.get('character-cost'));
-      return { audio: Buffer.from(await res.arrayBuffer()), cost: Number.isFinite(cost) && cost > 0 ? cost : null };
+      const said = Number(res.headers.get('character-cost'));
+      const cost = Number.isFinite(said) && said > 0 ? said : null;
+      if (timestamps) {
+        const data = await res.json();
+        return { audio: Buffer.from(data.audio_base64, 'base64'), cost, alignment: data.alignment ?? null };
+      }
+      return { audio: Buffer.from(await res.arrayBuffer()), cost };
     }
     const detail = await res.text();
     const drop = res.status === 422 ? rejectedField(detail, body) : undefined;
