@@ -23,7 +23,8 @@ import styles from './Start.module.css';
 type Phase = 'play' | 'who';
 
 /** Start (BRIEF §6.2): спершу лише велика «Graj!» — перший дотик вмикає звук. Далі: профілів немає → Twój piesek; один → одразу мапа;
- *  кілька → голос «Kto dziś gra?» і до 4 аватарів (дотик відкриває мапу). З мапи аватар веде сюди одразу до вибору (`state.pick`). */
+ *  кілька → голос «Kto dziś gra?» і до 4 аватарів (дотик відкриває мапу). З мапи сюди веде аватар: профілів кілька — одразу до вибору
+ *  (`state.pick`), один — до «Graj!». Кнопки мови видно завжди. */
 export function Start() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,7 +61,7 @@ export function Start() {
       <HoldToConfirm className={styles.gear} label={PARENT_GEAR_LABEL} onConfirm={() => navigate('/parent-gate')}>
         <Icon name="gear" />
       </HoldToConfirm>
-      {phase === 'play' && <LanguagePicker />}
+      <LanguagePicker />
 
       <header className={styles.top}>
         <Logo />

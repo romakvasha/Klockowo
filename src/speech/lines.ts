@@ -37,6 +37,7 @@ const PL_LABELS = {
   badges: 'Odznaki',
   base: 'Baza Drużyny', // тло екрана Start
   baseShort: 'Baza', // табличка бази на Mapa przygody
+  startScreen: 'Ekran startowy i język', // аватар на мапі, коли профіль один (aria-label) [do sprawdzenia]
   abacus: 'liczydło', // рахівниця на 20 (BRIEF §10)
   placeTens: 'dziesiątki', // мат «dziesiątki | jedności»
   placeOnes: 'jedności',

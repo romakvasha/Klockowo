@@ -1,37 +1,13 @@
-import { useEffect } from 'react';
-import { pickerLanguages, useLanguage } from '../../speech/language';
-import { LANG_BCP47, LANG_CODES, LANG_NATIVE_NAMES, type Lang } from '../../speech/langCode';
-import { tts } from '../../speech/tts';
-import { useAppStore } from '../../store';
+import { useGameLanguage } from '../../app/useGameLanguage';
+import { LANG_BCP47, LANG_CODES, LANG_NATIVE_NAMES } from '../../speech/langCode';
 import styles from './LanguagePicker.module.css';
-
-/** Мова, обрана щойно: після перемикання екран перемонтовується, і новий Start вимовляє її назву вже новим голосом. */
-let greet: Lang | null = null;
 
 /** Вибір мови гри на Start: «PL», «UA», «EN» — круглі кнопки, як шестерня батьків (дорослий елемент, 64 px); обрана — заливка й галочка
  *  (не лише колір). Дотик перемикає мову гри й мову панелі батьків; голос називає мову.
  *  Видно лише мови із записаним голосом (PICKER_LANGS: «PL», «UA»); англійська — під капотом. Якщо мова одна, перемикача не видно. */
 export function LanguagePicker() {
-  const current = useLanguage();
-  const update = useAppStore((s) => s.updateSettings);
-  const langs = pickerLanguages(current);
-
-  useEffect(() => {
-    if (greet !== current) return;
-    greet = null;
-    void tts.speak(LANG_NATIVE_NAMES[current], { interrupt: true });
-  }, [current]);
-
+  const { current, langs, choose } = useGameLanguage();
   if (langs.length < 2) return null;
-
-  const choose = (lang: Lang) => {
-    if (lang === current) {
-      void tts.speak(LANG_NATIVE_NAMES[lang], { interrupt: true });
-      return;
-    }
-    greet = lang;
-    update({ language: lang, panelLanguage: lang });
-  };
 
   return (
     <div className={styles.picker} role="group" aria-label={langs.map((l) => LANG_NATIVE_NAMES[l]).join(' · ')}>
@@ -43,7 +19,7 @@ export function LanguagePicker() {
           lang={LANG_BCP47[lang]}
           aria-label={LANG_NATIVE_NAMES[lang]}
           aria-pressed={lang === current}
-          onClick={() => choose(lang)}
+          onClick={() => choose(lang, true)}
         >
           <span aria-hidden="true">{LANG_CODES[lang]}</span>
           {lang === current && (

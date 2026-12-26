@@ -15,6 +15,8 @@ import { cssVars } from '../components/ui/cx';
 import { currentWorldId, isWorldComplete, isWorldUnlocked } from '../curriculum/progression';
 import type { WorldId } from '../curriculum/types';
 import { WORLD_IDS } from '../curriculum/worlds';
+import { pickerLanguages, useLanguage } from '../speech/language';
+import { LANG_CODES } from '../speech/langCode';
 import { BUTTONS, LABELS, PARENT_GEAR_LABEL, WORLD_NAMES, changePlayerLabel, type IslandState } from '../speech/lines';
 import { sfx } from '../speech/sfx';
 import { selectActiveProfile, selectActiveProgress, useAppStore } from '../store';
@@ -40,14 +42,15 @@ function Trail({ layout, unlocked }: { layout: MapLayout; unlocked: (world: Worl
 }
 
 /** Mapa przygody (BRIEF §6.4, полотно D1 S04): 7 островів уздовж стежки, «Plac Zabaw» і «Baza Drużyny». Заблоковані — сірий камінь із замком;
- *  Kubik на картингу стоїть біля поточного світу. Угорі: аватар, «Naklejki», шестерня (утримувати 3 с). Альбом — сцена 1280×720 за розміром
+ *  Kubik на картингу стоїть біля поточного світу. Угорі: аватар (веде на Start), «Naklejki», шестерня (утримувати 3 с). Альбом — сцена 1280×720 за розміром
  *  вікна; портрет — вертикальна стежка, що гортається. Загального лічильника кісточок немає. */
 export function AdventureMap() {
   const navigate = useNavigate();
   const viewport = useViewport();
   const profile = useAppStore(selectActiveProfile);
   const progress = useAppStore(selectActiveProgress);
-  const profileCount = useAppStore((s) => s.profiles.length);
+  const manyPlayers = useAppStore((s) => s.profiles.length > 1);
+  const language = useLanguage();
   const [shaking, setShaking] = useState<WorldId | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -108,22 +111,20 @@ export function AdventureMap() {
     <main className={styles.map} data-orientation={orientation}>
       <Backdrop src={null} />
       <header className={styles.chrome}>
-        {profileCount > 1 ? (
+        {/* дорога на Start: там гравці й мова — код поточної мови підказує, де її змінити */}
+        <div className={styles.player}>
           <AvatarButton
             size={72}
             profileName={profile.name}
-            aria-label={changePlayerLabel(profile.name)}
+            aria-label={manyPlayers ? changePlayerLabel(profile.name) : LABELS.startScreen}
             tint={PUP_TINTS[profile.pup]}
             style={cssVars({ '--size': 'var(--kl-btn)' })}
-            onClick={() => navigate('/start', { state: { pick: true } })}
+            onClick={() => navigate('/start', { state: { pick: manyPlayers } })}
           >
             <PlayerPup id={profile.pup} />
           </AvatarButton>
-        ) : (
-          <span className={styles.avatar} style={cssVars({ '--tint': `var(--kl-${PUP_TINTS[profile.pup]}-50)` })} aria-hidden="true">
-            <PlayerPup id={profile.pup} />
-          </span>
-        )}
+          {pickerLanguages(language).length > 1 && <span className={styles.langChip} aria-hidden="true">{LANG_CODES[language]}</span>}
+        </div>
         <div className={styles.right}>
           <IconButton icon="stickers" label={BUTTONS.stickers} onClick={() => navigate('/album')} />
           <HoldToConfirm label={PARENT_GEAR_LABEL} onConfirm={() => navigate('/parent-gate')}>

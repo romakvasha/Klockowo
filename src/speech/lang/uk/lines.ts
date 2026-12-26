@@ -8,6 +8,7 @@ const LABELS: LineTables['LABELS'] = {
   badges: 'Значки',
   base: 'База команди',
   baseShort: 'База',
+  startScreen: 'Перший екран і мова',
   abacus: 'рахівниця',
   placeTens: 'десятки',
   placeOnes: 'одиниці',

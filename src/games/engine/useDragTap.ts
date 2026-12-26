@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type TouchEvent } from 'react';
 import { IDLE, dragOffset, dragStep, zoneAt, type DragEvent, type DragState, type Point } from './dragTap';
 
 export interface UseDragTapOptions<Id extends string> {
@@ -22,6 +22,8 @@ export interface DragTap<Id extends string> {
     onPointerMove(e: PointerEvent<HTMLElement>): void;
     onPointerUp(e: PointerEvent<HTMLElement>): void;
     onPointerCancel(e: PointerEvent<HTMLElement>): void;
+    onTouchEnd(e: TouchEvent<HTMLElement>): void;
+    onTouchCancel(e: TouchEvent<HTMLElement>): void;
     onKeyDown(e: KeyboardEvent<HTMLElement>): void;
     style: { touchAction: 'none' };
   };
@@ -47,10 +49,20 @@ export function useDragTap<Id extends string>({ onDrop, disabled = false }: UseD
     if (step.drop) dropRef.current(step.drop.id, step.drop.zone);
   }, []);
 
-  const over = (e: PointerEvent<HTMLElement>): string | null => {
+  const over = (e: { clientX: number; clientY: number }): string | null => {
     const rects = new Map<string, { left: number; top: number; right: number; bottom: number }>();
     zones.current.forEach((el, id) => rects.set(id, el.getBoundingClientRect()));
     return zoneAt({ x: e.clientX, y: e.clientY }, rects);
+  };
+
+  /** iOS 27 може не надіслати pointerup, коли на екрані ще один палець (app/multiTouch.ts). touchend чи touchcancel приходить завжди й лише після
+   *  pointerup: предмет досі «в руці» — отже, pointerup загубився, і палець відпустив його саме зараз. */
+  const released = (id: Id, e: TouchEvent<HTMLElement>): void => {
+    const now = stateRef.current;
+    const touch = Array.from(e.changedTouches).find((t) => e.currentTarget.contains(t.target as Node));
+    if (now.mode === 'idle' || now.id !== id || !touch || e.targetTouches.length > 0) return;
+    if (now.mode === 'dragging' && e.type === 'touchcancel') apply({ type: 'cancel' });
+    else apply({ type: 'up', at: { x: touch.clientX, y: touch.clientY }, over: over(touch), pointer: now.pointer });
   };
 
   const itemProps: DragTap<Id>['itemProps'] = (id) => ({
@@ -77,6 +89,8 @@ export function useDragTap<Id extends string>({ onDrop, disabled = false }: UseD
     onPointerCancel(e) {
       apply({ type: 'cancel', pointer: e.pointerId });
     },
+    onTouchEnd: (e) => released(id, e),
+    onTouchCancel: (e) => released(id, e),
     onKeyDown(e) {
       if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();

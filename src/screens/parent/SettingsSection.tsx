@@ -1,8 +1,10 @@
+import { useGameLanguage } from '../../app/useGameLanguage';
 import { Slider } from '../../components/ui/Slider';
 import { Toggle } from '../../components/ui/Toggle';
 import { WORLD_KEYS } from '../../curriculum/worlds';
 import type { PanelText } from '../../parent/text';
 import { isAppleTouch } from '../../speech/clipPlayer';
+import { LANG_NATIVE_NAMES } from '../../speech/langCode';
 import { PRAISE } from '../../speech/lines';
 import { MUSIC_ENABLED } from '../../speech/music';
 import { tts } from '../../speech/tts';
@@ -13,7 +15,7 @@ import styles from './Parent.module.css';
 
 const SESSIONS: readonly SessionMinutes[] = [10, 15, 20];
 
-/** Ustawienia (BRIEF §6 п.15): «Długość sesji» (10/15/20 min), «Głos bez internetu» (OfflineVoice; вибору голосу немає — він лише записаний), «Tempo mowy»,
+/** Ustawienia (BRIEF §6 п.15): «Język gry» (той самий, що кружечки на Start), «Długość sesji» (10/15/20 min), «Głos bez internetu» (OfflineVoice; вибору голосу немає — він лише записаний), «Tempo mowy»,
  *  «Głośność» (три повзунки «Mowa», «Efekty», «Muzyka»), «Mniej animacji»,
  *  «Zadania dodatkowe ★», «Odblokuj świat ręcznie». Зміни застосовуються одразу (SettingsSync). */
 export function SettingsSection({ t }: { t: PanelText }) {
@@ -21,12 +23,27 @@ export function SettingsSection({ t }: { t: PanelText }) {
   const update = useAppStore((s) => s.updateSettings);
   const progress = useAppStore(selectActiveProgress);
   const setWorldUnlocked = useAppStore((s) => s.setWorldUnlocked);
+  const game = useGameLanguage();
   const s = t.settings;
   const pct = (v: number) => Math.round(v * 100);
   const sample = () => void tts.speak(PRAISE[0], { interrupt: true }); // пробна фраза мовою гри
 
   return (
     <Card title={t.sections.settings} id="settings">
+      {game.langs.length > 1 && (
+        <fieldset className={styles.field}>
+          <legend>{s.gameLanguage}</legend>
+          <div className={styles.choices}>
+            {game.langs.map((lang) => (
+              <label key={lang} className={styles.choice} lang={lang}>
+                <input type="radio" name="game-language" checked={game.current === lang} onChange={() => game.choose(lang)} />
+                <span>{LANG_NATIVE_NAMES[lang]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       <fieldset className={styles.field}>
         <legend>{s.sessionLength}</legend>
         <div className={styles.choices}>
