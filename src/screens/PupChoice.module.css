@@ -19,6 +19,17 @@
   border-top: 3px solid var(--kl-neutral-edge);
 }
 
+/* iPhone з вирізом: підлога — до самих країв екрана. fixed, бо .page і #root обрізають усе за безпечною зоною. Тут — під смугою жестів, боком — ще й обабіч */
+.floor::before {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: env(safe-area-inset-bottom, 0px);
+  content: '';
+  background: inherit;
+}
+
 .guide {
   position: relative;
   z-index: 1;
@@ -96,6 +107,18 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .page {
     grid-template-columns: minmax(120px, 1fr) auto minmax(calc(var(--kl-check-w) + var(--kl-edge-safe) + 12px), 1fr);
+  }
+
+  /* підлога обабіч безпечної зони; top не задано — стоїть на висоті самої підлоги, тож під час переходу між екранами не стрибає */
+  .floor::after {
+    position: fixed;
+    right: 0;
+    left: 0;
+    height: inherit;
+    margin-top: -3px;
+    content: '';
+    background: inherit;
+    border-top: inherit;
   }
 
   .guide {

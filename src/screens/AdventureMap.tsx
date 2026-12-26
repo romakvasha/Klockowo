@@ -59,12 +59,12 @@ export function AdventureMap() {
   const scale = orientation === 'portrait' ? viewport.width / layout.width : landscapeScale(viewport.width, viewport.height);
   const current = currentWorldId(progress);
 
-  // у портреті мапа відкривається там, де Kubik: поточний світ посередині екрана
+  // у портреті мапа відкривається там, де Kubik: поточний світ посередині безпечної частини (сама прокрутка довша — сягає під смугу жестів)
   useEffect(() => {
     const box = scroller.current;
     if (!box || orientation !== 'portrait') return;
     const y = anchor(layout, current === 'hub' ? 'w1' : current).y * scale;
-    box.scrollTop = Math.max(0, y - box.clientHeight / 2);
+    box.scrollTop = Math.max(0, y - viewport.height / 2);
   }, [orientation, layout, scale, current]);
 
   // фони поточного світу — у кеш наперед (і для гри без мережі)

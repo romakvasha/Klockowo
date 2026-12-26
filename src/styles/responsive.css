@@ -128,6 +128,9 @@
   :root {
     --kl-tile: clamp(72px, calc((var(--kl-vw) - 98px) / 3), 96px);
     --kl-tile-digit: calc(var(--kl-tile) * .583);
+    /* цуценята 2×4: у грі з іконки виріз і смуга жестів iPhone забирають ≈ 80–95 px висоти — картка меншає (≥ 127), щоб «Gotowe» було видно
+       без прокрутки. 239 = 16 згори + 3×12 проміжки + 187 під Kubika й «Gotowe» (PupChoice.module.css) */
+    --kl-pup-card: min(150px, calc((var(--kl-vh) - 239px) / 4));
   }
 }
 

@@ -256,6 +256,23 @@
   background: var(--kl-neutral-100, #F5F3FA);
 }
 
+/* iPhone з вирізом: тло — до самих країв екрана, а не лише в безпечній зоні (#root там обрізає, fixed — ні) */
+.gate::before,
+.zone::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: inherit;
+}
+
+/* екран ширший за колонку Strefa rodzica (920) — обабіч лишається тло сторінки */
+@media (min-width: 921px) and (min-height: 501px) {
+  .zone::before {
+    display: none;
+  }
+}
+
 .question {
   max-width: 420px;
   margin: 0;

@@ -49,6 +49,9 @@ body {
 #root {
   min-height: var(--kl-vh);
   overflow-x: clip;
+  /* обрізати по краю екрана, а не по безпечній зоні iPhone: поля розсувають рамку, відступи лишають вміст на місці */
+  margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 h1,

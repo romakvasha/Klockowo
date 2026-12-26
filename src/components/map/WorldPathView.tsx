@@ -76,7 +76,7 @@ export function WorldPathView({ world, viewport, states, chest, kubikAt, kubikFr
   }, [kubikAt, kubikId]);
   const spot = useMemo(() => kubikSpot(layout, kubikId), [layout, kubikId]);
 
-  // портрет і смуга гортаються: сцена відкривається там, де Kubik
+  // портрет і смуга гортаються: сцена відкривається там, де Kubik — посередині безпечної частини (сама прокрутка ширша: сягає країв екрана, під виріз)
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = scroller.current;
@@ -84,7 +84,7 @@ export function WorldPathView({ world, viewport, states, chest, kubikAt, kubikFr
     const target = kubikSpot(layout, kubikAt);
     const cx = (target.x + target.w / 2) * scale;
     const cy = (target.y + target.h / 2) * scale;
-    box.scrollTo({ left: kind === 'strip' ? Math.max(0, cx - box.clientWidth / 2) : 0, top: kind === 'portrait' ? Math.max(0, cy - box.clientHeight / 2) : 0 });
+    box.scrollTo({ left: kind === 'strip' ? Math.max(0, cx - viewport.width / 2) : 0, top: kind === 'portrait' ? Math.max(0, cy - viewport.height / 2) : 0 });
   }, [kind, layout, scale, kubikAt]);
 
   const pose = { left: 'pointing-left', right: 'pointing-right', down: 'pointing-down', up: 'idle' }[spot.pointing] as KubikPose;

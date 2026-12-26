@@ -7,6 +7,12 @@
   isolation: isolate;
 }
 
+/* iPhone, гра з іконки: стежка гортається й під смугою жестів, а не обривається над нею рівною лінією (нижній рівень догортається вище неї — .sizer) */
+.page[data-kind='portrait'] {
+  height: calc(var(--kl-vh) + env(safe-area-inset-bottom, 0px));
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+}
+
 .fit {
   position: relative;
   width: 100%;
@@ -23,20 +29,30 @@
   overflow: hidden auto;
 }
 
+/* боком стежка гортається на всю ширину екрана, і під вирізом iPhone. fixed, бо .page і #root обрізають усе за безпечною зоною; left і top не задано —
+   смуга стоїть там, де й без fixed, тож під час переходу між екранами не стрибає */
 .page[data-kind='strip'] .scroller {
+  position: fixed;
   display: flex;
   align-items: center;
+  width: 100vw;
+  height: var(--kl-vh);
+  margin-left: calc(-1 * env(safe-area-inset-left, 0px));
   overflow: auto hidden;
 }
 
+/* поля — щоб перший і останній рівень зупинялися в безпечній частині */
 .sizer {
   position: relative;
+  box-sizing: content-box;
   flex: none;
   margin-inline: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .page[data-kind='strip'] .sizer {
   margin-inline: 0;
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
 
 /* альбом: сцена по центру через translate (грід не центрує елемент, більший за контейнер) */
@@ -53,6 +69,10 @@
   left: 0;
   transform: scale(var(--s));
   transform-origin: 0 0;
+}
+
+.page[data-kind='strip'] .stage {
+  left: env(safe-area-inset-left, 0px);
 }
 
 .scene {

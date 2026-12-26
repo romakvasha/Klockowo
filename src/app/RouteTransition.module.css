@@ -1,3 +1,7 @@
+/* Поки екран їде, transform робить цей блок опорою для всіх position: fixed усередині. Тож він завбільшки з увесь екран, а не з безпечну зону iPhone
+   (від'ємні поля й такі самі відступи): інакше тло, смуги й кнопки мапи на останньому кадрі стрибали б до країв */
 .slide {
+  margin: calc(-1 * env(safe-area-inset-top, 0px)) calc(-1 * env(safe-area-inset-right, 0px)) calc(-1 * env(safe-area-inset-bottom, 0px)) calc(-1 * env(safe-area-inset-left, 0px));
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   animation: var(--kl-anim-slide) var(--kl-dur-slide) var(--kl-ease-out) backwards;
 }

@@ -74,11 +74,10 @@
    - «Podsumowanie», «Ostatnia sesja», «Mapa umiejętności» (стани «Nowa», «W trakcie nauki», «Opanowana», «Do powtórki»);
    - «Postępy»: «Poprawnie za pierwszym razem» (%), «Użyte podpowiedzi», «Minuty dziennie»;
    - «Trudności»: «Myli 13 i 30», «Myli 26 i 62», «Liczy wszystko od początku, zamiast liczyć dalej»;
-   - «Ustawienia»: «Długość sesji» (10/15/20 min), «Głos», «Tempo mowy», «Głośność» (три повзунки: «Mowa», «Efekty», «Muzyka»), «Mniej animacji», «Zadania dodatkowe ★», «Odblokuj świat ręcznie»;
+   - «Ustawienia»: «Język gry», «Długość sesji» (10/15/20 min), «Głos bez internetu», «Tempo mowy», «Głośność» (три повзунки: «Mowa», «Efekty», «Muzyka»), «Mniej animacji», «Zadania dodatkowe ★», «Odblokuj świat ręcznie»;
    - «Profile» (ім'я, цуценя, «Dodaj profil»), «Kopia zapasowa»: «Eksportuj postępy», «Importuj postępy», «Wyczyść postępy» з підтвердженням «Usunąć wszystkie postępy profilu „Ola”? Tego nie da się cofnąć.» [«Anuluj»] [«Tak, usuń»].
 16. **Службові стани:**
    - помилка — здивований Кубик, голос «Ups! Spróbujmy jeszcze raz.», кнопка «Jeszcze raz» із круговою стрілкою;
-   - немає польського голосу (дитина ще не читає, тож субтитри — лише резерв) — Кубик із перекресленим динаміком і повідомлення для дорослого «Brak polskiego głosu w tej przeglądarce. Zobacz: Strefa rodzica → Ustawienia → Głos.»;
    - порожній альбом.
 
 **Потік:** Ładowanie → Start → (перший раз) Twój piesek → Mapa przygody → Ścieżka świata → Wprowadzenie → 6 завдань → Koniec poziomu → «Dalej» → Ścieżka świata (новий вузол відкривається, Кубик перебігає до нього; наступний рівень стартує лише після дотику дитини до вузла) → … → після останнього рівня світу «Dalej» веде на Świat ukończony → Mapa przygody.

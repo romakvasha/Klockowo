@@ -204,6 +204,19 @@
     margin: 0;
   }
 
+  /* iPhone з вирізом: колір смуги — до самого краю екрана. fixed, бо .game і #root обрізають усе за безпечною зоною; left не задано —
+     шар стоїть від краю самої смуги, тож під час переходу між екранами не з'їжджає */
+  .hud::before {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: -1;
+    width: calc(128px + env(safe-area-inset-left, 0px));
+    margin-left: calc(-1 * env(safe-area-inset-left, 0px));
+    content: '';
+    background: inherit;
+  }
+
   .scene {
     align-self: stretch;
     margin: var(--kl-edge-safe) 0;

@@ -9,6 +9,12 @@
   isolation: isolate;
 }
 
+/* iPhone, гра з іконки: мапа гортається й під смугою жестів, а не обривається над нею рівною лінією (останній острів догортається вище неї — .sizer) */
+.map[data-orientation='portrait'] {
+  height: calc(var(--kl-vh) + env(safe-area-inset-bottom, 0px));
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+}
+
 .fit {
   position: relative;
   width: 100%;
@@ -24,7 +30,9 @@
 
 .sizer {
   position: relative;
+  box-sizing: content-box;
   width: 100%;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* альбом: сцену центровано через translate (грід не центрує елемент, більший за контейнер) */
