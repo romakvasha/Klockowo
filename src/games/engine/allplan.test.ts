@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adaptSpec } from '../../curriculum/adaptSpec';
-import { levelsOfWorld } from '../../curriculum/levels';
+import { LEVELS, levelsOfWorld } from '../../curriculum/levels';
 import type { WorldKey } from '../../curriculum/types';
 import { worldById } from '../../curriculum/worlds';
 import { resolveGame } from '../registry';
@@ -34,4 +34,29 @@ describe('усі рівні W2–W7 (основні й ★) планується
       }
     });
   }
+});
+
+describe('місце правильної плитки не підказує відповідь', () => {
+  /** Частки місць (ліворуч, посередині, праворуч) за грою: усі рівні, багато зерен. */
+  const share = new Map<string, number[]>();
+  for (const level of LEVELS) {
+    for (let seed = 1; seed <= 25; seed++) {
+      for (const task of planLevel(level, seed, resolveGame)) {
+        const def = task.def!;
+        if ((def.kindOf?.(task.instance) ?? def.kind) !== 'choice') continue;
+        const count = share.get(task.instance.game) ?? [0, 0, 0];
+        count[def.tiles(task.instance).findIndex((t) => t.value === def.answer(task.instance))]!++;
+        share.set(task.instance.game, count);
+      }
+    }
+  }
+
+  it.each([...share.keys()])('%s: жодне місце не частіше за половину й не рідше за шосту частину', (game) => {
+    const count = share.get(game)!;
+    const total = count.reduce((a, b) => a + b, 0);
+    for (const n of count) {
+      expect(n / total, `${count}`).toBeLessThanOrEqual(0.5);
+      expect(n / total, `${count}`).toBeGreaterThanOrEqual(1 / 6);
+    }
+  });
 });

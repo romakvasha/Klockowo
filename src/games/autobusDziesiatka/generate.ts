@@ -2,6 +2,7 @@
 // вибір із 3 плиток. Тваринки сідають спершу в перший ряд, потім у другий (звідси «п'ять у ряду» як опора). Генератор детермінований.
 import type { AnswerStyle, BusTask, TaskSpec } from '../../curriculum/types';
 import { ANIMAL_IDS, type AnimalId } from '../../speech/nouns';
+import { answerTiles, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -42,15 +43,7 @@ export function busComplement(passengers: number, ask: 'full' | 'empty', capacit
 
 /** Плитки: правильна відповідь, «друга частина» (якщо відрізняється) і сусіднє число; усе в [0, місць], за зростанням. */
 export function pickBusOptions(answer: number, complement: number, rng: Rng, capacity: number = BUS_CAPACITY): number[] {
-  const ok = (n: number) => n >= 0 && n <= capacity && n !== answer;
-  const picked: number[] = [];
-  const add = (n: number) => {
-    if (picked.length < 2 && ok(n) && !picked.includes(n)) picked.push(n);
-  };
-  add(complement);
-  for (const n of rng.shuffle([answer - 1, answer + 1])) add(n);
-  for (const n of rng.shuffle([answer - 2, answer + 2, answer - 3, answer + 3])) add(n);
-  return [...picked, answer].sort((a, b) => a - b);
+  return answerTiles(answer, slips(answer, 1, 2, rng), { min: 0, max: capacity, must: complement }, rng);
 }
 
 export function generateBus(spec: BusTask, ctx: GenContext): BusInstance {

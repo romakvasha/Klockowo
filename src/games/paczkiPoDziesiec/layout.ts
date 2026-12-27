@@ -3,7 +3,7 @@
 //  • на малій дошці (телефон) вона дає предмети по 14 px, тож там — стовпцем: предмети зверху на всю ширину, під ними «Zapakuj» і коробки,
 //    а коли все спаковано — великі коробки й залишок. Мат розрядів тоді займає всю дошку.
 import { fitGrid, gridCell } from '../../components/math/fitGrid';
-import { placeValueMatSize } from '../../components/math/PlaceValueMat';
+import { placeValueMatSize } from '../../components/math/matSize';
 import type { Point, Rect } from '../engine/layoutObjects';
 import { placeContent } from '../engine/placeContent';
 

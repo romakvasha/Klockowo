@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Arrangement } from '../../curriculum/types';
 import { MIN_SIZE, countingOrder, itemSize, layoutObjects, type Point, type Rect } from './layoutObjects';
+import { AREAS_WITH_TRAY } from './realAreas.fixture';
 import { createRng } from './rng';
 
 const ARRANGEMENTS: readonly Arrangement[] = ['line', 'circle', 'scatter'];
@@ -100,6 +101,28 @@ describe('малі екрани: телефон у браузері', () => {
   });
 });
 
+describe.each(AREAS_WITH_TRAY)('справжня дошка: $name', ({ area, reserved }) => {
+  it('від 1 до 20 предметів у будь-якій розкладці: на дошці, не під кісточками, не один на одному', () => {
+    for (const arrangement of [...ARRANGEMENTS, 'tens'] as const) {
+      for (let count = 1; count <= 20; count++) {
+        for (const seed of [1, 7, 23]) {
+          const { items, size } = layoutObjects({ arrangement, count, area, size: itemSize(area), rng: createRng(count * 31 + seed), reserved });
+          const where = `${arrangement} ${count} (зерно ${seed})`;
+          expect(items, where).toHaveLength(count);
+          expect(size, where).toBeGreaterThanOrEqual(20);
+          for (const p of items) {
+            expect(Math.min(p.x, p.y, area.w - p.x - size, area.h - p.y - size), where).toBeGreaterThanOrEqual(-0.5);
+            for (const r of reserved) expect(p.y + 0.5, where).toBeGreaterThanOrEqual(r.y + r.h);
+          }
+          for (let i = 0; i < items.length; i++) {
+            for (let j = i + 1; j < items.length; j++) expect(gapBetween(items[i] as Point, items[j] as Point, size), where).toBeGreaterThan(-1);
+          }
+        }
+      }
+    }
+  });
+});
+
 describe('ділянка Kubika (reserved)', () => {
   const area = { w: 1280, h: 432 };
   const kubik: Rect = { x: 0, y: 294, w: 313, h: 138 }; // бульбашка й голова Kubika в нижньому лівому куті сцени
@@ -144,6 +167,16 @@ describe('вигляд розкладок', () => {
     const b = layoutObjects({ ...base, rng: createRng(2) }).items;
     expect(a).not.toEqual(b);
     expect(new Set(a.map((p) => Math.round(p.y / 10))).size).toBeGreaterThan(2);
+  });
+
+  it('тісно й один кут зайнятий (значок на картці): предмети обходять кут і не дрібнішають помітно', () => {
+    const corner = { x: 97, y: 0, w: 22, h: 22 };
+    for (const count of [7, 8, 9, 10]) {
+      const { items, size } = layoutObjects({ arrangement: 'scatter', count, area: { w: 119, h: 81 }, size: 40, rng: createRng(count), reserved: [corner], margin: 4, minSize: 24 });
+      expect(items, `${count}`).toHaveLength(count);
+      expect(size, `${count}`).toBeGreaterThanOrEqual(18);
+      for (const p of items) expect(p.x + size <= corner.x || p.y >= corner.h, `${count}: ${p.x},${p.y}`).toBe(true);
+    }
   });
 
   it('нуль і від’ємна кількість — порожньо', () => {

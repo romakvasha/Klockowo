@@ -26,9 +26,9 @@
   justify-content: center;
   gap: 12px;
   box-sizing: border-box;
-  min-width: 150px;
-  min-height: 104px;
-  padding: 0 18px;
+  min-width: var(--bubble-w, 150px); /* --bubble-… задає той, у кого місця менше (бульбашка тваринки на телефоні) */
+  min-height: var(--bubble-h, 104px);
+  padding: 0 var(--bubble-pad, 18px);
   background: var(--bubble-bg);
   border: 3px solid var(--bubble-edge);
   border-radius: 22px;

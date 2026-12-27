@@ -15,6 +15,14 @@
   pointer-events: none;
 }
 
+/* вузька сцена: бульбашка поряд із тваринкою — хвостик дивиться ліворуч (унизу лежить їжа) */
+.bubble[data-beside='true'] > * > svg {
+  top: 50%;
+  bottom: auto;
+  left: -29px;
+  transform: translateY(-50%) rotate(90deg);
+}
+
 .want {
   display: flex;
   flex-direction: column;

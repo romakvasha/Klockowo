@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { GAME_PROMPTS } from '../../speech/lines';
 import { STORY_INTRO, STORY_OBJECTS, storyCombine, storyJoin } from '../../speech/stories';
 import type { Level, StoryTask } from '../../curriculum/types';
-import { sceneReserved } from '../engine/frameMath';
 import { createRng } from '../engine/rng';
-import { placeContent } from '../engine/placeContent';
-import type { Assist, AssistContext, GenContext, SceneKind } from '../engine/types';
+import type { Assist, AssistContext, GenContext } from '../engine/types';
 import { hintStory, storyFrame, storyMarks, togetherStory } from './assist';
 import { checkStory, generateStory, storyAnswer, type StoryInstance } from './generate';
 import { historyjki } from './index';
-import { storyLayout } from './View';
+import { DIGIT_H, layoutDigits } from '../../components/ui/digitLayout';
+import { AREAS_WITH_TRAY } from '../engine/realAreas.fixture';
+import { EQUATION_GAP, EQUATION_SIGN, PANEL_PAD, equationDigit, storyLayout, storyObjectSize } from './layout';
 
 const level: Level = { id: 'w3-4', world: 'w3', index: 4, kind: 'main', newIdea: true, skills: ['add-combine'], tasks: [], draft: false };
 const ctxFor = (seed: number, previous: readonly number[] = []): GenContext => ({ level, world: 'w3', index: previous.length, rng: createRng(seed), previous });
@@ -168,24 +168,36 @@ describe('допомога', () => {
 });
 
 describe('кадри у сцені', () => {
-  const cases: { kind: SceneKind; vw: number; area: { w: number; h: number } }[] = [
-    { kind: 'wide', vw: 1280, area: { w: 1152, h: 430 } },
-    { kind: 'wide', vw: 1024, area: { w: 880, h: 400 } },
-    { kind: 'portrait', vw: 390, area: { w: 366, h: 366 } },
-    { kind: 'phone', vw: 844, area: { w: 560, h: 280 } },
-  ];
+  it('велика дошка — за дизайном: альбом — ряд 200 × 200, портрет — стовпчик 300 × 124', () => {
+    const wide = storyLayout('wide', { w: 1152, h: 430 }, []);
+    expect(wide.layout).toMatchObject({ column: false, panel: { w: 200, h: 200 } });
+    const tablet = storyLayout('portrait', { w: 594, h: 594 }, []);
+    expect(tablet.layout).toMatchObject({ column: true, panel: { w: 300, h: 124 } });
+  });
 
-  it('усі три кадри вміщуються в сцену, не заходять на Kubika; портрет — стовпчик, решта — ряд', () => {
-    for (const { kind, area } of cases) {
-      const layout = storyLayout(kind);
-      expect(kind === 'portrait' ? layout.design.h > layout.design.w : layout.design.w > layout.design.h, kind).toBe(true);
-      const reserved = sceneReserved(kind, area);
-      const p = placeContent(area, reserved, layout.design, { maxScale: 1.4 });
-      expect(p.x + p.w, kind).toBeLessThanOrEqual(area.w);
-      expect(p.y + p.h, kind).toBeLessThanOrEqual(area.h);
-      for (const r of reserved) expect(p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h, kind).toBe(false);
-      // предмет (до 56 px, у дев'яти — менше) лишається читабельним
-      expect(p.scale, kind).toBeGreaterThan(0.4);
+  it('низька дошка телефона в портреті — ряд, а не стовпчик кадрів заввишки 40 px', () => {
+    expect(storyLayout('portrait', { w: 321, h: 155 }, []).layout.column).toBe(false);
+  });
+
+  it('приклад у третьому кадрі не ширший за картку', () => {
+    for (const panelW of [200, 300]) {
+      for (const [a, b] of [[2, 3], [9, 9], [82, 10], [90, 10], [10, 90]] as const) {
+        const h = equationDigit(panelW, [a, b, a + b]);
+        const width = [a, b, a + b].reduce((s, n) => s + (layoutDigits(n).width / DIGIT_H) * h, 0) + 2 * 0.6 * h * EQUATION_SIGN + 4 * EQUATION_GAP;
+        expect(width, `${a}+${b} у ${panelW}`).toBeLessThanOrEqual(panelW - 2 * PANEL_PAD + 0.5);
+        expect(h).toBeGreaterThanOrEqual(26);
+      }
     }
+  });
+});
+
+describe.each(AREAS_WITH_TRAY)('кадри на справжній дошці: $name', ({ kind, area, reserved }) => {
+  it('усі три кадри на дошці й не під кісточками; десять предметів у кадрі — від 18 px', () => {
+    const { layout, place } = storyLayout(kind, area, reserved);
+    expect(place.x).toBeGreaterThanOrEqual(0);
+    expect(place.x + place.w).toBeLessThanOrEqual(area.w);
+    expect(place.y + place.h).toBeLessThanOrEqual(area.h);
+    for (const r of reserved) expect(place.y).toBeGreaterThanOrEqual(r.y + r.h);
+    expect(storyObjectSize(layout, place.scale)).toBeGreaterThanOrEqual(18);
   });
 });

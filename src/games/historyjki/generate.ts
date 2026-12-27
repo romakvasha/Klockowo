@@ -1,6 +1,7 @@
 // «Historyjki» (BRIEF §7 гра 14, PEDAGOGY §2 п.14): історія на 3 кадри — було `a`, прийшло ще `b` (join) або два набори на картинці (combine); «Ile …?» → 3 плитки.
 // Складність: сума 2–10 → 11–20; тип задачі. Генератор детермінований: лише TaskSpec і потік rng завдання.
 import type { AnswerStyle, StoryKind, StoryTask, TaskSpec } from '../../curriculum/types';
+import { worldById } from '../../curriculum/worlds';
 import type { ObjectId } from '../../speech/nouns';
 import { STORY_OBJECTS } from '../../speech/stories';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
@@ -69,7 +70,7 @@ export function generateStory(spec: StoryTask, ctx: GenContext): StoryInstance {
     a,
     b: sum - a,
     answers: spec.answers,
-    options: pickSumOptions(a, sum - a, Math.max(hi, 3), rng),
+    options: pickSumOptions(a, sum - a, Math.max(worldById(ctx.world).range[1], sum), rng),
   };
 }
 

@@ -12,9 +12,11 @@ import {
 const PORTRAIT_W = 390;
 /** Центри трьох колонок: коробки вузлів 28…124, 147…243, 266…362 — від країв ≥ 28 px. */
 const COLS = [76, 195, 314] as const;
-const ROW_PITCH = 150;
-const LOOP_A = 140; // перший ряд ★-петлі над рядом гілкування
-const LOOP_B = 280; // другий
+/** Між рядами вміщується Kubik, що стоїть над вузлом: 48 (вузол вище центру) + 104 (Kubik) + 24. Інакше він закривав наступний рівень над собою. */
+const KUBIK_H = 104;
+const ROW_PITCH = 176;
+const LOOP_A = ROW_PITCH; // перший ряд ★-петлі над рядом гілкування
+const LOOP_B = 2 * ROW_PITCH; // другий
 const FIRST_ROW_FROM_BOTTOM = 90; // від центру першого ряду до низу сцени: місце для дороги з мапи
 const TOP_PAD = 112; // під фіксованою панеллю («Mapa», назва світу)
 const CHEST_GAP = 24;
@@ -94,7 +96,7 @@ export function generatePortrait(world: WorldKey): PathLayout {
 
   return {
     kind: 'portrait', width: PORTRAIT_W, height, nodes: [...nodes, ...starNodes], links: [...links, ...starLinks], chest,
-    scenery: 'none', kubikH: 120,
+    scenery: 'none', kubikH: KUBIK_H,
   };
 }
 
@@ -104,6 +106,7 @@ const STRIP_PITCH = 150;
 const STRIP_LANE_Y = 180;
 const STRIP_WAVE = 16;
 const STRIP_STAR_Y = 312;
+const STRIP_KUBIK_H = 110;
 
 /** Горизонтальна «смуга»: вузли йдуть рядком із легким зигзагом; ★-вузли — другим рядом під основним, від місця гілкування. */
 export function generateStrip(world: WorldKey): PathLayout {
@@ -139,8 +142,10 @@ export function generateStrip(world: WorldKey): PathLayout {
     });
   }
 
+  // праворуч від скрині лишається місце для Kubika (kubikSpot): під нею в W7 стоїть ★-вузол
+  const kubikRight = chest.x + CHEST_W + 8 + Math.round(STRIP_KUBIK_H * 0.8);
   return {
-    kind: 'strip', width: Math.max(chest.x + CHEST_W, ...starNodes.map((n) => n.x + NODE_W)) + 48, height: STRIP_H, nodes: [...nodes, ...starNodes], links: [...links, ...starLinks], chest,
-    scenery: 'none', kubikH: 110,
+    kind: 'strip', width: Math.max(kubikRight + 16, ...starNodes.map((n) => n.x + NODE_W + 48)), height: STRIP_H, nodes: [...nodes, ...starNodes],
+    links: [...links, ...starLinks], chest, scenery: 'none', kubikH: STRIP_KUBIK_H,
   };
 }

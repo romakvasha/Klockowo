@@ -2,25 +2,27 @@
   position: relative;
 }
 
-/* композиція в дизайнових px (600 × 344); масштабується цілим */
-.stage {
-  position: absolute;
-  transform-origin: 0 0;
-}
-
+/* рівняння: --eq — висота цифр (inline, з розкладки) */
 .equation {
   position: absolute;
-  left: 0;
   display: flex;
-  gap: 18px;
+  gap: calc(var(--eq) * .28);
   align-items: center;
   justify-content: center;
-  width: 100%;
   color: var(--kl-ink);
 }
 
+.equation > svg {
+  flex: none;
+  height: var(--eq);
+}
+
+.equation > .sign {
+  height: calc(var(--eq) * .81);
+}
+
 .unknown {
-  font: 700 72px / 1 var(--kl-font-display);
+  font: 700 calc(var(--eq) * 1.12) / 1 var(--kl-font-display);
   color: var(--kl-ink-soft);
 }
 
@@ -33,20 +35,26 @@
   position: absolute;
 }
 
+/* кошик малюється в дизайнових px і зменшується цілим */
+.fit {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+
 .basket[data-merged] {
   animation: var(--kl-anim-pop-in) var(--kl-dur-count) var(--kl-ease-pop) both;
 }
 
 /* кошик, що нахиляється до спільного й зникає (прикраса) */
 .ghost {
-  position: absolute;
   pointer-events: none;
   opacity: 0;
   transform-origin: 30% 100%;
   animation: var(--kl-anim-pour) 650ms ease-in-out both;
 }
 
-/* «Wsyp!»: 80 px у координатах сцени (не масштабується разом із композицією) */
+/* «Wsyp!»: розмір і місце — з розкладки (не масштабується разом із композицією) */
 .pour {
   position: absolute;
   z-index: 3;

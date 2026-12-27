@@ -34,7 +34,7 @@ export function NumberLine({ layout, world, labelled, glow = null, children }: N
           aria-label={padLabel(i)}
           style={{ left: p.x - PAD / 2, top: p.y - PAD / 2, width: PAD, height: PAD }}
         >
-          {labelled.has(i) && <Digits value={i} style={{ height: i >= 10 ? 20 : 24 }} />}
+          {labelled.has(i) && <Digits value={i} style={{ height: layout.look.digits[i >= 10 ? 1 : 0] }} />}
         </span>
       ))}
       {children}

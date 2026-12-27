@@ -4,6 +4,7 @@
 import { missionObject } from '../../curriculum/flow';
 import type { AnswerStyle, PackMode, PackTask, TaskSpec } from '../../curriculum/types';
 import type { ObjectId } from '../../speech/nouns';
+import { answerTiles, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -38,17 +39,7 @@ export function swapDigits(n: number): number | null {
 /** Плитки: правильна відповідь; при `contrast` — число з переставленими цифрами (26 ↔ 62); «на десяток більше/менше» (збився з десятками) і «на одиницю» (збився з одиницями).
  *  Усе в [11, 99], за зростанням. */
 export function pickPackOptions(n: number, contrast: boolean, rng: Rng): number[] {
-  const ok = (m: number) => m >= PACK_MIN && m <= PACK_MAX && m !== n;
-  const picked: number[] = [];
-  const add = (m: number | null) => {
-    if (m !== null && picked.length < 2 && ok(m) && !picked.includes(m)) picked.push(m);
-  };
-  if (contrast) add(swapDigits(n));
-  for (const m of rng.shuffle([n - 10, n + 10])) add(m);
-  for (const m of rng.shuffle([n - 1, n + 1])) add(m);
-  for (const m of rng.shuffle([n - 20, n + 20, n - 2, n + 2])) add(m);
-  for (let m = PACK_MIN; m <= PACK_MAX; m++) add(m);
-  return [...picked, n].sort((a, b) => a - b);
+  return answerTiles(n, slips(n, 10, 1, rng), { min: PACK_MIN, max: PACK_MAX, must: contrast ? swapDigits(n) : null }, rng);
 }
 
 export function generatePack(spec: PackTask, ctx: GenContext): PackInstance {

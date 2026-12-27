@@ -59,12 +59,14 @@ describe.each(cases)('розкладка стежки %s / %s', (world, kind) =>
     }
   });
 
-  it('Kubik біля кожного вузла й скрині не накриває інші вузли (крім запасного місця «над вузлом»)', () => {
+  it('Kubik біля кожного вузла й скрині не накриває інших вузлів і стоїть у сцені', () => {
     const targets = [...layout.nodes.map((n) => n.id), 'chest' as const];
     for (const target of targets) {
       const spot = kubikSpot(layout, target);
       expect(spot.h).toBe(layout.kubikH);
-      if (spot.pointing === 'down') continue;
+      expect(spot.y, `${target}: Kubik угорі`).toBeGreaterThanOrEqual(0);
+      expect(spot.x, `${target}: Kubik ліворуч`).toBeGreaterThanOrEqual(0);
+      expect(spot.x + spot.w, `${target}: Kubik праворуч`).toBeLessThanOrEqual(layout.width);
       for (const n of layout.nodes) {
         if (n.id === target) continue;
         expect(apart(box(n), spot), `${target}: Kubik × ${n.id}`).toBe(true);

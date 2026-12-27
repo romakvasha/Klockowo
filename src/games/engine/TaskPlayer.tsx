@@ -224,6 +224,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
       hint={{ visible: hintAvailable(state), active: state.phase === 'feedback' && state.last === 'hint', onPress: help }}
       sceneLabel={def.sceneLabel(instance)}
       tray={tray}
+      trayless={!tray?.length && !def.usesTray?.(instance)}
       check={{ enabled: shown && canCheck(state), onPress: check }}
     >
       {({ area, reserved, kind, tray: trayEl }) => (

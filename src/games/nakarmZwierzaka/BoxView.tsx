@@ -4,7 +4,6 @@ import { DropZone } from '../../components/math/DropZone';
 import { ObjectArt } from '../../components/math/ObjectArt';
 import { animalUrl } from '../../components/math/art';
 import { Digits } from '../../components/ui/Digits';
-import { SpeechBubble } from '../../components/ui/SpeechBubble';
 import { LABELS } from '../../speech/lines';
 import { ANIMALS, OBJECTS, type ObjectId } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
@@ -15,6 +14,7 @@ import { boxCounts } from './assistBoxes';
 import { EMPTY_PLATE, MAX_TENS_ON_PLATE, addOne, addTen, plateTotal, removeOne, type BoxPlate } from './boxPlate';
 import type { FeedInstance } from './generate';
 import { boxSourcesLayout } from './layout';
+import { WantBubble } from './WantBubble';
 import styles from './BoxView.module.css';
 import viewStyles from './View.module.css';
 
@@ -128,13 +128,7 @@ export function BoxFeedScene({ instance, kind, area, reserved, assist, phase, ce
         className={viewStyles.animal} src={animalUrl(instance.animal, celebrating)} alt={ANIMALS[instance.animal].one} draggable={false}
         style={{ left: layout.animal.x, top: layout.animal.y, width: layout.animal.w, height: layout.animal.h }}
       />
-      <div className={viewStyles.bubble} style={{ left: layout.bubble.x, top: layout.bubble.y, width: layout.bubble.w }}>
-        <SpeechBubble tail="left" label={numberWords(instance.n)}>
-          <span className={viewStyles.want}>
-            <Digits value={instance.n} style={{ height: 56 }} />
-          </span>
-        </SpeechBubble>
-      </div>
+      <WantBubble n={instance.n} place={layout} />
 
       {/* стос коробок по 10: дотик = +10 */}
       <button

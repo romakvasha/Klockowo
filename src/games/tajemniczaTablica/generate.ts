@@ -1,6 +1,7 @@
 // «Tajemnicza tablica» (BRIEF §7 гра 13, PEDAGOGY §2 п.13): таблиця 100 — мініатюра й лупа-рядок. Режими: find (знайти число), hidden (що під листочком), paint (розфарбувати числа
 // з цифрою на кінці), neighbors (на 1 чи на 10 більше/менше). Складність: діапазон 1–30 → 100; листочки-перешкоди. Генератор детермінований.
 import type { AnswerStyle, ChartMode, ChartTask, TaskSpec } from '../../curriculum/types';
+import { answerTiles, nearby, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -52,33 +53,16 @@ export const rowsFor = (max: number): number => Math.max(1, Math.ceil(Math.min(m
 
 /** Три плитки для hidden: відповідь, сусід ±1 (збився в одиницях), сусід ±10 (збився в десятках); усе в 1…max, за зростанням. */
 export function pickHiddenOptions(answer: number, max: number, rng: Rng): number[] {
-  return pickOptions(answer, [1, 10], max, rng);
+  return answerTiles(answer, slips(answer, 1, 10, rng), { min: CHART_MIN, max }, rng);
 }
 
-/** Плитки для neighbors: відповідь, число з «не тим кроком» (на 1 замість 10 чи навпаки), число з «не тим боком», решта сусіди. */
+/** Плитки для neighbors: відповідь, число з «не тим кроком» (на 1 замість 10 чи навпаки), число з «не тим боком», поруч із відповіддю. Саме число завдання — не плитка: воно вже перед очима. */
 export function pickNeighborOptions(base: number, delta: number, max: number, rng: Rng): number[] {
   const answer = base + delta;
-  const otherStep = Math.abs(delta) === 10 ? 1 : 10;
-  const wrongStep = base + Math.sign(delta) * otherStep;
+  const wrongStep = base + Math.sign(delta) * (Math.abs(delta) === 10 ? 1 : 10);
   const wrongSide = base - delta;
-  const picked: number[] = [];
-  const ok = (n: number) => n >= CHART_MIN && n <= max && n !== answer && !picked.includes(n);
-  for (const n of [wrongStep, wrongSide]) if (picked.length < 2 && ok(n)) picked.push(n);
-  for (const n of rng.shuffle([answer - 1, answer + 1, answer - 10, answer + 10])) if (picked.length < 2 && ok(n)) picked.push(n);
-  for (let n = CHART_MIN; n <= max && picked.length < 2; n++) if (ok(n)) picked.push(n);
-  return [...picked, answer].sort((a, b) => a - b);
-}
-
-function pickOptions(answer: number, steps: readonly number[], max: number, rng: Rng): number[] {
-  const picked: number[] = [];
-  const ok = (n: number) => n >= CHART_MIN && n <= max && n !== answer && !picked.includes(n);
-  for (const step of steps) {
-    for (const n of rng.shuffle([answer - step, answer + step])) {
-      if (picked.length < 2 && ok(n) && picked.filter((p) => Math.abs(p - answer) === step).length === 0) picked.push(n);
-    }
-  }
-  for (let d = 1; picked.length < 2 && d <= max; d++) for (const n of [answer - d, answer + d]) if (picked.length < 2 && ok(n)) picked.push(n);
-  return [...picked, answer].sort((a, b) => a - b);
+  const lures = [wrongStep, wrongSide, ...slips(answer, 10, 1, rng), ...nearby(answer)].filter((n) => n !== base);
+  return answerTiles(answer, lures, { min: CHART_MIN, max, extra: false }, rng);
 }
 
 /** Випадкові листочки-перешкоди: `k` клітинок із 1…max, окрім `except`. */

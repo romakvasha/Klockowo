@@ -2,6 +2,7 @@
 // Складність: діапазон 0–10 → 0–20; цифри на всіх листках → лише на віхах; стрибки від дотику чи «в думці». Генератор детермінований.
 import type { AnswerStyle, JumpTask, TaskSpec } from '../../curriculum/types';
 import { pickBigPair } from '../bigAdd';
+import { answerTiles, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -24,33 +25,16 @@ export interface JumpInstance extends TaskBase {
 /** Де приземлиться жабка. */
 export const landing = (instance: Pick<JumpInstance, 'start' | 'jumps'>): number => instance.start + instance.jumps;
 
-/** Плитки: приземлення; на 1 менше (класична помилка — стартовий листок порахували першим стрибком); ще одне сусіднє число. Усе в [0, max], за зростанням. */
+/** Плитки: приземлення; на 1 менше (класична помилка — стартовий листок порахували першим стрибком), на 1 більше, числа поруч. Усе в [0, max], за зростанням. */
 export function pickJumpOptions(start: number, jumps: number, max: number, rng: Rng): number[] {
   const answer = start + jumps;
-  const ok = (n: number) => n >= 0 && n <= max && n !== answer;
-  const picked: number[] = [];
-  const add = (n: number) => {
-    if (picked.length < 2 && ok(n) && !picked.includes(n)) picked.push(n);
-  };
-  add(answer - 1);
-  for (const n of rng.shuffle([answer + 1, answer - 2])) add(n);
-  for (const n of rng.shuffle([answer + 2, answer - 3, answer + 3])) add(n);
-  for (let n = 0; n <= max; n++) add(n);
-  return [...picked, answer].sort((a, b) => a - b);
+  return answerTiles(answer, [answer - 1, answer + 1, answer - 2, answer + 2], { min: 0, max }, rng);
 }
 
 /** Плитки ракети: відповідь, «не ті десятки» (±10) і «не ті одиниці» (±1); для 30 + 20 — ±10 і ±20. Усе в [0, 100], за зростанням. */
 export function pickRocketOptions(answer: number, addend: 'tens' | 'ten' | 'ones' | 'bridge', rng: Rng): number[] {
-  const steps = addend === 'tens' ? [10, 20] : addend === 'ten' ? [10, 1] : [1, 10];
-  const picked: number[] = [];
-  const ok = (n: number) => n >= 0 && n <= 100 && n !== answer && !picked.includes(n);
-  for (const step of steps) {
-    const pair = rng.shuffle([answer - step, answer + step]);
-    const first = pair.find(ok);
-    if (first !== undefined && picked.length < 2) picked.push(first);
-  }
-  for (let d = 1; picked.length < 2 && d <= 100; d++) for (const n of [answer - d, answer + d]) if (picked.length < 2 && ok(n)) picked.push(n);
-  return [...picked, answer].sort((a, b) => a - b);
+  const [near, far] = addend === 'tens' ? [10, 20] : addend === 'ten' ? [10, 1] : [1, 10];
+  return answerTiles(answer, slips(answer, near, far, rng), { min: 0, max: 100 }, rng);
 }
 
 function generateRocket(spec: JumpTask, ctx: GenContext): JumpInstance {

@@ -7,6 +7,7 @@ import type { Assist, AssistContext, GenContext, SceneKind } from '../engine/typ
 import { assistJumped, frogPad, hintJump, hintJumps, togetherJump } from './assist';
 import { checkJump, generateJump, landing, pickJumpOptions, type JumpInstance } from './generate';
 import { skokiZabki } from './index';
+import { AREAS_WITH_TRAY } from '../engine/realAreas.fixture';
 import { FROG_HIT, pickPond } from './View';
 
 const level: Level = { id: 'w3-1', world: 'w3', index: 1, kind: 'main', newIdea: false, skills: ['count-on'], tasks: [], draft: false };
@@ -28,7 +29,7 @@ describe('відповідь «Skoki żabki»', () => {
 });
 
 describe('pickJumpOptions', () => {
-  it('три різні числа в [0, max] за зростанням; серед них приземлення й «стартовий листок порахували стрибком» (на 1 менше)', () => {
+  it('три різні числа в [0, max] за зростанням; серед них приземлення й сусіднє число («стартовий листок порахували стрибком» — на 1 менше)', () => {
     for (const max of [10, 20]) {
       for (let start = 0; start < max; start++) {
         for (let jumps = 1; start + jumps <= max; jumps++) {
@@ -38,7 +39,7 @@ describe('pickJumpOptions', () => {
           expect(new Set(options).size, name).toBe(3);
           expect(options).toEqual([...options].sort((a, b) => a - b));
           expect(options).toContain(start + jumps);
-          expect(options).toContain(start + jumps - 1);
+          expect(options.some((n) => Math.abs(n - start - jumps) === 1), name).toBe(true);
           for (const n of options) {
             expect(n).toBeGreaterThanOrEqual(0);
             expect(n).toBeLessThanOrEqual(max);
@@ -46,6 +47,11 @@ describe('pickJumpOptions', () => {
         }
       }
     }
+  });
+
+  it('класична помилка (на 1 менше) — серед плиток у двох завданнях із трьох', () => {
+    const with1less = Array.from({ length: 300 }, (_, seed) => pickJumpOptions(3, 4, 10, createRng(seed))).filter((o) => o.includes(6)).length;
+    expect(with1less).toBeGreaterThan(170);
   });
 });
 
@@ -199,5 +205,19 @@ describe('ставок у сцені', () => {
 
   it('майданчик дотику по жабці ≥ 80 px у координатах сцени', () => {
     expect(FROG_HIT).toBeGreaterThanOrEqual(80);
+  });
+});
+
+describe.each(AREAS_WITH_TRAY)('ставок на справжній дошці: $name', ({ area, reserved }) => {
+  it('уміщується, не заходить під кісточки; цифри на листках можна прочитати', () => {
+    for (const max of [10, 20] as const) {
+      const { layout, place } = pickPond(max, area, reserved);
+      expect(place.x, `0–${max}`).toBeGreaterThanOrEqual(0);
+      expect(place.x + place.w, `0–${max}`).toBeLessThanOrEqual(area.w);
+      expect(place.y + place.h, `0–${max}`).toBeLessThanOrEqual(area.h);
+      for (const r of reserved) expect(place.y, `0–${max}`).toBeGreaterThanOrEqual(r.y + r.h);
+      expect(48 * place.scale, `листок 0–${max}`).toBeGreaterThanOrEqual(23);
+      expect(layout.look.digits[1] * place.scale, `двоцифрове число 0–${max}`).toBeGreaterThanOrEqual(12);
+    }
   });
 });

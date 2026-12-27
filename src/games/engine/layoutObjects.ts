@@ -1,7 +1,7 @@
 // Розкладка предметів лічби на сцені (BRIEF §10, PEDAGOGY §2 п.1: рядок → коло → розсип; design etap2/07 «Розкладання»).
 // Чисті функції: за областю, кількістю й зерном дають позиції лівих верхніх кутів коробок size×size. Предмети не перекриваються,
 // не виходять за область і не лізуть у ділянки, зайняті Kubikom (reserved). Той самий вхід → та сама розкладка.
-import { fitGrid, gridCell } from '../../components/math/fitGrid';
+import { fitGrid, gridCell, type GridFit } from '../../components/math/fitGrid';
 import type { Arrangement } from '../../curriculum/types';
 import type { Rng } from './rng';
 
@@ -168,10 +168,9 @@ function scatterLayout(input: LayoutInput, size: number, margin: number): Point[
       cells.push({ c, r, free: reserved.every((z) => !intersects(rect, z)) });
     }
   }
-  // вільні клітинки першими; з них добираємо «найдальші від уже взятих», щоб розсип рівномірно вкривав сцену, а не збивався в купку
-  const good = rng.shuffle(cells.filter((cell) => cell.free));
-  const bad = rng.shuffle(cells.filter((cell) => !cell.free));
-  const pool = good.length >= count ? good : [...good, ...bad];
+  // лише вільні клітинки (мало — null, і предмети дрібнішають); з них добираємо «найдальші від уже взятих», щоб розсип рівномірно вкривав сцену, а не збивався в купку
+  const pool = rng.shuffle(cells.filter((cell) => cell.free));
+  if (pool.length < count) return null;
   const centre = (cell: { c: number; r: number }): Point => ({ x: margin + (cell.c + 0.5) * cw, y: margin + (cell.r + 0.5) * ch });
   const chosen: { c: number; r: number }[] = pool.slice(0, 1);
   const rest = pool.slice(1);
@@ -189,20 +188,13 @@ function scatterLayout(input: LayoutInput, size: number, margin: number): Point[
     chosen.push(rest.splice(bestIndex, 1)[0] as { c: number; r: number });
   }
 
-  const items = chosen.map(({ c, r }): Point => {
+  return chosen.map(({ c, r }): Point => {
     const slackX = cw - territory;
     const slackY = ch - territory;
     return {
       x: margin + c * cw + GAP / 2 + rng.next() * slackX,
       y: margin + r * ch + GAP / 2 + rng.next() * slackY,
     };
-  });
-  // клітинки, зачеплені reserved, використано лише коли вільних не вистачило; такі предмети двигаємо в бік від ділянки
-  return items.map((p) => {
-    const box = boxOf(p, size);
-    const hit = reserved.find((z) => intersects(box, z));
-    if (!hit) return p;
-    return { x: clamp(hit.x + hit.w + 1, margin, area.w - margin - size), y: p.y };
   });
 }
 
@@ -250,23 +242,43 @@ const MAKERS: Record<Arrangement, (input: LayoutInput, size: number, margin: num
   tens: tensLayout,
 };
 
-/** Остання спроба: щільна сітка на всю область без огляду на reserved і найменший розмір — краще дрібніше чи під куточком, ніж предмет за краєм
- *  дошки (дитина не змогла б його порахувати). */
-function packedLayout(count: number, area: LayoutInput['area'], floor: number, margin: number): Layout {
+/** Остання спроба: щільна сітка на всю область, дрібніша за найменший розмір, якщо треба, — предмет за краєм дошки дитина не змогла б порахувати.
+ *  `around` — обійти reserved, пропускаючи зайняті клітинки: null, коли через це предмети стали б помітно дрібнішими. */
+function packedLayout({ count, area, reserved = [] }: LayoutInput, floor: number, margin: number, around: boolean): Layout | null {
   const w = Math.max(1, area.w - 2 * margin);
   const h = Math.max(1, area.h - 2 * margin);
-  const fit = fitGrid(count, w, h, GAP / 2, floor);
-  return { size: fit.size, items: Array.from({ length: count }, (_, i): Point => {
-    const cell = gridCell(fit, i, count, w, h);
+  const cells = (fit: GridFit, n: number): Point[] => Array.from({ length: n }, (_, i): Point => {
+    const cell = gridCell(fit, i, n, w, h);
     return { x: margin + cell.x, y: margin + cell.y };
-  }) };
+  });
+  const tight = fitGrid(count, w, h, GAP / 2, floor);
+  if (!around) return { size: tight.size, items: cells(tight, count) };
+  for (let spare = 1; spare <= count; spare++) {
+    const fit = fitGrid(count + spare, w, h, GAP / 2, floor);
+    if (fit.size < tight.size * 0.85) return null;
+    const free = cells(fit, fit.cols * fit.rows).filter((p) => freeOf([p], fit.size, reserved));
+    if (free.length >= count) return { size: fit.size, items: free.slice(0, count) };
+  }
+  return null;
 }
 
 /** Розкладка `count` предметів. Якщо при бажаному розмірі всі не вміщаються — розмір зменшується кроками по 8 % до MIN_SIZE,
- *  а коли й так не виходить, предмети кладуться рядками без урахування reserved, а далі — щільною сіткою (packedLayout). */
+ *  а коли й так не виходить, предмети кладуться рядками чи щільною сіткою (packedLayout): спершу в обхід reserved, у крайньому разі — без огляду на них.
+ *  Предмети ніколи не лягають один на одного: інакше дитина не змогла б їх порахувати. */
 export function layoutObjects(input: LayoutInput): Layout {
   const { count, arrangement } = input;
   if (count <= 0) return { size: input.size, items: [] };
+  // смуга на всю ширину вгорі (кісточки на телефоні боком) — просто менша область, а не ділянка, яку треба обходити
+  const strip = (input.reserved ?? []).find((r) => r.y <= 0 && r.x <= 0 && r.w >= input.area.w && r.h < input.area.h);
+  if (strip) {
+    const top = strip.y + strip.h;
+    const below = layoutObjects({
+      ...input,
+      area: { w: input.area.w, h: input.area.h - top },
+      reserved: (input.reserved ?? []).filter((r) => r !== strip).map((r) => ({ ...r, y: r.y - top })),
+    });
+    return { ...below, items: below.items.map((p) => ({ x: p.x, y: p.y + top })) };
+  }
   const margin = input.margin ?? 8;
   const floor = Math.min(MIN_SIZE, input.minSize ?? MIN_SIZE);
   let size = input.size;
@@ -276,8 +288,13 @@ export function layoutObjects(input: LayoutInput): Layout {
     size = Math.max(floor, Math.floor(size * 0.92));
     if (size === floor && attempt > 8) break;
   }
+  if (input.reserved && input.reserved.length > 0) {
+    const lines = lineLayout(input, floor, margin);
+    const around = lines ? { size: floor, items: lines } : packedLayout(input, floor, margin, true);
+    if (around) return around;
+  }
   const items = lineLayout({ ...input, reserved: [] }, floor, margin);
-  return items ? { size: floor, items } : packedLayout(count, input.area, floor, margin);
+  return items ? { size: floor, items } : packedLayout(input, floor, margin, false)!;
 }
 
 /** У якому порядку Kubik лічить предмети в підказці: рядок — зліва направо (рядки зверху вниз), коло — за годинниковою стрілкою від верху,

@@ -16,9 +16,10 @@
 .column {
   box-sizing: border-box;
   display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
-  padding: 0 12px 8px;
+  padding: 0 var(--mat-pad) 8px;
 }
 
 .column + .column {
@@ -27,7 +28,7 @@
 
 .head {
   align-self: stretch;
-  margin: 0 -12px 10px;
+  margin: 0 calc(-1 * var(--mat-pad)) 10px;
   padding: 8px 4px;
   font: 700 18px / 1 var(--kl-font-display);
   text-align: center;
@@ -72,4 +73,33 @@
 
 .digit[data-place='ones'] {
   color: var(--kl-ones-digit);
+}
+
+/* малий мат (телефон): замість написів — смужка кольору розряду; висоту рахує matSize.ts */
+.mat[data-mini='true'] {
+  border-width: 2px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--kl-neutral-edge);
+}
+
+.mat[data-mini='true'] .column {
+  padding-bottom: var(--mat-pad);
+}
+
+.mat[data-mini='true'] .column + .column {
+  border-left-width: 2px;
+}
+
+.mat[data-mini='true'] .head {
+  box-sizing: border-box;
+  height: 8px;
+  margin-bottom: var(--mat-pad);
+  padding: 0;
+  border-bottom-width: 2px;
+}
+
+.mat[data-mini='true'] .digit {
+  height: 24px;
+  margin-top: 4px;
+  line-height: 0;
 }

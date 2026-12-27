@@ -323,10 +323,18 @@
   }
 }
 
-/* телефон боком у браузері (740×300): клавіатура 4 ряди по 64 px уся на екрані */
-@media (max-height: 330px) and (orientation: landscape) {
+/* телефон боком у браузері (740×300, 667×331): клавіатура 4 ряди по 64 px уся на екрані */
+@media (max-height: 345px) and (orientation: landscape) {
   .gate {
     padding-block: 4px;
+  }
+}
+
+/* малий телефон вертикально (360×560, 375×553): «Wróć do dziecka» теж на екрані */
+@media (max-height: 620px) and (orientation: portrait) {
+  .gate {
+    gap: var(--kl-space-1);
+    padding-block: 8px;
   }
 }
 

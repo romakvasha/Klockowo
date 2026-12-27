@@ -9,8 +9,6 @@ import {
   LEFT, RIGHT, SAME, checkCompare, correctChoice, generateCompare, pairing, pickCounts, winnerSide, type CompareInstance,
 } from './generate';
 import { comparePrompt, ktoMaWiecej } from './index';
-import { compareLayout, pairBlock } from './layout';
-import { sizeFactors } from './View';
 
 const ctxFor = (seed: number, previous: readonly number[] = []): GenContext => {
   const level = levelById('w2-4');
@@ -237,104 +235,5 @@ describe('допомога', () => {
 
   it('імена тваринок у підказці — зі словника', () => {
     expect(ANIMALS.mis.one).toBe('miś');
-  });
-});
-
-const rectsOverlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-describe('compareLayout', () => {
-  // сцена для трьох видів екрана (див. frameMath): wide має ділянку Kubika внизу ліворуч, phone — смугу кісточок угорі
-  const scenes = [
-    { name: 'wide', area: { w: 1180, h: 420 }, reserved: [{ x: 0, y: 296, w: 313, h: 124 }] },
-    { name: 'portrait', area: { w: 390, h: 390 }, reserved: [] },
-    { name: 'tablet', area: { w: 768, h: 768 }, reserved: [] },
-    { name: 'phone', area: { w: 716, h: 340 }, reserved: [{ x: 0, y: 0, w: 716, h: 46 }] },
-  ];
-  const pairsOfCounts: [number, number][] = [[0, 3], [10, 0], [7, 3], [1, 10], [6, 6], [10, 10], [4, 2]];
-
-  it('предмети купок: у межах своєї картки, не перекриваються, не лізуть у ділянку Kubika, однакового розміру без підступу', () => {
-    for (const s of scenes) {
-      for (const counts of pairsOfCounts) {
-        const layout = compareLayout(s.area, s.reserved, counts, [1, 1], createRng(7));
-        expect(layout.sizes[0], `${s.name} ${counts}`).toBe(layout.sizes[1]);
-        for (const side of [0, 1] as const) {
-          const card = layout.cards[side];
-          const boxes = layout.piles[side].map((p) => ({ x: p.x, y: p.y, w: layout.sizes[side], h: layout.sizes[side] }));
-          expect(boxes).toHaveLength(counts[side]);
-          boxes.forEach((b, i) => {
-            expect(b.x, `${s.name} ${counts} ліво`).toBeGreaterThanOrEqual(card.x);
-            expect(b.y, `${s.name} ${counts} верх`).toBeGreaterThanOrEqual(card.y);
-            expect(b.x + b.w, `${s.name} ${counts} право`).toBeLessThanOrEqual(card.x + card.w);
-            expect(b.y + b.h, `${s.name} ${counts} низ`).toBeLessThanOrEqual(card.y + card.h);
-            for (const z of s.reserved) expect(rectsOverlap(b, z), `${s.name} ${counts} Kubik`).toBe(false);
-            for (let j = i + 1; j < boxes.length; j++) expect(rectsOverlap(b, boxes[j]!), `${s.name} ${counts} перекриття`).toBe(false);
-          });
-        }
-        expect(rectsOverlap(layout.cards[0], layout.cards[1])).toBe(false);
-      }
-    }
-  });
-
-  it('предмети не заходять на тваринок своєї картки', () => {
-    for (const s of scenes) {
-      const layout = compareLayout(s.area, s.reserved, [10, 10], [1, 1], createRng(3));
-      for (const side of [0, 1] as const) {
-        for (const p of layout.piles[side]) {
-          expect(rectsOverlap({ x: p.x, y: p.y, w: layout.sizes[side], h: layout.sizes[side] }, layout.animals[side]), s.name).toBe(false);
-        }
-      }
-    }
-  });
-
-  it('підступ: на меншій купці предмети більші', () => {
-    for (const s of scenes) {
-      const layout = compareLayout(s.area, s.reserved, [3, 7], sizeFactors(0), createRng(5));
-      expect(layout.sizes[0], s.name).toBeGreaterThan(layout.sizes[1]);
-      const flipped = compareLayout(s.area, s.reserved, [7, 3], sizeFactors(1), createRng(5));
-      expect(flipped.sizes[1], s.name).toBeGreaterThan(flipped.sizes[0]);
-    }
-  });
-
-  it('пари: стоять у межах сцени, не перекриваються, у парі A зліва від B на одному рівні; усі однакового розміру', () => {
-    for (const s of scenes) {
-      for (const counts of pairsOfCounts) {
-        const layout = compareLayout(s.area, s.reserved, counts, [1, 1], createRng(9));
-        const size = layout.pairSize;
-        const all = [...layout.paired[0].map((p) => ({ x: p.x, y: p.y, w: size, h: size })), ...layout.paired[1].map((p) => ({ x: p.x, y: p.y, w: size, h: size }))];
-        expect(layout.paired[0]).toHaveLength(counts[0]);
-        expect(layout.paired[1]).toHaveLength(counts[1]);
-        all.forEach((b, i) => {
-          expect(b.x, `${s.name} ${counts}`).toBeGreaterThanOrEqual(0);
-          expect(b.y, `${s.name} ${counts}`).toBeGreaterThanOrEqual(0);
-          expect(b.x + b.w, `${s.name} ${counts}`).toBeLessThanOrEqual(s.area.w);
-          expect(b.y + b.h, `${s.name} ${counts}`).toBeLessThanOrEqual(s.area.h);
-          for (let j = i + 1; j < all.length; j++) expect(rectsOverlap(b, all[j]!), `${s.name} ${counts} перекриття`).toBe(false);
-        });
-        const m = Math.min(counts[0], counts[1]);
-        for (let u = 0; u < m; u++) {
-          expect(layout.paired[1][u]!.y).toBe(layout.paired[0][u]!.y);
-          expect(layout.paired[1][u]!.x).toBeGreaterThan(layout.paired[0][u]!.x);
-        }
-      }
-    }
-  });
-
-  it('блок пар: до п’яти одиниць — один стовпець, більше — два; зайві продовжують одиниці без пари', () => {
-    const region = { x: 100, y: 100, w: 600, h: 300 };
-    const small = pairBlock(region, [4, 2], 60);
-    expect(new Set(small.a.map((p) => p.x)).size).toBe(1);
-    const big = pairBlock(region, [8, 3], 60);
-    expect(new Set(big.a.map((p) => p.x)).size).toBe(2);
-    // зайві ліві предмети (4–7) займають одиниці без правої пари
-    expect(big.b).toHaveLength(3);
-    expect(big.a).toHaveLength(8);
-    expect(pairBlock(region, [0, 0], 60)).toEqual({ size: 60, a: [], b: [] });
-  });
-
-  it('детермінована: те саме зерно — та сама розкладка', () => {
-    const a = compareLayout(scenes[0]!.area, scenes[0]!.reserved, [6, 4], [1, 1], createRng(11));
-    const b = compareLayout(scenes[0]!.area, scenes[0]!.reserved, [6, 4], [1, 1], createRng(11));
-    expect(a).toEqual(b);
   });
 });

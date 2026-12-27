@@ -13,6 +13,11 @@ const BETWEEN_MS = 260;
 /** Скільки комірок рахує підказка 2: до десяти (через десяток — лише перша рамка). */
 export const hintCount = (instance: Pick<TenInstance, 'known' | 'add' | 'bridge'>): number => (instance.bridge ? toTen(instance) : missing(instance));
 
+/** Чи забрати докладені фішки, коли починається підказка. Kubik показує, скільки бракує до десяти, від відомих фішок, тож хибна відповідь дитини не має лежати на цих комірках:
+ *  лічба 2-ї підказки розійшлася б із номерами, а в режимі цифр зайві фішки зсунулися б за щойно відкриті відомі й самі стали правильною відповіддю.
+ *  Лише 1-ша підказка на рамці з видимими фішками лишає докладене: блимає те, чого ще бракує. */
+export const hintStartsOver = (instance: Pick<TenInstance, 'show' | 'bridge'>, level: number): boolean => level >= 2 || instance.bridge || instance.show === 'digit';
+
 /** «Pomóż mi». nth = 1: порожні комірки пульсують + питання; nth ≥ 2: Kubik лічить порожні комірки (номер на кожній). */
 export async function hintTen(instance: TenInstance, ctx: AssistContext, info: HelpInfo): Promise<void> {
   const level = Math.max(1, info.nth);

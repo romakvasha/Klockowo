@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Level, SumTask } from '../../curriculum/types';
-import { sceneReserved } from '../engine/frameMath';
 import { createRng } from '../engine/rng';
-import { placeContent } from '../engine/placeContent';
-import type { Assist, AssistContext, GenContext, SceneKind } from '../engine/types';
+import type { Rect } from '../engine/layoutObjects';
+import { AREAS_WITH_TRAY } from '../engine/realAreas.fixture';
+import type { Assist, AssistContext, GenContext } from '../engine/types';
 import { basketMarks, hintSum, mergedItems, togetherSum } from './assist';
 import { SUM_MAX, SUM_MIN, checkSum, generateSum, pickSumOptions, splitSum, sumAnswer, type SumInstance } from './generate';
 import { ileRazem } from './index';
-import { BASKET, DESIGN, POUR_SIZE, pourButtonCenter } from './View';
+import { POUR_SIZE, basketObjectSize, loneEquation, sumLayout } from './layout';
+
+const intersects = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01;
 
 const level: Level = { id: 'w3-1', world: 'w3', index: 1, kind: 'main', newIdea: false, skills: ['add-combine'], tasks: [], draft: false };
 const ctxFor = (seed: number, previous: readonly number[] = []): GenContext => ({ level, world: 'w3', index: previous.length, rng: createRng(seed), previous });
@@ -201,37 +203,44 @@ describe('допомога', () => {
   });
 });
 
-describe('композиція й кнопка «Wsyp!»', () => {
-  const cases: { kind: SceneKind; vw: number; area: { w: number; h: number } }[] = [
-    { kind: 'wide', vw: 1280, area: { w: 1152, h: 430 } },
-    { kind: 'wide', vw: 1024, area: { w: 880, h: 400 } },
-    { kind: 'portrait', vw: 390, area: { w: 366, h: 366 } },
-    { kind: 'phone', vw: 844, area: { w: 560, h: 280 } },
-  ];
+describe.each(AREAS_WITH_TRAY)('розкладка на справжній дошці: $name', ({ area, reserved }) => {
+  const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= area.w && r.y + r.h <= area.h && reserved.every((z) => !intersects(r, z));
+  const COUNTS = [1, 5, 9, 12, 17, 19];
 
-  it('композиція вміщується в сцену й не заходить на Kubika', () => {
-    for (const { kind, area } of cases) {
-      const reserved = sceneReserved(kind, area);
-      const p = placeContent(area, reserved, DESIGN);
-      expect(p.scale).toBeGreaterThan(0.35);
-      expect(p.x + p.w).toBeLessThanOrEqual(area.w);
-      expect(p.y + p.h).toBeLessThanOrEqual(area.h);
-      for (const r of reserved) expect(p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h, kind).toBe(false);
+  it('кнопка «Wsyp!» не закриває кошиків (їх треба лічити), від 64 px; кошики, рівняння й спільний кошик — на дошці й не один на одному', () => {
+    for (const count of COUNTS) {
+      const l = sumLayout(area, reserved, count);
+      for (const [name, r] of Object.entries({ equation: l.equation, first: l.first, second: l.second, merged: l.merged, button: l.button })) {
+        expect(inside(r), `${count}: ${name} ${JSON.stringify(r)}`).toBe(true);
+      }
+      expect(intersects(l.button, l.first), `${count}: кнопка й перший кошик`).toBe(false);
+      expect(intersects(l.button, l.second), `${count}: кнопка й другий кошик`).toBe(false);
+      expect(intersects(l.first, l.second)).toBe(false);
+      for (const r of [l.first, l.second, l.merged]) expect(r.y).toBeGreaterThanOrEqual(l.equation.y + l.equation.h - 0.5);
+      expect(l.button.w).toBeGreaterThanOrEqual(64);
+      expect(l.digit).toBeGreaterThanOrEqual(26);
+      // «10 + 10 = 20» вміщується в рівняння
+      expect(l.digit * 6.6).toBeLessThanOrEqual(l.equation.w + 1);
     }
   });
 
-  it('кнопка «Wsyp!» ≥ 64 px і стоїть у межах сцени між кошиками', () => {
-    expect(POUR_SIZE).toBeGreaterThanOrEqual(64);
-    for (const { kind, area } of cases) {
-      const p = placeContent(area, sceneReserved(kind, area), DESIGN);
-      const c = pourButtonCenter(p);
-      expect(c.x - POUR_SIZE / 2, kind).toBeGreaterThanOrEqual(0);
-      expect(c.x + POUR_SIZE / 2, kind).toBeLessThanOrEqual(area.w);
-      expect(c.y - POUR_SIZE / 2, kind).toBeGreaterThanOrEqual(0);
-      expect(c.y + POUR_SIZE / 2, kind).toBeLessThanOrEqual(area.h);
-      // посередині між краями кошиків
-      expect(Math.abs(c.x - (p.x + p.w / 2))).toBeLessThanOrEqual(1);
-    }
-    expect(BASKET.w * 2).toBeLessThan(DESIGN.w);
+  it('предмети: до 9 у кошику — від 18 px, усі 20 у спільному — від 16 px', () => {
+    expect(basketObjectSize(sumLayout(area, reserved, 9).first, 9)).toBeGreaterThanOrEqual(18);
+    expect(basketObjectSize(sumLayout(area, reserved, 10).merged, 20)).toBeGreaterThanOrEqual(16);
+  });
+
+  it('рівняння без кошиків — посередині дошки', () => {
+    const { equation, digit } = loneEquation(area, reserved);
+    expect(inside(equation)).toBe(true);
+    expect(digit).toBeGreaterThanOrEqual(33);
+    expect(digit * 6.6).toBeLessThanOrEqual(equation.w + 1);
+  });
+});
+
+describe('розкладка з дизайну', () => {
+  it('ПК: кошики 230 × 230, «Wsyp!» 80 px посередині проміжку між ними', () => {
+    const l = sumLayout({ w: 1152, h: 430 }, [], 5);
+    expect([l.first.w, l.first.h, l.second.w, l.digit, l.button.w]).toEqual([230, 230, 230, 64, POUR_SIZE]);
+    expect(l.button.x + l.button.w / 2).toBeCloseTo((l.first.x + l.first.w + l.second.x) / 2, 0);
   });
 });

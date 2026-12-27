@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARC_ROOM, FROG_H, PAD, PITCH, ROW_H, arcBetween, colOptions, frogAnchor, labelledPads, padLayout } from './padLayout';
+import { DIGIT_H, layoutDigits } from '../ui/digitLayout';
+import { PAD, PITCH, POND, POND_SMALL, arcBetween, colOptions, frogAnchor, labelledPads, padLayout } from './padLayout';
 
 describe('padLayout', () => {
   it('0–10 у 11 колонках — один ряд; у 6 — два ряди (6 + 5)', () => {
@@ -7,7 +8,7 @@ describe('padLayout', () => {
     expect(one.rows).toBe(1);
     expect(one.pads).toHaveLength(11);
     expect(one.width).toBe(10 * PITCH + PAD);
-    expect(one.height).toBe(ROW_H);
+    expect(one.height).toBe(POND.rowH);
     const two = padLayout(10, 6);
     expect(two.rows).toBe(2);
     expect(two.pads[5]).toMatchObject({ row: 0, col: 5 });
@@ -21,19 +22,21 @@ describe('padLayout', () => {
   });
 
   it('листки не перекриваються й лежать у межах поля', () => {
-    for (const max of [10, 20]) {
-      for (const cols of colOptions(max)) {
-        const l = padLayout(max, cols);
-        l.pads.forEach((p, i) => {
-          expect(p.x - PAD / 2, `${max}/${cols} #${i}`).toBeGreaterThanOrEqual(0);
-          expect(p.x + PAD / 2).toBeLessThanOrEqual(l.width);
-          expect(p.y - PAD / 2).toBeGreaterThanOrEqual(ARC_ROOM);
-          expect(p.y + PAD / 2).toBeLessThanOrEqual(l.height);
-          for (let j = i + 1; j < l.pads.length; j++) {
-            const q = l.pads[j]!;
-            expect(Math.hypot(p.x - q.x, p.y - q.y), `${i}/${j}`).toBeGreaterThanOrEqual(PAD);
-          }
-        });
+    for (const look of [POND, POND_SMALL]) {
+      for (const max of [10, 20]) {
+        for (const cols of colOptions(max)) {
+          const l = padLayout(max, cols, look);
+          l.pads.forEach((p, i) => {
+            expect(p.x - PAD / 2, `${max}/${cols} #${i}`).toBeGreaterThanOrEqual(0);
+            expect(p.x + PAD / 2).toBeLessThanOrEqual(l.width);
+            expect(p.y - PAD / 2).toBeGreaterThanOrEqual(look.arcRoom);
+            expect(p.y + PAD / 2).toBeLessThanOrEqual(l.height);
+            for (let j = i + 1; j < l.pads.length; j++) {
+              const q = l.pads[j]!;
+              expect(Math.hypot(p.x - q.x, p.y - q.y), `${i}/${j}`).toBeGreaterThanOrEqual(PAD);
+            }
+          });
+        }
       }
     }
   });
@@ -82,8 +85,28 @@ describe('frogAnchor і labelledPads', () => {
     const l = padLayout(10, 11);
     const a = frogAnchor(l, 4);
     expect(a.x).toBe(l.pads[4]!.x);
-    expect(a.y - FROG_H).toBeGreaterThanOrEqual(0);
+    expect(a.y - l.look.frog.h).toBeGreaterThanOrEqual(0);
     expect(() => frogAnchor(l, 11)).toThrow(RangeError);
+  });
+
+  it('жабка й бейджі дуг не закривають листків попереднього ряду', () => {
+    for (const look of [POND, POND_SMALL]) {
+      const l = padLayout(20, 7, look);
+      for (let i = 7; i <= 20; i++) {
+        const above = l.pads[i - 7]!.y + PAD / 2;
+        expect(frogAnchor(l, i).y - look.frog.h, `жабка на ${i}`).toBeGreaterThanOrEqual(above);
+        if (i % 7 !== 0) expect(arcBetween(l, i - 1, i).mid.y - 16, `бейдж ${i - 1} → ${i}`).toBeGreaterThanOrEqual(above);
+      }
+    }
+  });
+
+  it('цифри влазять у круглий листок', () => {
+    for (const look of [POND, POND_SMALL]) {
+      for (const [n, h] of [[8, look.digits[0]], [20, look.digits[1]]] as const) {
+        const w = (layoutDigits(n).width / DIGIT_H) * h;
+        expect(Math.hypot(w, h), `${n} заввишки ${h}`).toBeLessThanOrEqual(PAD - 5); // рамка 3 px; самі кути коробки цифр порожні
+      }
+    }
   });
 
   it('numbered — усі листки; landmarks — 0, 5, 10 і стартовий; reveal додає ще', () => {

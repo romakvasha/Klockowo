@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeValueMatSize } from '../../components/math/PlaceValueMat';
+import { placeValueMatSize } from '../../components/math/matSize';
 import type { Level, PackTask } from '../../curriculum/types';
 import { sceneReserved } from '../engine/frameMath';
 import { createRng } from '../engine/rng';

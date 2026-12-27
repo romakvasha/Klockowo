@@ -4,9 +4,6 @@ import { CountableObject } from '../../components/math/CountableObject';
 import { DropZone, type DropZoneState } from '../../components/math/DropZone';
 import { ObjectArt } from '../../components/math/ObjectArt';
 import { animalUrl } from '../../components/math/art';
-import { Digits } from '../../components/ui/Digits';
-import { Dots } from '../../components/ui/Dots';
-import { SpeechBubble } from '../../components/ui/SpeechBubble';
 import { LABELS } from '../../speech/lines';
 import { ANIMALS, OBJECTS } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
@@ -17,6 +14,7 @@ import type { SceneKind, SceneProps } from '../engine/types';
 import { useDragTap } from '../engine/useDragTap';
 import type { FeedInstance } from './generate';
 import { feedLayout } from './layout';
+import { WantBubble } from './WantBubble';
 import styles from './View.module.css';
 
 /** Розміри тарілки в лотку за виглядом (design etap2/00–05): ПК — 360×108, портрет — 312×96, телефон в альбомі — вертикальна коробка 88×220. */
@@ -129,14 +127,7 @@ export function FeedScene({ instance, world, kind, area, reserved, assist, phase
         className={styles.animal} src={animalUrl(instance.animal, celebrating)} alt={ANIMALS[instance.animal].one} draggable={false}
         style={{ left: layout.animal.x, top: layout.animal.y, width: layout.animal.w, height: layout.animal.h }}
       />
-      <div className={styles.bubble} style={{ left: layout.bubble.x, top: layout.bubble.y, width: layout.bubble.w }}>
-        <SpeechBubble tail="left" label={numberWords(instance.n)}>
-          <span className={styles.want}>
-            <Digits value={instance.n} style={{ height: world === 'w1' ? 44 : 56 }} />
-            {world === 'w1' && <Dots count={instance.n} perRow={5} unit="1.1px" />}
-          </span>
-        </SpeechBubble>
-      </div>
+      <WantBubble n={instance.n} place={layout} dots={world === 'w1'} />
 
       {layout.supply.map((p, i) =>
         onPlate.has(i) ? null : (

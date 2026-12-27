@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PlaceValueMat, placeValueMatSize } from '../../components/math/PlaceValueMat';
+import { PlaceValueMat } from '../../components/math/PlaceValueMat';
+import { placeValueMatSize } from '../../components/math/matSize';
 import { Digits } from '../../components/ui/Digits';
 import { Operator } from '../../components/ui/Operator';
 import { LABELS } from '../../speech/lines';

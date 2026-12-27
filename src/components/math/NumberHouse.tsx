@@ -2,11 +2,8 @@ import type { WorldKey } from '../../curriculum/types';
 import { LABELS } from '../../speech/lines';
 import { Digits } from '../ui/Digits';
 import { cssVars } from '../ui/cx';
+import { HOUSE_H, HOUSE_W } from './houseSize';
 import styles from './NumberHouse.module.css';
-
-/** Розмір будиночка в «дизайнових» пікселях: сцена масштабує його цілим (transform), тож усередині все рахується в цих одиницях. */
-export const HOUSE_W = 440;
-export const HOUSE_H = 300;
 
 /** number — у віконці число; empty — порожнє (його шукає дитина); answer — відповідь щойно з'явилась у віконці (показ «разом», правильно). */
 export type HouseWindow = { kind: 'number'; value: number } | { kind: 'empty' } | { kind: 'answer'; value: number };

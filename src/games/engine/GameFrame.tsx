@@ -1,8 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useElementSize, type ElementSize } from '../../app/useElementSize';
 import { useViewport } from '../../app/useViewport';
 import { MascotStage } from '../../characters/MascotStage';
 import type { MascotState } from '../../characters/poses';
+import { preloadPoses } from '../../characters/preloadPoses';
 import { BG_URL } from '../../components/map/art';
 import { Backdrop } from '../../components/world/Backdrop';
 import { CheckButton } from '../../components/ui/CheckButton';
@@ -41,6 +42,8 @@ export interface GameFrameProps {
   sceneLabel: string;
   /** Плитки-відповіді (лоток); без них лоток порожній. */
   tray?: ReactNode;
+  /** У цьому завданні лоток лишиться порожнім (ні плиток, ні порталу сцени): низький телефон віддає його рядок дошці. */
+  trayless?: boolean;
   /** «Gotowe»; null — кнопки нема (завдання без вибору). */
   check: { enabled: boolean; onPress: () => void } | null;
   /** Вміст сцени: отримує виміряну область і ділянки під Kubika. */
@@ -51,16 +54,17 @@ export interface GameFrameProps {
  *  Зони не перетинаються: wide — провідник колонкою ліворуч, лоток і «Gotowe» під дошкою; portrait — провідник рядом над дошкою, лоток і «Gotowe» під нею;
  *  phone — бічна смуга HUD, дошка, колонка провідника з «Gotowe» унизу, лоток-стовпець; низький portrait (телефон у браузері) — провідник поруч із «Gotowe»,
  *  а лампочка — у HUD. Лише верстка: стан, голос і перевірку веде TaskPlayer. */
-export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListen, mascot, speaking, bubble, hint, sceneLabel, tray, check, children }: GameFrameProps) {
+export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListen, mascot, speaking, bubble, hint, sceneLabel, tray, trayless = false, check, children }: GameFrameProps) {
   const viewport = useViewport();
   const kind = frameKind(viewport.width, viewport.height);
   const [sceneRef, area] = useElementSize<HTMLDivElement>();
   const reserved = useMemo(() => sceneReserved(kind, area), [kind, area]);
   const [trayEl, setTrayEl] = useState<HTMLElement | null>(null);
+  useEffect(() => preloadPoses(world), [world]);
   const hintButton = <HintButton visible={hint.visible} active={hint.active} onPress={hint.onPress} />;
 
   return (
-    <main className={styles.game} data-kind={kind} data-world={world} data-hint={hint.visible}>
+    <main className={styles.game} data-kind={kind} data-world={world} data-hint={hint.visible} data-trayless={trayless}>
       <Backdrop src={BG_URL(world)} blur />
       <HUD className={styles.hud} world={world} filled={filled} arriving={arriving} onMap={onMap} onListen={onListen} listenPulse={listenPulse} stripExtra={hintButton} />
       <aside className={styles.guide}>

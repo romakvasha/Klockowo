@@ -5,7 +5,7 @@
 import type { SkillId } from '../curriculum/types';
 import type { Animal, Noun, ObjectId, WorldKey } from './nouns';
 import { DZIESIATKA, JEDNOSC } from './nouns';
-import { DIGIT_INSTRUMENTAL, numberGenitive, numberWords } from './numberWords';
+import { DIGIT_INSTRUMENTAL, numberGenitive, numberWords, plNumberWords } from './numberWords';
 import { isAre, quantity, times } from './plural';
 
 export const SITE_NAME = 'Klockowo';
@@ -689,9 +689,9 @@ export function findNumber(n: number): string {
   return `Znajdź liczbę ${numberWords(n)}.`;
 }
 
-/** Письмове питання батьківського бар'єра (без озвучення): «Wpisz wynik: siedem razy osiem». */
+/** Письмове питання батьківського бар'єра (без озвучення): «Wpisz wynik: siedem razy osiem». Мова панелі окрема від мови гри, тож слова завжди польські. */
 export function gateQuestion(a: number, b: number): string {
-  return `Wpisz wynik: ${numberWords(a)} razy ${numberWords(b)}`;
+  return `Wpisz wynik: ${plNumberWords(a)} razy ${plNumberWords(b)}`;
 }
 
 export function confirmClear(name: string): string {

@@ -7,12 +7,20 @@ export interface Placed extends Rect {
   scale: number;
 }
 
-const MARGIN = 12;
+/** Поле навколо композиції, коли гра не просить іншого. */
+export const PLACE_MARGIN = 12;
 
 const intersects = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** Смуга на всю ширину угорі сцени (кісточки на телефоні) — не «ділянка Kubika». */
 const isTopStrip = (r: Rect, area: { w: number }): boolean => r.y === 0 && r.w >= area.w;
+
+const stripHeight = (area: { w: number }, reserved: readonly Rect[]): number => reserved.filter((r) => isTopStrip(r, area)).reduce((m, r) => Math.max(m, r.h), 0);
+
+/** Скільки місця має композиція на дошці без полів і смуги кісточок: розкладки телефонів підбирають під це свої пропорції. */
+export function freeArea(area: { w: number; h: number }, reserved: readonly Rect[], margin: number = PLACE_MARGIN): { w: number; h: number } {
+  return { w: area.w - 2 * margin, h: area.h - stripHeight(area, reserved) - 2 * margin };
+}
 
 export function placeContent(
   area: { w: number; h: number },
@@ -20,8 +28,8 @@ export function placeContent(
   design: { w: number; h: number },
   options: { maxScale?: number; margin?: number } = {},
 ): Placed {
-  const { maxScale = 1, margin = MARGIN } = options;
-  const topStrip = reserved.filter((r) => isTopStrip(r, area)).reduce((m, r) => Math.max(m, r.h), 0);
+  const { maxScale = 1, margin = PLACE_MARGIN } = options;
+  const topStrip = stripHeight(area, reserved);
   const blocks = reserved.filter((r) => !isTopStrip(r, area));
   const full: Rect = { x: margin, y: topStrip + margin, w: area.w - 2 * margin, h: area.h - topStrip - 2 * margin };
 

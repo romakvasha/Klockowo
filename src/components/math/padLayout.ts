@@ -2,10 +2,19 @@
 // Чисті функції: рядів стільки, скільки треба, щоб n+1 листків влізло по `cols` у ряд; на вузькому екрані беруть менше колонок (більше рядів).
 export const PAD = 48; // діаметр листка
 export const PITCH = 56; // крок листків у ряду
-export const ROW_H = 132; // висота ряду: місце для жабки й дуг над листками (76) + листок
-export const ARC_ROOM = 76;
-export const FROG_W = 64;
-export const FROG_H = 73;
+
+/** Пропорції ставка: на малій дошці ряди нижчі (отже, листки більші), а цифри займають майже весь листок. */
+export interface PondLook {
+  /** Місце над листками ряду для жабки й дуг. */
+  arcRoom: number;
+  /** Висота ряду: місце згори, листок і проміжок під ним. */
+  rowH: number;
+  frog: { w: number; h: number };
+  /** Висота цифр на листку: одна й дві. */
+  digits: readonly [number, number];
+}
+export const POND: PondLook = { arcRoom: 76, rowH: 132, frog: { w: 64, h: 73 }, digits: [24, 20] };
+export const POND_SMALL: PondLook = { arcRoom: 52, rowH: 104, frog: { w: 50, h: 57 }, digits: [30, 25] };
 
 export interface PadPoint {
   /** Центр листка. */
@@ -22,19 +31,20 @@ export interface PadLayout {
   width: number;
   height: number;
   pads: readonly PadPoint[];
+  look: PondLook;
 }
 
 /** Листки 0…max: в один ряд — `cols` штук, далі наступний ряд (зліва направо в кожному). */
-export function padLayout(max: number, cols: number): PadLayout {
+export function padLayout(max: number, cols: number, look: PondLook = POND): PadLayout {
   if (!Number.isInteger(max) || max < 1) throw new RangeError(`padLayout: bad max ${max}`);
   const c = Math.max(2, Math.min(cols, max + 1));
   const rows = Math.ceil((max + 1) / c);
   const pads: PadPoint[] = Array.from({ length: max + 1 }, (_, i) => {
     const row = Math.floor(i / c);
     const col = i % c;
-    return { x: PAD / 2 + col * PITCH, y: row * ROW_H + ARC_ROOM + PAD / 2, row, col };
+    return { x: PAD / 2 + col * PITCH, y: row * look.rowH + look.arcRoom + PAD / 2, row, col };
   });
-  return { max, cols: c, rows, width: (c - 1) * PITCH + PAD, height: rows * ROW_H, pads };
+  return { max, cols: c, rows, width: (c - 1) * PITCH + PAD, height: rows * look.rowH, pads, look };
 }
 
 /** Скільки колонок пробувати: широкий екран — усе в 11 (0–10 в одному ряду, 0–20 у двох), вузький — коротші ряди. */
@@ -65,7 +75,7 @@ export function arcBetween(layout: PadLayout, from: number, to: number): Arc {
   const ex = b.x;
   const y = a.y - PAD / 4;
   const span = Math.abs(ex - sx);
-  const lift = Math.min(ARC_ROOM - 12, 26 + span * 0.18);
+  const lift = Math.min(layout.look.arcRoom - 12, 26 + span * 0.18);
   const cx = (sx + ex) / 2;
   const cy = y - lift * 2; // контрольна точка: вершина квадратичної кривої — на половині висоти
   return { d: `M${sx} ${y} Q${cx} ${cy} ${ex} ${y}`, mid: { x: cx, y: y - lift } };

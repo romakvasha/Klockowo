@@ -1,6 +1,7 @@
 // «Zgubiony wagonik» (BRIEF §7 гра 4, PEDAGOGY §2 п.4): потяг із пронумерованих вагонів, одного бракує; вибір із 3 плиток.
 // Генератор детермінований: числа, місце прогалини й відповіді-плитки залежать лише від TaskSpec і потоку rng завдання.
 import type { AnswerStyle, Range, TaskSpec, TrainGap, TrainTask } from '../../curriculum/types';
+import { answerTiles, nearby } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -54,26 +55,15 @@ export function firstRange(range: Range, length: number, step: number, backwards
 export function pickOptions(numbers: readonly number[], gapIndex: number, step: number, range: Range, rng: Rng): number[] {
   const missing = numbers[gapIndex]!;
   const inTrain = new Set(numbers);
-  const lo = Math.max(0, range[0]);
-  const hi = range[1];
+  const min = Math.max(0, range[0]);
+  const max = range[1];
   const dir = Math.sign(numbers[numbers.length - 1]! - numbers[0]!) * step;
-  const picked: number[] = [];
-  const take = (candidates: readonly number[], allowInTrain: boolean) => {
-    for (const n of candidates) {
-      if (picked.length >= 2) return;
-      if (n >= lo && n <= hi && n !== missing && !picked.includes(n) && (allowInTrain || !inTrain.has(n))) picked.push(n);
-    }
-  };
-  const near: number[] = [numbers[0]! - dir, numbers[numbers.length - 1]! + dir];
-  for (let d = 1; d <= 3; d++) near.push(missing - d * step, missing + d * step);
-  take(rng.shuffle(near), false);
-  // біля краю діапазону — найближчі числа тієї самої сітки (спершу поза потягом, у крайньому разі й із потяга)
   const grid: number[] = [];
-  for (let n = lo; n <= hi; n++) if (n % step === missing % step) grid.push(n);
-  const byDistance = rng.shuffle(grid).sort((a, b) => Math.abs(a - missing) - Math.abs(b - missing));
-  take(byDistance, false);
-  take(byDistance, true);
-  return [...picked, missing].sort((a, b) => a - b);
+  for (let n = min; n <= max; n++) if (n % step === missing % step && n !== missing) grid.push(n);
+  const near = rng.shuffle([numbers[0]! - dir, numbers[numbers.length - 1]! + dir, ...nearby(missing, step, 3)]).filter((n) => grid.includes(n));
+  const byDistance = [...grid].sort((a, b) => Math.abs(a - missing) - Math.abs(b - missing));
+  const outside = [...new Set([...near, ...byDistance])].filter((n) => !inTrain.has(n));
+  return answerTiles(missing, outside.length >= 2 ? outside : [...outside, ...byDistance], { min, max, extra: false }, rng);
 }
 
 export function generateTrain(spec: TrainTask, ctx: GenContext): TrainInstance {

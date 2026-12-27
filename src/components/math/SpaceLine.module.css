@@ -24,6 +24,13 @@
   stroke-width: 4;
 }
 
+/* від позначки старту чи посадки до її таблички */
+.leader {
+  stroke: var(--kl-ink-soft);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
 .visited {
   fill: var(--kl-reward);
   stroke: var(--kl-ink);

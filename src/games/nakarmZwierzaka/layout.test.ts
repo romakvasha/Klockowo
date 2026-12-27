@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Rect } from '../engine/layoutObjects';
 import { createRng } from '../engine/rng';
 import { sceneReserved } from '../engine/frameMath';
+import { AREAS_WITH_TRAY } from '../engine/realAreas.fixture';
 import { boxSourcesLayout, feedLayout, supplyCount } from './layout';
 
 const intersects = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -68,6 +69,43 @@ describe.each(CASES)('feedLayout: $name', ({ kind, area }) => {
     const a = feedLayout(area, 8, reserved, createRng(5));
     expect(a).toEqual(feedLayout(area, 8, reserved, createRng(5)));
     expect(a.size).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe.each(AREAS_WITH_TRAY)('справжня дошка: $name', ({ area, reserved }) => {
+  it('бульбашка й тваринка на дошці; їжа не ховається під ними й під іншою їжею', () => {
+    for (let n = 1; n <= 10; n++) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const l = feedLayout(area, supplyCount(n), reserved, createRng(seed * 31 + n));
+        for (const r of [l.animal, l.bubble]) {
+          expect(r.x).toBeGreaterThanOrEqual(0);
+          expect(r.y).toBeGreaterThanOrEqual(0);
+          expect(r.x + r.w).toBeLessThanOrEqual(area.w);
+          expect(r.y + r.h).toBeLessThanOrEqual(area.h);
+        }
+        const boxes = l.supply.map((p): Rect => ({ x: p.x, y: p.y, w: l.size, h: l.size }));
+        boxes.forEach((b, i) => {
+          expect(b.x + b.w).toBeLessThanOrEqual(area.w);
+          expect(b.y + b.h).toBeLessThanOrEqual(area.h);
+          expect(intersects(b, l.bubble), `${n}/${seed}: під бульбашкою`).toBe(false);
+          expect(intersects(b, l.animal), `${n}/${seed}: під тваринкою`).toBe(false);
+          for (let j = i + 1; j < boxes.length; j++) expect(intersects(b, boxes[j]!), `${n}/${seed}: ${i}×${j}`).toBe(false);
+        });
+        expect(l.size).toBeGreaterThanOrEqual(36);
+      }
+    }
+  });
+
+  it('коробки й поштучна їжа: на дошці, не під бульбашкою, від 64 px', () => {
+    const l = boxSourcesLayout(area, reserved);
+    for (const s of [l.tens, l.ones]) {
+      expect(intersects(s, l.bubble)).toBe(false);
+      expect(intersects(s, l.animal)).toBe(false);
+      expect(s.x + s.w).toBeLessThanOrEqual(area.w);
+      expect(s.y + s.h).toBeLessThanOrEqual(area.h);
+      expect(s.w).toBeGreaterThanOrEqual(64);
+    }
+    expect(intersects(l.tens, l.ones)).toBe(false);
   });
 });
 

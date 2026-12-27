@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE_PAD, SPACE_W, UNIT, lineX, rocketAnchor, ROCKET_H, SPACE_LINE_Y, ticks } from '../components/math/spaceGeometry';
+import {
+  LABEL_H, MARK_H, ROCKET_H, SPACE_LINE_Y, SPACE_PAD, lineX, markPlaces, markWidth, rocketAnchor, spaceView, spaceWindow, ticks,
+} from '../components/math/spaceGeometry';
 import type { JumpTask, Level, StoryTask } from '../curriculum/types';
 import { createRng } from './engine/rng';
 import type { Assist, AssistContext, GenContext } from './engine/types';
@@ -7,7 +9,8 @@ import { BIG_MAX, addendOf, landings, pickBigPair, type Addend } from './bigAdd'
 import { generateJump, landing, pickRocketOptions, type JumpInstance } from './skokiZabki/generate';
 import { skokiZabki } from './skokiZabki';
 import { hintRocket, hintStops, togetherRocket } from './skokiZabki/rocketAssist';
-import { rocketPos } from './skokiZabki/RocketView';
+import { placeRocketLine, rocketPos } from './skokiZabki/RocketView';
+import { AREAS_WITH_TRAY } from './engine/realAreas.fixture';
 import { generateStory, isBigStory, storyAnswer } from './historyjki/generate';
 import { historyjki } from './historyjki';
 import { hintStory, togetherStory } from './historyjki/assist';
@@ -87,24 +90,81 @@ describe('landings: зупинки ракети', () => {
 });
 
 describe('пряма 0–100', () => {
-  it('lineX монотонна й лежить у межах; 101 позначка, 11 підписаних десятків', () => {
-    expect(lineX(0)).toBe(SPACE_PAD);
-    expect(lineX(100)).toBeCloseTo(SPACE_W - SPACE_PAD);
-    for (let n = 1; n <= 100; n++) expect(lineX(n) - lineX(n - 1)).toBeCloseTo(UNIT);
-    expect(() => lineX(101)).toThrow(RangeError);
-    expect(() => lineX(-1)).toThrow(RangeError);
-    const t = ticks();
+  const full = spaceView({ w: 900, h: 400 }, 34, 44);
+
+  it('широкий екран — уся пряма: 0 і 100 на краях, однаковий крок, поза межами — помилка', () => {
+    expect([full.from, full.to]).toEqual([0, 100]);
+    expect(lineX(full, 0)).toBe(SPACE_PAD);
+    expect(lineX(full, 100)).toBeCloseTo(full.width - SPACE_PAD);
+    for (let n = 1; n <= 100; n++) expect(lineX(full, n) - lineX(full, n - 1)).toBeCloseTo(full.unit);
+    expect(() => lineX(full, 101)).toThrow(RangeError);
+    expect(() => lineX(full, -1)).toThrow(RangeError);
+    const t = ticks(full);
     expect(t).toHaveLength(101);
     expect(t.filter((x) => x.labelled).map((x) => x.n)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
     expect(t.find((x) => x.n === 5)!.h).toBeGreaterThan(t.find((x) => x.n === 4)!.h);
     expect(t.find((x) => x.n === 10)!.h).toBeGreaterThan(t.find((x) => x.n === 5)!.h);
   });
 
+  it('вузький екран — відрізок від десятка до десятка з уcім польотом, не коротший за 30 і в межах 0–100', () => {
+    for (const addend of ADDENDS) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const [a, b] = pickBigPair(addend, createRng(seed));
+        const { from, to } = spaceWindow(300, a, a + b);
+        const tag = `${a}+${b}: ${from}…${to}`;
+        expect(from % 10 === 0 && to % 10 === 0, tag).toBe(true);
+        expect(from, tag).toBeGreaterThanOrEqual(0);
+        expect(to, tag).toBeLessThanOrEqual(100);
+        expect(to - from, tag).toBeGreaterThanOrEqual(30);
+        expect(from, tag).toBeLessThanOrEqual(a);
+        expect(to, tag).toBeGreaterThanOrEqual(a + b);
+        // запас навколо: ракета не стоїть на самому краю, крім країв самої прямої
+        if (from > 0) expect(from, tag).toBeLessThan(a);
+        if (to < 100) expect(to, tag).toBeGreaterThan(a + b);
+      }
+    }
+  });
+
   it('ракета стоїть над лінією й вміщується над нею', () => {
-    const a = rocketAnchor(34);
-    expect(a.x).toBe(lineX(34));
+    const a = rocketAnchor(full, 34);
+    expect(a.x).toBe(lineX(full, 34));
     expect(a.y - ROCKET_H).toBeGreaterThanOrEqual(0);
     expect(a.y).toBeLessThanOrEqual(SPACE_LINE_Y);
+  });
+
+  it('таблички старту й посадки не закривають одна одну, навіть коли числа поруч, і не виходять за край', () => {
+    for (const free of [{ w: 297, h: 131 }, { w: 312, h: 238 }, { w: 707, h: 422 }]) {
+      for (const [a, b] of [[92, 94], [21, 22], [84, 93], [34, 44], [98, 99], [11, 21]] as const) {
+        const view = spaceView(free, a, b);
+        const [p, q] = markPlaces(view, [a, b]);
+        const tag = `${free.w}: ${a} → ${b}`;
+        expect(q!.x - p!.x, tag).toBeGreaterThanOrEqual((markWidth(a) + markWidth(b)) / 2 + 5.9);
+        expect(p!.x - markWidth(a) / 2, tag).toBeGreaterThanOrEqual(-0.1);
+        expect(q!.x + markWidth(b) / 2, tag).toBeLessThanOrEqual(view.width + 0.1);
+      }
+    }
+  });
+});
+
+describe.each(AREAS_WITH_TRAY)('ракета на справжній дошці: $name', ({ area, reserved }) => {
+  it('пряма вміщується, цифри від 12 px, сусідні підписи не торкаються, крок в одну одиницю видно', () => {
+    for (const addend of ADDENDS) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const [start, jumps] = pickBigPair(addend, createRng(seed));
+        const { view, place } = placeRocketLine(area, reserved, { start, jumps });
+        const tag = `${start}+${jumps} (${view.from}…${view.to})`;
+        expect(place.x, tag).toBeGreaterThanOrEqual(0);
+        expect(place.x + place.w, tag).toBeLessThanOrEqual(area.w);
+        expect(place.y + place.h, tag).toBeLessThanOrEqual(area.h);
+        for (const r of reserved) expect(place.y, tag).toBeGreaterThanOrEqual(r.y + r.h);
+        // десять десятків на найменшому телефоні боком — найтісніше
+        expect(LABEL_H * place.scale, tag).toBeGreaterThanOrEqual(view.to - view.from > 60 ? 10.5 : 13);
+        expect(MARK_H * place.scale, tag).toBeGreaterThanOrEqual(view.to - view.from > 60 ? 11 : 14);
+        // «90» і «100» поруч
+        expect(10 * view.unit, tag).toBeGreaterThanOrEqual(((1.36 + 2) / 2) * LABEL_H + 3);
+        if (addend === 'ones' || addend === 'bridge') expect(view.unit * place.scale, tag).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
 

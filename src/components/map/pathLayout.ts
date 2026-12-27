@@ -20,7 +20,7 @@ function landscapeSerpentine(world: WorldKey, xs: readonly number[], ys: readonl
     ...serpentineLinks(nodes, 640),
     { to: 'chest', d: `M${last.x} ${last.y} H${chest.x + CHEST_W / 2 - 6}`, star: false },
   ];
-  return { kind: 'landscape', width: 1280, height: 720, nodes, links, chest, scenery: world === 'w3' ? 'beach' : 'none', kubikH: 136 };
+  return { kind: 'landscape', width: 1280, height: 720, nodes, links, chest, scenery: world === 'w3' ? 'beach' : 'none', kubikH: world === 'w3' ? 124 : 136 }; // у W3 п'ять вузлів у ряду: вищий Kubik не вміщався поруч і закривав рівень над собою
 }
 
 /** W4 і W7 (борд etap2/16): нижній ряд із 6 вузлів, дорога піднімається праворуч, верхній ряд із 6 вузлів (справа наліво), скриня ліворуч. */

@@ -1,7 +1,9 @@
 import { LABELS } from '../../speech/lines';
 import { Digits } from '../ui/Digits';
+import { cssVars } from '../ui/cx';
 import { BlockCube } from './BlockCube';
 import { BlockRod } from './BlockRod';
+import { matColumns, matMetrics } from './matSize';
 import styles from './PlaceValueMat.module.css';
 
 export interface PlaceValueMatProps {
@@ -13,6 +15,8 @@ export interface PlaceValueMatProps {
   cell?: number;
   /** Під колонками — цифри розрядів (десятки синім, одиниці помаранчевим). */
   digits?: boolean;
+  /** Для малого місця (телефон): без написів розрядів, з вузькими полями — розмір добирає matFit. */
+  mini?: boolean;
   /** Дотик по стовпчику чи кубику (зняти) — для зворотного режиму «Paczki po dziesięć»; без нього блоки не клікабельні. */
   onRodPress?: () => void;
   onCubePress?: () => void;
@@ -23,20 +27,18 @@ export interface PlaceValueMatProps {
   label?: string;
 }
 
-const GAP = 6;
-const COLS = 3;
-
 /** Мат «dziesiątki | jedności» (BRIEF §10): ліворуч стовпчики-десятки, праворуч кубики-одиниці, під ними цифри розрядів (#1A4FA0 і #A34700 — лише на світлому тлі).
  *  Ширина мату — під дев'ять стовпчиків і сітку 3×3 кубиків; розряди відділено лінією. */
-export function PlaceValueMat({ tens, ones, cell = 22, digits = true, onRodPress, onCubePress, highlight = null, celebrate = false, label = LABELS.placeMat }: PlaceValueMatProps) {
-  const rodsW = 9 * cell + 8 * GAP;
-  const onesW = COLS * cell + (COLS - 1) * GAP;
+export function PlaceValueMat({ tens, ones, cell = 22, digits = true, mini = false, onRodPress, onCubePress, highlight = null, celebrate = false, label = LABELS.placeMat }: PlaceValueMatProps) {
+  const { gap, pad, line, label: labelSize, digit } = matMetrics(cell, mini);
+  const width = matColumns(cell, mini);
   const bodyH = 10 * cell;
+  const head = (text: string) => (mini ? <span className={styles.head} /> : <h3 className={styles.head} style={{ fontSize: labelSize }}>{text}</h3>);
   return (
-    <div className={styles.mat} role="img" aria-label={label} data-celebrate={celebrate}>
-      <section className={styles.column} data-place="tens" data-highlight={highlight === 'tens'} style={{ width: rodsW + 2 * 12 }}>
-        <h3 className={styles.head}>{LABELS.placeTens}</h3>
-        <div className={styles.body} style={{ height: bodyH, gap: GAP }}>
+    <div className={styles.mat} role="img" aria-label={label} data-celebrate={celebrate} data-mini={mini} style={cssVars({ '--mat-pad': `${pad}px` })}>
+      <section className={styles.column} data-place="tens" data-highlight={highlight === 'tens'} style={{ width: width.tens }}>
+        {head(LABELS.placeTens)}
+        <div className={styles.body} style={{ height: bodyH, gap }}>
           {Array.from({ length: tens }, (_, i) =>
             onRodPress ? (
               <button key={i} type="button" className={styles.piece} aria-label={LABELS.removeRod} onClick={onRodPress}>
@@ -47,11 +49,11 @@ export function PlaceValueMat({ tens, ones, cell = 22, digits = true, onRodPress
             ),
           )}
         </div>
-        {digits && <span className={styles.digit} data-place="tens"><Digits value={tens} style={{ height: 40 }} /></span>}
+        {digits && <span className={styles.digit} data-place="tens"><Digits value={tens} style={{ height: digit }} /></span>}
       </section>
-      <section className={styles.column} data-place="ones" data-highlight={highlight === 'ones'} style={{ width: onesW + 2 * 12 }}>
-        <h3 className={styles.head}>{LABELS.placeOnes}</h3>
-        <div className={styles.body} style={{ height: bodyH, width: onesW, gap: GAP, alignContent: 'flex-start' }}>
+      <section className={styles.column} data-place="ones" data-highlight={highlight === 'ones'} style={{ width: width.ones + (mini ? line : 0) }}>
+        {head(LABELS.placeOnes)}
+        <div className={styles.body} style={{ height: bodyH, width: width.ones - 2 * pad, gap, alignContent: 'flex-start' }}>
           {Array.from({ length: ones }, (_, i) =>
             onCubePress ? (
               <button key={i} type="button" className={styles.piece} aria-label={LABELS.removeCube} onClick={onCubePress}>
@@ -62,15 +64,8 @@ export function PlaceValueMat({ tens, ones, cell = 22, digits = true, onRodPress
             ),
           )}
         </div>
-        {digits && <span className={styles.digit} data-place="ones"><Digits value={ones} style={{ height: 40 }} /></span>}
+        {digits && <span className={styles.digit} data-place="ones"><Digits value={ones} style={{ height: digit }} /></span>}
       </section>
     </div>
   );
-}
-
-/** Розміри мату для розкладки сцени (design-px). */
-export function placeValueMatSize(cell = 22): { w: number; h: number } {
-  const rodsW = 9 * cell + 8 * GAP + 24;
-  const onesW = COLS * cell + (COLS - 1) * GAP + 24;
-  return { w: rodsW + onesW + 3 * 3, h: 10 * cell + 44 + 56 + 24 };
 }

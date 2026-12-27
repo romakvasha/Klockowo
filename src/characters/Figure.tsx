@@ -55,7 +55,7 @@ export function Figure({ art, pose, motion, talking = false, animate = true, siz
       style={cssVars({ '--fig-h': size === undefined ? undefined : `${size}px` }, style)}
     >
       <div className={styles.motion} style={frame}>
-        <img className={styles.art} src={art.url} alt="" width={art.w} height={art.h} draggable={false} />
+        <img className={styles.art} src={art.url} alt="" width={art.w} height={art.h} draggable={false} decoding="sync" />
         {children}
       </div>
     </div>

@@ -4,7 +4,7 @@ import { sceneReserved } from '../engine/frameMath';
 import { createRng } from '../engine/rng';
 import { placeContent } from '../engine/placeContent';
 import type { Assist, AssistContext, GenContext, SceneKind } from '../engine/types';
-import { frameView, hintCount, hintTen, togetherTen } from './assist';
+import { frameView, hintCount, hintStartsOver, hintTen, togetherTen } from './assist';
 import { TEN, checkTen, frameCells, generateTen, missing, toTen, type TenInstance } from './generate';
 import { zrobDziesiatke } from './index';
 import { CELL, DESIGN, DESIGN_BRIDGE, capacity } from './View';
@@ -135,6 +135,14 @@ describe('допомога', () => {
     await hintTen(instance(), ctx, { nth: 1, response: null });
     expect(said).toEqual(['Ile brakuje do pełnej dziesiątki?']);
     expect(assists).toEqual([{ mode: 'hint', step: 0, level: 1 }]);
+  });
+
+  it('хибна відповідь не лишається на комірках, які Kubik лічить: інакше в режимі цифр вона сама ставала правильною', () => {
+    expect(hintStartsOver({ show: 'digit', bridge: false }, 1)).toBe(true);
+    expect(hintStartsOver({ show: 'frame', bridge: true }, 1)).toBe(true);
+    expect(hintStartsOver({ show: 'frame', bridge: false }, 2)).toBe(true);
+    // відомі фішки видно від початку: блимає те, чого ще бракує, — докладене лишається
+    expect(hintStartsOver({ show: 'frame', bridge: false }, 1)).toBe(false);
   });
 
   it('2-га підказка: лічить порожні комірки «jeden, dwa, trzy»', async () => {

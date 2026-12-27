@@ -3,23 +3,12 @@ import type { ObjectId } from '../../speech/nouns';
 import { Digits } from '../ui/Digits';
 import { cssVars } from '../ui/cx';
 import { ObjectArt } from './ObjectArt';
+import { BASKET_OBJECT_MAX, BASKET_RIM, basketInterior } from './basketSize';
 import { fitGrid, gridCell } from './fitGrid';
 import styles from './Basket.module.css';
 
 /** Що лежить у кошику: предмет або «плашка» з числом (там, де предмети сховані кришкою: перша група лічиться «від числа»). */
 export type BasketItem = { kind: 'object' } | { kind: 'chip'; value: number };
-
-/** Розміри кошика: обідок угорі, поля й відступи — у дизайнових px, як і все в композиції «Ile razem?». */
-export const BASKET_RIM = 28;
-const PAD_X = 14;
-const PAD_TOP = 8;
-const PAD_BOTTOM = 14;
-export const BASKET_OBJECT_MAX = 64;
-
-/** Область для предметів усередині кошика заданого розміру. */
-export function basketInterior(width: number, height: number): { x: number; y: number; w: number; h: number } {
-  return { x: PAD_X, y: BASKET_RIM + PAD_TOP, w: width - 2 * PAD_X, h: height - BASKET_RIM - PAD_TOP - PAD_BOTTOM };
-}
 
 export interface BasketProps {
   items: readonly BasketItem[];

@@ -7,7 +7,11 @@ import { sceneReserved } from '../engine/frameMath';
 import { frameMarks, hintHouse, togetherHouse } from './assist';
 import { WHOLE_MAX, WHOLE_MIN, checkHouse, generateHouse, houseAnswer, pickHouseOptions, type HouseInstance } from './generate';
 import { domekLiczb } from './index';
-import { DESIGN, frameCell, frameState } from './View';
+import { AREAS_WITH_TRAY } from '../engine/realAreas.fixture';
+import { fitGrid } from '../../components/math/fitGrid';
+import { HOUSE_H, HOUSE_W } from '../../components/math/houseSize';
+import { DESIGN, OBJECT_MAX, frameCell, houseLayout } from './layout';
+import { frameState } from './View';
 
 const level: Level = { id: 'w3-1', world: 'w3', index: 1, kind: 'main', newIdea: false, skills: ['bonds-5-10'], tasks: [], draft: false };
 const ctxFor = (seed: number, previous: readonly number[] = []): GenContext => ({ level, world: 'w3', index: previous.length, rng: createRng(seed), previous });
@@ -165,6 +169,11 @@ describe('рамка й композиція', () => {
     expect(frames * (2 * frameCell(20) + 6) + 8).toBeLessThanOrEqual(120);
   });
 
+  it('велика дошка — двір під будиночком, як у дизайні; низька дошка телефона — праворуч', () => {
+    expect(houseLayout({ w: 933, h: 406 }, [])).toMatchObject({ design: DESIGN, yard: { x: 0, y: HOUSE_H + 12, w: HOUSE_W, h: 120 } });
+    expect(houseLayout({ w: 321, h: 155 }, []).yard.x).toBeGreaterThan(HOUSE_W);
+  });
+
   it('композиція вміщується в сцену в усіх виглядах і не заходить на Kubika', () => {
     const cases: { kind: SceneKind; vw: number; area: { w: number; h: number } }[] = [
       { kind: 'wide', vw: 1280, area: { w: 1152, h: 430 } },
@@ -179,6 +188,32 @@ describe('рамка й композиція', () => {
       expect(p.x + p.w).toBeLessThanOrEqual(area.w);
       expect(p.y + p.h).toBeLessThanOrEqual(area.h);
       for (const r of reserved) expect(p.x < r.x + r.w && r.x < p.x + p.w && p.y < r.y + r.h && r.y < p.y + p.h, kind).toBe(false);
+    }
+  });
+});
+
+describe.each(AREAS_WITH_TRAY)('будиночок на справжній дошці: $name', ({ area, reserved }) => {
+  const { design, yard, place } = houseLayout(area, reserved);
+
+  it('будиночок і двір на дошці, не під кісточками й не один на одному; число у віконці — від 30 px', () => {
+    expect(place.x).toBeGreaterThanOrEqual(0);
+    expect(place.x + place.w).toBeLessThanOrEqual(area.w);
+    expect(place.y + place.h).toBeLessThanOrEqual(area.h);
+    for (const r of reserved) expect(place.y).toBeGreaterThanOrEqual(r.y + r.h);
+    expect(yard.x >= HOUSE_W || yard.y >= HOUSE_H).toBe(true);
+    expect(yard.x + yard.w).toBeLessThanOrEqual(design.w);
+    expect(yard.y + yard.h).toBeLessThanOrEqual(design.h);
+    expect(84 * place.scale).toBeGreaterThanOrEqual(30);
+  });
+
+  it('двадцять предметів і дві рамки-десятки влазять у двір і їх можна полічити', () => {
+    expect(fitGrid(20, yard.w, yard.h, 8, OBJECT_MAX).size * place.scale).toBeGreaterThanOrEqual(17);
+    for (const whole of [10, 20]) {
+      const cell = frameCell(whole, yard);
+      const frames = whole > 10 ? 2 : 1;
+      expect(5 * cell + 6, `${whole}`).toBeLessThanOrEqual(yard.w);
+      expect(frames * (2 * cell + 6) + (frames - 1) * 8, `${whole}`).toBeLessThanOrEqual(yard.h);
+      expect(cell * place.scale, `комірка для ${whole}`).toBeGreaterThanOrEqual(11);
     }
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { JumpArc } from '../../components/math/JumpArc';
 import { NumberLine } from '../../components/math/NumberLine';
 import { animalUrl } from '../../components/math/art';
-import { FROG_H, FROG_W, arcBetween, colOptions, frogAnchor, labelledPads, padLayout, type PadLayout } from '../../components/math/padLayout';
+import { PAD, POND, POND_SMALL, arcBetween, colOptions, frogAnchor, labelledPads, padLayout, type PadLayout } from '../../components/math/padLayout';
 import { LABELS } from '../../speech/lines';
 import { ANIMALS } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
@@ -17,16 +17,20 @@ import styles from './View.module.css';
 /** Кнопка-жабка: 80 px у координатах сцени (не масштабується разом зі ставком). */
 export const FROG_HIT = 80;
 const MAX_SCALE = 1.5;
+/** Менші за це листки (px екрана) — уже мала дошка: беремо ставок із нижчими рядами й більшими цифрами. */
+const PAD_OK = 44;
 
 /** Розкладка листків (скільки в ряду) вибирається за областю: де масштаб більший, там і ставимо (широкий екран — 11 в ряд, вузький — коротші ряди). */
 export function pickPond(max: number, area: { w: number; h: number }, reserved: SceneProps<JumpInstance>['reserved']): { layout: PadLayout; place: Placed } {
-  let best: { layout: PadLayout; place: Placed } | null = null;
-  for (const cols of colOptions(max)) {
-    const layout = padLayout(max, cols);
-    const place = placeContent(area, reserved, { w: layout.width, h: layout.height }, { maxScale: MAX_SCALE });
-    if (best === null || place.scale > best.place.scale + 1e-9) best = { layout, place };
-  }
-  return best!;
+  const best = (look: typeof POND) =>
+    colOptions(max)
+      .map((cols) => {
+        const layout = padLayout(max, cols, look);
+        return { layout, place: placeContent(area, reserved, { w: layout.width, h: layout.height }, { maxScale: MAX_SCALE }) };
+      })
+      .reduce((a, b) => (b.place.scale > a.place.scale + 1e-9 ? b : a));
+  const usual = best(POND);
+  return PAD * usual.place.scale >= PAD_OK ? usual : best(POND_SMALL);
 }
 
 /** Сцена «Skoki żabki»: листки латаття з номерами (або лише з віхами), жабка на стартовому. Дотик по жабці — один стрибок (дуга з номером СТРИБКА, не листка; лічимо стрибки, а не листки,
@@ -77,9 +81,10 @@ export function PondScene({ instance, world, area, reserved, assist, phase, cele
   const arcCount = ghost && !celebrating ? jumps : shown;
   const labelled = labelledPads(instance.max, instance.pads, start, celebrating ? [target] : []);
   const anchor = frogAnchor(layout, pad);
+  const { frog } = layout.look;
   const hit = {
     x: Math.min(area.w - FROG_HIT / 2, Math.max(FROG_HIT / 2, Math.round(place.x + anchor.x * place.scale))), // зона дотику не виходить за дошку
-    y: Math.round(place.y + (anchor.y - FROG_H / 2) * place.scale),
+    y: Math.round(place.y + (anchor.y - frog.h / 2) * place.scale),
   };
 
   return (
@@ -102,7 +107,7 @@ export function PondScene({ instance, world, area, reserved, assist, phase, cele
               />
             );
           })}
-          <span className={styles.frog} style={{ left: anchor.x - FROG_W / 2, top: anchor.y - FROG_H, width: FROG_W, height: FROG_H }}>
+          <span className={styles.frog} style={{ left: anchor.x - frog.w / 2, top: anchor.y - frog.h, width: frog.w, height: frog.h }}>
             <img
               key={`${pad}-${celebrating}`}
               className={styles.frogImg}

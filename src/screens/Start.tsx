@@ -71,14 +71,14 @@ export function Start() {
         {phase === 'play' ? (
           <PlayButton idle onClick={play} />
         ) : (
-          <ul className={styles.avatars} aria-label={START_LINES.whoPlays}>
+          <ul className={styles.avatars} data-rows={profiles.length > 2 ? 2 : 1} aria-label={START_LINES.whoPlays}>
             {profiles.map((profile, i) => (
               <li key={profile.id} className={styles.avatar} style={{ animationDelay: `${i * 80}ms` }}>
                 <AvatarButton
                   size={160}
                   profileName={profile.name}
                   tint={PUP_TINTS[profile.pup]}
-                  style={cssVars({ '--size': 'min(160px, 34vw, 30vh)' })}
+                  style={cssVars({ '--size': 'min(160px, 34vw, var(--by-height))' })}
                   onClick={() => choose(profile.id)}
                 >
                   <PlayerPup id={profile.pup} />

@@ -4,6 +4,7 @@ import { missionObject } from '../../curriculum/flow';
 import type { AnswerStyle, Arrangement, CountTask, TaskSpec } from '../../curriculum/types';
 import { worldById } from '../../curriculum/worlds';
 import type { ObjectId } from '../../speech/nouns';
+import { answerTiles, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase } from '../engine/types';
 
@@ -30,23 +31,10 @@ export function pickCount(range: readonly [number, number], previous: readonly n
   return rng.pick(pool);
 }
 
-/** Дві хибні відповіді: одна поряд (±1 — типова помилка лічби), друга на два від правильної; у межах [1, ceiling].
+/** Дві хибні відповіді: одна поряд (±1 — типова помилка лічби), друга зазвичай на два від правильної; у межах [1, ceiling].
  *  Результат разом із `count` — три різні числа за зростанням. */
 export function pickOptions(count: number, ceiling: number, rng: Rng): number[] {
-  const ok = (n: number) => n >= 1 && n <= ceiling && n !== count;
-  const near = [count - 1, count + 1].filter(ok);
-  const far = [count - 2, count + 2].filter(ok);
-  const picked: number[] = [];
-  const add = (n: number | undefined) => {
-    if (n !== undefined && ok(n) && !picked.includes(n)) picked.push(n);
-  };
-  if (near.length) add(rng.pick(near));
-  if (far.length) add(rng.pick(far));
-  // біля краю діапазону поряд може не вистачити — добираємо найближчі решта
-  for (let d = 1; picked.length < 2 && d <= ceiling; d++) {
-    for (const n of rng.shuffle([count - d, count + d])) if (picked.length < 2) add(n);
-  }
-  return [...picked, count].sort((a, b) => a - b);
+  return answerTiles(count, slips(count, 1, 2, rng), { min: 1, max: ceiling }, rng);
 }
 
 export function generateCount(spec: CountTask, ctx: GenContext): CountInstance {

@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* композиція в дизайнових px (альбом 664 × 200, портрет 300 × 440); масштабується цілим */
+/* композиція в дизайнових px (layout.ts); масштабується цілим */
 .stage {
   position: absolute;
   transform-origin: 0 0;
@@ -20,6 +20,11 @@
 
 .group {
   position: absolute;
+}
+
+.group[data-blocks] {
+  display: flex;
+  align-items: center;
 }
 
 .item {
@@ -73,7 +78,6 @@
 
 .equation {
   display: flex;
-  gap: 6px;
   align-items: center;
   justify-content: center;
 }

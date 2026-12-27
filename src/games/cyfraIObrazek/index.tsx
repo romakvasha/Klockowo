@@ -26,6 +26,7 @@ export const cyfraIObrazek: GameDef<MatchInstance> = {
   ),
   sceneLabel: () => GAME_PROMPTS.match,
   tiles: () => [],
+  usesTray: () => true,
   answer: (i) => encodeLinks(i.correct),
   check: (i, value) => checkMatch(i.correct, value),
   // «Brawo! Trzy, jeden, dwa.» — голос читає числа наборів за порядком

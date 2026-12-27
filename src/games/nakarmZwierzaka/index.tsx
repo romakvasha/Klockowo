@@ -26,6 +26,7 @@ export const nakarmZwierzaka: GameDef<FeedInstance> = {
   ),
   sceneLabel: (i) => feedAnimal(ANIMALS[i.animal], i.n, OBJECTS[i.food]),
   tiles: () => [],
+  usesTray: () => true,
   answer: (i) => i.n,
   check: checkFeed,
   // «Brawo! Pięć jabłek.» (BRIEF §7 «Правильно»)

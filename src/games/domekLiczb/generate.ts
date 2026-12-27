@@ -3,6 +3,7 @@
 import { missionObject } from '../../curriculum/flow';
 import type { AnswerStyle, HouseTask, TaskSpec } from '../../curriculum/types';
 import type { ObjectId } from '../../speech/nouns';
+import { answerTiles, slips } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -30,17 +31,7 @@ export const houseAnswer = (instance: Pick<HouseInstance, 'whole' | 'known'>): n
 
 /** Плитки: правильна відповідь, «відома частина» (типова плутанина — назвати число, що вже є у віконці), сусіднє число; усе в [1, стеля], за зростанням. */
 export function pickHouseOptions(answer: number, known: number, whole: number, rng: Rng): number[] {
-  const ceiling = Math.max(3, whole - 1);
-  const ok = (n: number) => n >= 1 && n <= ceiling && n !== answer;
-  const picked: number[] = [];
-  const add = (n: number) => {
-    if (picked.length < 2 && ok(n) && !picked.includes(n)) picked.push(n);
-  };
-  add(known);
-  for (const n of rng.shuffle([answer - 1, answer + 1])) add(n);
-  for (const n of rng.shuffle([answer - 2, answer + 2, answer - 3, answer + 3])) add(n);
-  for (let n = 1; n <= ceiling; n++) add(n);
-  return [...picked, answer].sort((a, b) => a - b);
+  return answerTiles(answer, slips(answer, 1, 2, rng), { min: 1, max: Math.max(3, whole - 1), must: known }, rng);
 }
 
 export function generateHouse(spec: HouseTask, ctx: GenContext): HouseInstance {

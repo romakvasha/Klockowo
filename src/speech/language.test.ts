@@ -3,7 +3,7 @@ import { normalizeSettings } from '../store/normalize';
 import { defaultSettings } from '../store/defaults';
 import { availableLanguages, getLanguage, pickerLanguages, setLanguage } from './language';
 import { LANGS, PICKER_LANGS, isLang } from './langCode';
-import { BUTTONS, PL_LINES, PRAISE, setLineTables, setLineTemplates, thereIs, type LineTemplates } from './lines';
+import { BUTTONS, PL_LINES, PRAISE, gateQuestion, setLineTables, setLineTemplates, thereIs, type LineTemplates } from './lines';
 import { OBJECTS, PL_NOUNS, setNounTables } from './nouns';
 import { numberWords, setNumberWords } from './numberWords';
 import { STORY_INTRO, setStoryTemplates, storyJoin } from './stories';
@@ -66,6 +66,7 @@ describe('живі прив\'язки: інша мова підміняє таб
     setLineTemplates({ thereIs: (n: number) => `There are ${numberWords(n)}!` } as unknown as LineTemplates);
     setNumberWords((n) => (n === 3 ? 'three' : String(n)));
     expect(thereIs(3, OBJECTS.biedronka)).toBe('There are three!');
+    expect(gateQuestion(3, 4)).toBe('Wpisz wynik: trzy razy cztery'); // мова панелі для дорослих окрема від мови гри
     setNounTables({ ...PL_NOUNS, OBJECTS: { ...PL_NOUNS.OBJECTS, biedronka: { g: 'f', one: 'ladybird', acc1: 'one ladybird', few: 'ladybirds', many: 'ladybirds' } } });
     expect(OBJECTS.biedronka.one).toBe('ladybird');
     setStoryTemplates({ intro: 'Listen.', storyJoin: () => ({ setup: 's', arrival: 'a', question: 'q', full: 'full' }), storyCombine: () => 'c' });

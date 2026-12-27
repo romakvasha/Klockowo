@@ -1,11 +1,14 @@
 /* Start (design etap1/14–15, D5 — фото села bg-start): логотип зверху, «Graj!» чи аватари в центрі, «Baza Drużyny» з Kubikom унизу. */
 .start {
   --base-h: min(clamp(220px, 79vh, 570px), 112vw);
+  /* поле збоку від «будиночка». На телефоні вертикально воно вужче за Kubika: «будиночок» відступає праворуч, Kubik стає біля краю — обидва цілі */
+  --side: calc(var(--kl-vw) * .5 - var(--base-h) * .35);
+  --shift: clamp(0px, calc(var(--kl-kubik-h) * .7 + 4px - var(--side)), calc(var(--side) - 8px));
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(min-content, 1fr) minmax(0, calc(var(--base-h) * .684)); /* гравців багато, а екран низький — меншає «будиночок» */
   justify-items: center;
-  min-height: var(--kl-vh);
+  height: var(--kl-vh);
   overflow: hidden;
   background: var(--kl-w3-50);
   isolation: isolate;
@@ -38,11 +41,13 @@
   place-items: center;
 }
 
-/* аватари «Kto dziś gra?»: до 4 в ряд, на вузькому екрані 2×2; з'являються по черзі */
+/* аватари «Kto dziś gra?»: до 4 в ряд, на вертикальному екрані 2×2; з'являються по черзі */
 .avatars {
+  --gap-x: clamp(16px, 6vw, var(--kl-space-6)); /* на 360 px — теж по два в ряд */
+  --by-height: 30vh;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--kl-space-3) clamp(16px, 6vw, var(--kl-space-6)); /* на 360 px — теж по два в ряд */
+  gap: var(--kl-space-3) var(--gap-x);
   align-items: flex-start;
   justify-content: center;
   max-width: 100%;
@@ -59,7 +64,27 @@
   animation: var(--kl-anim-pop-in) 350ms var(--kl-ease-pop) both;
 }
 
+@media (orientation: portrait) {
+  .avatars {
+    max-width: 480px;
+  }
+
+  .avatar {
+    max-width: calc(50% - var(--gap-x) / 2);
+  }
+
+  .avatars[data-rows='2'] {
+    --by-height: 21vh;
+    row-gap: var(--kl-space-2);
+  }
+}
+
 .name {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 14px;
   font-size: 22px;
   font-weight: 700;
@@ -76,15 +101,15 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  height: calc(var(--base-h) * .684);
+  container-type: size;
 }
 
 .base {
   position: absolute;
   bottom: 12px;
-  left: 50%;
+  left: calc(50% + var(--shift));
   width: calc(var(--base-h) * .7);
-  height: calc(var(--base-h) * .6);
+  height: min(calc(var(--base-h) * .6), calc(100% - 12px));
   object-fit: contain;
   object-position: 50% 100%;
   transform: translateX(-50%);
@@ -95,7 +120,7 @@
 .kubik {
   position: absolute;
   bottom: 12px;
-  left: calc(50% - var(--base-h) * .35 - var(--kl-kubik-h) * .7);
+  left: max(4px, calc(50% + var(--shift) - var(--base-h) * .35 - var(--kl-kubik-h) * .7));
   display: flex;
   align-items: flex-end;
 }
@@ -126,9 +151,29 @@
   height: 34px;
 }
 
+/* Телефон вертикально: ліворуч від Kubika місця нема — хмаринка над ним, хвостиком до голови. Під чотирма аватарами на низькому екрані
+   лишається вузька смужка — тоді ні «будиночка», ні Kubika: питає голос */
+@media (max-width: 599px) and (orientation: portrait) {
+  .bubble {
+    left: 12px;
+    transform-origin: left bottom;
+  }
+
+  @container (max-height: 116px) {
+    .base,
+    .kubik {
+      display: none;
+    }
+  }
+}
+
 /* Телефон, альбом: місця мало — «будиночка» й хмаринки немає (голос питає «Kto dziś gra?»), Kubik стоїть у кутку й не займає висоти;
    логотип — між мовами й шестернею (по 24 + 64 + 16 px з боків) */
 @media (max-height: 500px) and (orientation: landscape) {
+  .start {
+    grid-template-rows: auto 1fr 0;
+  }
+
   .top > * {
     max-width: calc(var(--kl-vw) - 208px);
   }
@@ -136,10 +181,6 @@
   .base,
   .bubble {
     display: none;
-  }
-
-  .bottom {
-    height: 0;
   }
 
   .kubik {

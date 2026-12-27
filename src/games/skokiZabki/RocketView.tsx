@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Vehicle } from '../../characters/Vehicle';
 import { SpaceLine } from '../../components/math/SpaceLine';
-import { ROCKET_H, ROCKET_W, SPACE_H, SPACE_W, rocketAnchor } from '../../components/math/spaceGeometry';
+import { ROCKET_H, ROCKET_W, SPACE_MAX_SCALE, rocketAnchor, spaceView } from '../../components/math/spaceGeometry';
 import { LABELS } from '../../speech/lines';
 import { numberWords } from '../../speech/numberWords';
 import { sfx } from '../../speech/sfx';
 import { tts } from '../../speech/tts';
 import { landings } from '../bigAdd';
-import { placeContent } from '../engine/placeContent';
+import { freeArea, placeContent } from '../engine/placeContent';
 import type { SceneProps } from '../engine/types';
 import { assistJumped } from './assist';
 import { landing, type JumpInstance } from './generate';
@@ -21,14 +21,20 @@ export function rocketPos(instance: Pick<JumpInstance, 'start' | 'jumps'>, legs:
   return legs <= 0 ? instance.start : (stops[Math.min(legs, stops.length) - 1] ?? instance.start);
 }
 
-/** Сцена «Skoki żabki» з ракетою (W7): пряма 0–100 з позначками десятків; ракета на стартовому числі. Дотик по ракеті — одна зупинка (десятки по +10, потім одиниці; через десяток — спершу до
+/** Пряма для області сцени й де вона стоїть. */
+export function placeRocketLine(area: { w: number; h: number }, reserved: SceneProps<JumpInstance>['reserved'], instance: Pick<JumpInstance, 'start' | 'jumps'>) {
+  const view = spaceView(freeArea(area, reserved), instance.start, landing(instance));
+  return { view, place: placeContent(area, reserved, { w: view.width, h: view.height }, { maxScale: SPACE_MAX_SCALE }) };
+}
+
+/** Сцена «Skoki żabki» з ракетою (W7): пряма 0–100 з позначками десятків (на вузькому екрані — її відрізок); ракета на стартовому числі. Дотик по ракеті — одна зупинка (десятки по +10, потім одиниці; через десяток — спершу до
  *  десятка). Дитина не торкається поділок — лише ракети й плиток-відповідей (BRIEF §12). Підказка 1 програє зупинки, підказка 2 показує маршрут порожніми кільцями. */
 export function RocketScene({ instance, area, reserved, assist, phase, celebrating, onTouch }: SceneProps<JumpInstance>) {
-  const place = useMemo(
-    () => placeContent(area, reserved, { w: SPACE_W, h: SPACE_H }, { maxScale: 1.3 }),
+  const { view, place } = useMemo(
+    () => placeRocketLine(area, reserved, instance),
     // reserved береться за вмістом: його ідентичність щоразу нова
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [area.w, area.h, JSON.stringify(reserved)],
+    [area.w, area.h, instance.start, instance.jumps, JSON.stringify(reserved)],
   );
   const stops = useMemo(() => landings(instance.start, instance.jumps), [instance.start, instance.jumps]);
   const [legs, setLegs] = useState(0);
@@ -49,7 +55,7 @@ export function RocketScene({ instance, area, reserved, assist, phase, celebrati
   const canFly = interactive && (instance.tapJumps || helped);
   const done = celebrating ? stops.length : Math.min(legs, stops.length);
   const pos = celebrating ? target : rocketPos(instance, legs);
-  const anchor = rocketAnchor(pos);
+  const anchor = rocketAnchor(view, pos);
 
   const fly = () => {
     if (!canFly) return;
@@ -65,14 +71,15 @@ export function RocketScene({ instance, area, reserved, assist, phase, celebrati
     setLegs(n);
   };
   const hit = {
-    x: Math.round(place.x + anchor.x * place.scale),
+    x: Math.min(area.w - ROCKET_HIT / 2, Math.max(ROCKET_HIT / 2, Math.round(place.x + anchor.x * place.scale))), // зона дотику не виходить за дошку
     y: Math.round(place.y + (anchor.y - ROCKET_H / 2) * place.scale),
   };
 
   return (
     <div className={styles.scene} style={{ width: area.w, height: area.h }} role="group" aria-label={LABELS.spaceLine}>
-      <div className={styles.stage} style={{ left: place.x, top: place.y, width: SPACE_W, height: SPACE_H, transform: `scale(${place.scale})` }}>
+      <div className={styles.stage} style={{ left: place.x, top: place.y, width: view.width, height: view.height, transform: `scale(${place.scale})` }}>
         <SpaceLine
+          view={view}
           label={LABELS.spaceLine}
           visited={stops.slice(0, done)}
           ghosts={ghost && !celebrating ? stops.slice(done) : []}

@@ -8,7 +8,7 @@ import { sfx } from '../../speech/sfx';
 import { tts } from '../../speech/tts';
 import { placeContent } from '../engine/placeContent';
 import type { SceneProps } from '../engine/types';
-import { frameView, hintCount } from './assist';
+import { frameView, hintCount, hintStartsOver } from './assist';
 import { TEN, frameCells, missing, type TenInstance } from './generate';
 import styles from './View.module.css';
 
@@ -43,18 +43,18 @@ export function TenScene({ instance, world, area, reserved, assist, phase, celeb
   const [helped, setHelped] = useState(false);
   const interactive = phase === 'play' && assist.mode === 'none';
 
-  // допомога Kubika: будь-яка підказка відкриває відомі фішки; показ «разом» докладає фішки по одній
+  // допомога Kubika: будь-яка підказка відкриває відомі фішки (і забирає хибну відповідь, коли вона заважає лічити); показ «разом» докладає фішки по одній
+  const startOver = assist.mode === 'hint' && hintStartsOver(instance, assist.level ?? 1);
   useEffect(() => {
     if (assist.mode === 'hint' || assist.mode === 'together') setHelped(true);
     if (assist.mode === 'together') setAdded(Math.min(assist.step, need));
   }, [assist.mode, assist.step, need]);
+  useEffect(() => {
+    if (startOver) setAdded(0);
+  }, [startOver]);
 
   const knownShown = instance.bridge || instance.show === 'frame' || helped || celebrating;
   const cap = capacity(known, knownShown, cellsTotal);
-  // коли відомі фішки відкрилися, а докладено вже більше, ніж лишилось місця, — зайве зникає
-  useEffect(() => {
-    setAdded((a) => Math.min(a, cap));
-  }, [cap]);
 
   // через десяток голос лічить «від числа» (osiem… dziewięć, dziesięć, jedenaście…), інакше — скільки докладено
   const spoken = (n: number) => (instance.bridge ? known + n : n);

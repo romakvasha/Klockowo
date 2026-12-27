@@ -104,6 +104,8 @@ export interface GameDef<I extends TaskBase = TaskBase> {
   /** Підпис області сцени для екранного диктора («Policz biedronki»). */
   sceneLabel(instance: I): string;
   tiles(instance: I): readonly TileSpec[];
+  /** Сцена виносить у лоток (портал) власні зони чи кнопки. Без цього й без плиток лоток порожній, і низький телефон віддає його місце дошці. */
+  usesTray?(instance: I): boolean;
   /** Правильна відповідь: її підсвічує показ «разом». */
   answer(instance: I): number;
   check(instance: I, value: number): Verdict;

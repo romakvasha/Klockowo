@@ -1,28 +1,21 @@
 import { useMemo, type ReactNode } from 'react';
 import { ObjectArt } from '../../components/math/ObjectArt';
-import { PlaceBlocks } from '../../components/math/PlaceBlocks';
+import { PlaceBlocks, blockCell } from '../../components/math/PlaceBlocks';
 import { PlaceValueMat } from '../../components/math/PlaceValueMat';
 import { TenFrame } from '../../components/math/TenFrame';
 import { fitGrid, gridCell } from '../../components/math/fitGrid';
+import { matFit } from '../../components/math/matSize';
 import { Digits } from '../../components/ui/Digits';
 import { Operator } from '../../components/ui/Operator';
 import { cssVars } from '../../components/ui/cx';
 import { LABELS } from '../../speech/lines';
 import type { ObjectId } from '../../speech/nouns';
-import { placeContent } from '../engine/placeContent';
-import type { SceneKind, SceneProps } from '../engine/types';
+import type { SceneProps } from '../engine/types';
 import { storyFrame, storyMarks } from './assist';
 import { landings } from '../bigAdd';
 import { isBigStory, storyAnswer, type StoryInstance } from './generate';
+import { EQUATION_GAP, EQUATION_SIGN, OBJECT_MAX, PANEL_PAD as PAD, equationDigit, storyLayout } from './layout';
 import styles from './View.module.css';
-
-/** Три кадри історії: «було» → «прийшло ще» → «?». У альбомі — в ряд, у портреті — стовпчиком (design-px). */
-export const ROW = { panel: { w: 200, h: 200 }, gap: 32, design: { w: 3 * 200 + 2 * 32, h: 200 } } as const;
-export const COLUMN = { panel: { w: 300, h: 124 }, gap: 34, design: { w: 300, h: 3 * 124 + 2 * 34 } } as const;
-const PAD = 12;
-const OBJECT_MAX = 56;
-
-export const storyLayout = (kind: SceneKind) => (kind === 'portrait' ? COLUMN : ROW);
 
 function Panel({ x, y, w, h, label, children }: { x: number; y: number; w: number; h: number; label: string; children: ReactNode }) {
   return (
@@ -32,7 +25,7 @@ function Panel({ x, y, w, h, label, children }: { x: number; y: number; w: numbe
   );
 }
 
-/** Стрілка між кадрами: вправо (альбом) чи вниз (портрет). */
+/** Стрілка між кадрами: вправо (ряд) чи вниз (стовпчик). */
 function Arrow({ x, y, down }: { x: number; y: number; down: boolean }) {
   return (
     <svg className={styles.arrow} style={{ left: x, top: y }} width={30} height={30} viewBox="0 0 30 30" aria-hidden="true">
@@ -41,12 +34,18 @@ function Arrow({ x, y, down }: { x: number; y: number; down: boolean }) {
   );
 }
 
+/** Число понад 20 — стовпчики й кубики посередині кадру (батько центрує). */
+function Blocks({ value, w, h }: { value: number; w: number; h: number }) {
+  const tens = Math.floor(value / 10);
+  return <PlaceBlocks tens={tens} ones={value % 10} w={w} h={10 * blockCell(tens, w, h)} />;
+}
+
 function Group({ object, count, marks, delay, panel }: { object: ObjectId; count: number; marks: readonly (number | null)[]; delay: number; panel: { w: number; h: number } }) {
   const w = panel.w - 2 * PAD;
   const h = panel.h - 2 * PAD;
   const fit = useMemo(() => fitGrid(count, w, h, 6, OBJECT_MAX), [count, w, h]);
   // понад 20 предметів — стовпчики й кубики (двоцифрові числа W7)
-  if (count > 20) return <div className={styles.group} style={{ left: PAD, top: PAD, width: w, height: h }}><PlaceBlocks tens={Math.floor(count / 10)} ones={count % 10} w={w} h={h} /></div>;
+  if (count > 20) return <div className={styles.group} data-blocks style={{ left: PAD, top: PAD, width: w, height: h }}><Blocks value={count} w={w} h={h} /></div>;
   return (
     <div className={styles.group} style={{ left: PAD, top: PAD, width: w, height: h }}>
       {Array.from({ length: count }, (_, i) => {
@@ -70,17 +69,15 @@ function Group({ object, count, marks, delay, panel }: { object: ObjectId; count
 /** Сцена «Historyjki»: три кадри — «було» (a предметів), «прийшло ще» (b предметів; з'являються по одному) і «?». Підказка 1 нумерує предмети лічбою, підказка 2 малює
  *  в третьому кадрі рамку-десятку й веде лічбу «від числа». Після правильної відповіді в третьому кадрі з'являється картка з прикладом «2 + 3 = 5». */
 export function StoryScene({ instance, world, kind, area, reserved, assist, celebrating }: SceneProps<StoryInstance>) {
-  const layout = storyLayout(kind);
-  const place = useMemo(
-    () => placeContent(area, reserved, layout.design, { maxScale: 1.4 }),
+  const { layout, place } = useMemo(
+    () => storyLayout(kind, area, reserved),
     // reserved береться за вмістом: його ідентичність щоразу нова
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [area.w, area.h, kind, JSON.stringify(reserved)],
   );
   const { a, b } = instance;
   const sum = storyAnswer(instance);
-  const column = kind === 'portrait';
-  const { panel, gap } = layout;
+  const { column, panel, gap } = layout;
   const at = (i: number) => (column ? { x: 0, y: i * (panel.h + gap) } : { x: i * (panel.w + gap), y: 0 });
   const [p1, p2, p3] = [at(0), at(1), at(2)];
   const arrowAt = (p: { x: number; y: number }) => ({
@@ -98,8 +95,8 @@ export function StoryScene({ instance, world, kind, area, reserved, assist, cele
   const cells = sum > 10 ? 20 : 10;
   const frameCell = column ? 22 : 30;
   const frameMarks = Array.from({ length: cells }, (_, i) => (i >= a && i < step ? i + 1 : null));
-  const digitH = column ? 34 : 38;
-  const opH = column ? 28 : 32;
+  const digitH = equationDigit(panel.w, [a, b, sum]);
+  const opH = Math.round(digitH * EQUATION_SIGN);
 
   return (
     <div className={styles.scene} style={{ width: area.w, height: area.h }}>
@@ -121,7 +118,7 @@ export function StoryScene({ instance, world, kind, area, reserved, assist, cele
         <Panel {...p3} w={panel.w} h={panel.h} label={LABELS.storyQuestion}>
           <div className={styles.answer} data-celebrate={celebrating}>
             {celebrating ? (
-              <span className={styles.equation} role="img" aria-label={LABELS.equation}>
+              <span className={styles.equation} style={{ gap: EQUATION_GAP }} role="img" aria-label={LABELS.equation}>
                 <Digits value={a} style={{ height: digitH }} />
                 <Operator kind="plus" style={{ height: opH }} />
                 <Digits value={b} style={{ height: digitH }} />
@@ -130,9 +127,9 @@ export function StoryScene({ instance, world, kind, area, reserved, assist, cele
               </span>
             ) : running !== null ? (
               (assist.level ?? 1) >= 2 || assist.mode === 'together' ? (
-                <PlaceValueMat tens={Math.floor(running / 10)} ones={running % 10} cell={column ? 6 : 8} digits={false} />
+                <PlaceValueMat tens={Math.floor(running / 10)} ones={running % 10} {...matFit({ w: panel.w - 2 * PAD, h: panel.h - 2 * PAD }, { digits: false })} />
               ) : (
-                <PlaceBlocks tens={Math.floor(running / 10)} ones={running % 10} w={panel.w - 2 * PAD} h={panel.h - 2 * PAD} />
+                <Blocks value={running} w={panel.w - 2 * PAD} h={panel.h - 2 * PAD} />
               )
             ) : frameOn ? (
               <TenFrame cells={cells} state={storyFrame(a, sum, step)} world={world} cell={frameCell} marks={frameMarks} />

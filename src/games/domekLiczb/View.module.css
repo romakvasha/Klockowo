@@ -2,7 +2,7 @@
   position: relative;
 }
 
-/* композиція в дизайнових px (440 × 432); масштабується цілим */
+/* композиція в дизайнових px (layout.ts); масштабується цілим */
 .stage {
   position: absolute;
   transform-origin: 0 0;
@@ -10,7 +10,6 @@
 
 .yard {
   position: absolute;
-  left: 0;
 }
 
 .objects {

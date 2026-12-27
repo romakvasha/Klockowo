@@ -33,6 +33,7 @@ export const ktoMaWiecej: GameDef<CompareInstance> = {
   ),
   sceneLabel: () => LABELS.compare,
   tiles: () => [],
+  usesTray: (i) => i.equalPossible,
   answer: (i) => i.correct,
   check: checkCompare,
   // «Brawo! Miś ma więcej marchewek.» / «Brawo! Tyle samo.»

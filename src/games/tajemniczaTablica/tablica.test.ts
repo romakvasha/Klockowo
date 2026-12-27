@@ -166,11 +166,19 @@ describe('generateChart', () => {
     }
   });
 
-  it('pickNeighborOptions: 34 + 10 → серед плиток 35 (на 1 замість 10) і 24 (не той бік)', () => {
-    const options = pickNeighborOptions(34, 10, 100, createRng(1));
-    expect(options).toContain(44);
-    expect(options).toContain(35);
-    expect(options).toContain(24);
+  it('pickNeighborOptions: 34 + 10 → 44 буває ліворуч, посередині й праворуч; помилки — «на 1 замість 10» (35), «не той бік» (24), сусіди відповіді; саме 34 — ніколи', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const options = pickNeighborOptions(34, 10, 100, createRng(seed));
+      expect(options).toHaveLength(3);
+      expect(options).toContain(44);
+      expect(options).not.toContain(34);
+      seen.add(options.join(' '));
+      const place = options.indexOf(44);
+      if (place === 2) expect(options).toEqual([24, 35, 44]);
+      if (place === 1) expect(options[0]).toBe(35);
+    }
+    expect(new Set([...seen].map((s) => s.split(' ').indexOf('44')))).toEqual(new Set([0, 1, 2]));
   });
 
   it('paint: цифра на кінці, набір — усі такі числа до межі', () => {

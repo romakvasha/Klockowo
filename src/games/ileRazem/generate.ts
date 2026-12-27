@@ -2,7 +2,9 @@
 // Складність: межі суми; кришка на першому кошику (лічба «від числа»); більший доданок першим чи другим; подвоєння; лише символи. Генератор детермінований.
 import { missionObject } from '../../curriculum/flow';
 import type { AnswerStyle, SumTask, TaskSpec } from '../../curriculum/types';
+import { worldById } from '../../curriculum/worlds';
 import type { ObjectId } from '../../speech/nouns';
+import { answerTiles } from '../engine/answerTiles';
 import type { Rng } from '../engine/rng';
 import type { GenContext, TaskBase, Verdict } from '../engine/types';
 
@@ -28,16 +30,7 @@ export const sumAnswer = (instance: Pick<SumInstance, 'a' | 'b'>): number => ins
 /** Плитки: сума, сусіднє число (типова помилка лічби — на 1 менше чи більше), «лише більший доданок» (дитина не додала другий) або ±2. Усе в [1, стеля], за зростанням. */
 export function pickSumOptions(a: number, b: number, ceiling: number, rng: Rng): number[] {
   const answer = a + b;
-  const ok = (n: number) => n >= 1 && n <= ceiling && n !== answer;
-  const picked: number[] = [];
-  const add = (n: number) => {
-    if (picked.length < 2 && ok(n) && !picked.includes(n)) picked.push(n);
-  };
-  for (const n of rng.shuffle([answer - 1, answer + 1])) add(n);
-  add(Math.max(a, b));
-  for (const n of rng.shuffle([answer - 2, answer + 2, answer - 3, answer + 3])) add(n);
-  for (let n = 1; n <= ceiling; n++) add(n);
-  return [...picked, answer].sort((x, y) => x - y);
+  return answerTiles(answer, [...rng.shuffle([answer - 1, answer + 1]), Math.max(a, b)], { min: 1, max: ceiling }, rng);
 }
 
 /** Розклад суми на доданки за правилами завдання: подвоєння — рівні; інакше `order` каже, який більший. */
@@ -83,7 +76,7 @@ export function generateSum(spec: SumTask, ctx: GenContext): SumInstance {
     lid: spec.lid,
     symbols: spec.symbols,
     answers: spec.answers,
-    options: pickSumOptions(a, b, Math.max(hi, 3), rng),
+    options: pickSumOptions(a, b, Math.max(worldById(ctx.world).range[1], sum), rng),
   };
 }
 
