@@ -7,9 +7,10 @@ import { cx } from '../components/ui/cx';
 import { BG_URL, type BackdropScene } from '../components/map/art';
 import { Backdrop } from '../components/world/Backdrop';
 import { afterBreakPath, afterBreakState } from '../session/breakPlan';
-import { DANCE_BEAT_MS, SONG_FILE, SONG_SCENES, chorusFive, songAt, songProgress, type SongScene } from '../session/breakSong';
+import { DANCE_BEAT_MS, SONG_SCENES, chorusFive, songFor, songPart, songProgress, type SongScene } from '../session/breakSong';
 import { sessionClock } from '../session/sessionClock';
-import { BUTTONS, SESSION_LINES, SONG } from '../speech/lines';
+import { useLanguage } from '../speech/language';
+import { BUTTONS, LABELS, SESSION_LINES } from '../speech/lines';
 import { sfx } from '../speech/sfx';
 import { useScript } from '../speech/useScript';
 import { selectActiveProfile, useAppStore } from '../store';
@@ -22,7 +23,7 @@ const SCENE_ICON: Readonly<Record<SongScene, IconName>> = { village: 'home', num
 
 const lessMotion = (setting: boolean): boolean => setting || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-/** Czas na przerwę! (BRIEF §6 п.11, docs/DESIGN_V2.md §6): Kubik каже «Czas na przerwę!», і звучить пісенька «Kubik liczy do dziesięciu» —
+/** Czas na przerwę! (BRIEF §6 п.11, docs/DESIGN_V2.md §6): Kubik каже «Czas na przerwę!», і звучить пісенька мовою гри («Kubik liczy do dziesięciu») —
  *  сцени куплетів змінюються (у приспіві — великі цифри 1…5, потім 6…10), Kubik і команда танцюють. Слів пісні на екрані немає: діти 4–5 років
  *  ще не читають — лише смужка, скільки минуло, і значки сцен. Фонова музика гри тут мовчить
  *  (MusicRouteSync), голос під час пісні — теж. «Dalej» — будь-коли: веде туди, куди йшла дитина (`state.next`), або на мапу. */
@@ -42,6 +43,7 @@ export function BreakTime() {
   const [done, setDone] = useState(false);
   const [beat, setBeat] = useState(0);
   const to = afterBreakPath(location.state);
+  const { file } = songFor(useLanguage());
 
   const play = () => {
     const a = audio.current;
@@ -58,7 +60,7 @@ export function BreakTime() {
   };
 
   useEffect(() => {
-    const a = new Audio(SONG_FILE);
+    const a = new Audio(file);
     a.preload = 'auto';
     audio.current = a;
     const onTime = () => setTime(a.currentTime);
@@ -92,7 +94,7 @@ export function BreakTime() {
       a.load();
       audio.current = null;
     };
-  }, []);
+  }, [file]);
 
   // фони сцен підвантажуються одразу, щоб зміна куплету не блимала порожнім тлом
   useEffect(() => {
@@ -118,11 +120,11 @@ export function BreakTime() {
   });
 
   if (!profile) return <Navigate to="/start" replace />;
-  const now = songAt(time);
+  const { scene } = songPart(time);
   const progress = Math.round(songProgress(time, duration) * 100);
   return (
     <main className={styles.screen} data-calm={calm}>
-      <Backdrop key={now.scene} src={BG_URL(SCENE_BG[now.scene])} className={styles.bg} />
+      <Backdrop key={scene} src={BG_URL(SCENE_BG[scene])} className={styles.bg} />
       <h1 className={cx('kl-card', styles.title)}>{SESSION_LINES.breakTime}</h1>
       <IconButton
         icon="next"
@@ -132,15 +134,15 @@ export function BreakTime() {
         className={styles.next}
         onClick={() => navigate(to, { replace: true, state: afterBreakState(location.state) })}
       />
-      <SongStage scene={now.scene} half={chorusFive(time)} beat={beat} calm={calm} />
-      {blocked && <IconButton icon="play" label={SONG.title} size={120} pulse className={styles.play} onClick={play} />}
-      <section className={cx('kl-card', styles.lyrics)} aria-label={SONG.title}>
-        <div className={styles.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={SONG.title}>
+      <SongStage scene={scene} half={chorusFive(time)} beat={beat} calm={calm} />
+      {blocked && <IconButton icon="play" label={LABELS.song} size={120} pulse className={styles.play} onClick={play} />}
+      <section className={cx('kl-card', styles.lyrics)} aria-label={LABELS.song}>
+        <div className={styles.bar} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label={LABELS.song}>
           <i style={{ width: `${progress}%` }} />
         </div>
         <div className={styles.scenes} aria-hidden="true">
           {SONG_SCENES.map((s) => (
-            <span key={s} data-on={s === now.scene}>
+            <span key={s} data-on={s === scene}>
               <Icon name={SCENE_ICON[s]} />
             </span>
           ))}

@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => ({
               options: { cacheName: 'klockowo-world', cacheableResponse: { statuses: [200] } },
             },
             {
-              urlPattern: ({ url }) => url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'),
+              urlPattern: ({ url }) => /\/audio\/.+\.(mp3|m4a)$/.test(url.pathname), // m4a — українська пісенька перерви
               handler: 'CacheFirst',
               // <audio> просить шматки (Range): з кешу їх вирізає rangeRequests; у кеш ідуть лише повні відповіді (200)
               options: { cacheName: 'klockowo-voice', rangeRequests: true, cacheableResponse: { statuses: [200] } },

@@ -58,6 +58,7 @@ const LABELS: LineTables['LABELS'] = {
   storyFirst: 'first picture',
   storySecond: 'second picture',
   storyQuestion: 'third picture',
+  song: 'Kubik counts to ten',
 };
 
 export const EN_LINES: LineTables = {

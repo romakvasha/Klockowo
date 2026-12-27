@@ -2,10 +2,12 @@
 // 1) маніфест кожної мови: усі файли на місці, цілі й справді mp3; ключі — як їх шукає гра;
 // 2) вирізки (<мова>.cuts.json): кожна — відрізок запису з маніфеста;
 // 3) мови з RECORDED_ONLY (src/speech/voicePolicy.ts): кожне з усіх можливих речень гри можна сказати записами. Немає чим — збірка зупиняється,
-//    а на сайті лишається попередня версія: дитина не почує тиші замість голосу.
+//    а на сайті лишається попередня версія: дитина не почує тиші замість голосу;
+// 4) пісенька перерви: файл кожної мови на місці й важить стільки, скільки каже src/session/breakSong.ts.
 // `--all` — ще й скільки бракує мовам, яким записи лише починають робити.
 import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { openApp } from './app.mjs';
+import { ROOT } from './eleven.mjs';
 import { audioDir, manifestPath, readCuts, readManifest } from './manifest.mjs';
 import { mp3Seconds } from './mp3.mjs';
 
@@ -67,6 +69,15 @@ try {
     else if (only) fail(`${lang}: немає чим сказати (дописати: docs/VOICE.md)`, unvoiced);
     else console.log(`· ${lang}: ${unvoiced.length} із ${sentences.length} речень сказати ще нічим (${how})`);
   }
+
+  const { songFor } = await app.load('/src/session/breakSong.ts');
+  const songs = [...new Set(LANGS.map(songFor))];
+  const wrong = songs.flatMap(({ file, bytes }) => {
+    const size = statSync(`${ROOT}public/${file}`, { throwIfNoEntry: false })?.size ?? 0;
+    return size === bytes ? [] : [`${file}: ${size} байтів, а в грі записано ${bytes}`];
+  });
+  if (wrong.length > 0) fail('пісенька перерви: файл не той', wrong);
+  else console.log(`✓ пісенька перерви: записів ${songs.length}, усі на місці`);
 } finally {
   await app.close();
 }

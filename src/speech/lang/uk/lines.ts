@@ -58,6 +58,7 @@ const LABELS: LineTables['LABELS'] = {
   storyFirst: 'перший малюнок',
   storySecond: 'другий малюнок',
   storyQuestion: 'третій малюнок',
+  song: 'Кубик лічить до десяти',
 };
 
 export const UK_LINES: LineTables = {
