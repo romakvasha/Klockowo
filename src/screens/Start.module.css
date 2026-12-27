@@ -6,6 +6,7 @@
   --shift: clamp(0px, calc(var(--kl-kubik-h) * .7 + 4px - var(--side)), calc(var(--side) - 8px));
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* довгі імена гравців не розсувають екран */
   grid-template-rows: auto minmax(min-content, 1fr) minmax(0, calc(var(--base-h) * .684)); /* гравців багато, а екран низький — меншає «будиночок» */
   justify-items: center;
   height: var(--kl-vh);
@@ -36,9 +37,17 @@
 .center {
   z-index: 3;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-self: center;
   padding: var(--kl-space-1) var(--kl-edge-safe);
   place-items: center;
+}
+
+/* пупирці «Graj!» виступають угору на 9 px — на низькому телефоні вони торкалися б логотипа */
+@media (max-width: 799px) and (orientation: portrait) {
+  .center {
+    padding-top: var(--kl-space-2);
+  }
 }
 
 /* аватари «Kto dziś gra?»: до 4 в ряд, на вертикальному екрані 2×2; з'являються по черзі */
@@ -76,6 +85,31 @@
   .avatars[data-rows='2'] {
     --by-height: 21vh;
     row-gap: var(--kl-space-2);
+  }
+}
+
+/* Телефон горизонтально: до чотирьох гравців — один ряд (другий обрізався б знизу), довге ім'я скорочується. Ряд не заходить під кружечки мов ліворуч;
+   поки місця досить, ::after такої самої ширини тримає його посередині екрана. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .avatars {
+    --gap-x: clamp(16px, calc(6vw - 16px), var(--kl-space-6));
+    flex-wrap: nowrap;
+    padding-left: calc(var(--kl-target) + var(--kl-space-1));
+  }
+
+  .avatars::after {
+    flex: 0 99999 auto; /* спершу стискається до нуля він, і лише потім — імена */
+    width: calc(var(--kl-target) + var(--kl-space-1));
+    margin-left: calc(-1 * var(--gap-x));
+    content: '';
+  }
+
+  .avatars[data-rows='2'] {
+    --by-height: min(30vh, 15vw);
+  }
+
+  .avatar {
+    min-width: calc(min(160px, 34vw, var(--by-height)) * 1.1); /* коло разом з обідком */
   }
 }
 

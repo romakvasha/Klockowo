@@ -60,6 +60,21 @@
   }
 }
 
+/* найнижчі телефони (iPhone SE зі збільшеним екраном — 320×568): «Dalej» теж ціла на екрані */
+@media (max-width: 599px) and (max-height: 600px) and (orientation: portrait) {
+  .done {
+    padding-block: var(--kl-space-2);
+  }
+
+  .doneStage [style*='--fig-h'] {
+    --fig-h: clamp(72px, calc(var(--kl-vh) * .36 - 100px), 190px) !important;
+  }
+
+  .next {
+    margin-top: var(--kl-space-2);
+  }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .done {
     flex-direction: row;
@@ -348,6 +363,14 @@
 
   .title {
     padding: 6px 14px;
+  }
+
+  /* 320 px: назва дрібніша, щоб обидві кнопки були цілі */
+  @media (max-width: 359px) {
+    .title {
+      padding: 6px 8px;
+      font-size: 18px;
+    }
   }
 
   .tabs {
