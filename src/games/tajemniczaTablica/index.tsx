@@ -3,7 +3,7 @@ import { GAME_PROMPTS, allWithDigit, findNumber, neighborAnswer, neighborQuestio
 import { numberWords } from '../../speech/numberWords';
 import type { GameDef } from '../engine/types';
 import { hintChart, togetherChart } from './assist';
-import { checkChart, chartAnswer, generateFromSpec, type ChartInstance } from './generate';
+import { chartAnswer, chartKey, checkChart, generateFromSpec, type ChartInstance } from './generate';
 import { ChartScene } from './View';
 import styles from './View.module.css';
 
@@ -25,6 +25,7 @@ export const tajemniczaTablica: GameDef<ChartInstance> = {
   // розфарбування — відповідь не є числом (1 = «усе вірно»), в історію вона не пишеться; find/hidden/neighbors — число
   recordsAnswer: true,
   generate: generateFromSpec,
+  key: chartKey,
   prompt: promptOf,
   // бульбашка Kubika: число, яке шукаємо (find), «?» (hidden), цифра (paint) чи базове число (neighbors)
   bubble: (i) => (

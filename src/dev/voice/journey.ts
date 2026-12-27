@@ -6,7 +6,7 @@ import { adaptTask } from '../../curriculum/adaptSpec';
 import { LEVELS } from '../../curriculum/levels';
 import { addDays, chooseSwaps, levelSpecs } from '../../curriculum/review';
 import type { Level, WorldKey } from '../../curriculum/types';
-import { planLevel, summarize } from '../../games/engine/levelPlan';
+import { planTask, summarize } from '../../games/engine/levelPlan';
 import { createRng, type Rng } from '../../games/engine/rng';
 import type { AssistContext, GameDef, TaskBase } from '../../games/engine/types';
 import { resolveGame } from '../../games/registry';
@@ -14,7 +14,7 @@ import { demoKindFor, demoSteps } from '../../screens/mission/ideaDemo';
 import * as L from '../../speech/lines';
 import { OBJECTS } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
-import { emptyProgress, type ProfileProgress, type TaskOutcome } from '../../store';
+import { emptyProgress, type ProfileProgress, type ShownTask, type TaskOutcome } from '../../store';
 import { addRetry, completeLevel, recordAnswer, removeRetry } from '../../store/progress';
 
 /** Висловлювання (один tts.speak) → скільки разів почуте. */
@@ -120,14 +120,12 @@ async function playLevel(
   const specs = levelSpecs(level, queue);
   const seed = 1 + Math.floor(rng.next() * 1e9);
   const outcomes: TaskOutcome[] = [];
-  for (let index = 0; index < specs.length; index++) {
-    const skills = progress.skills;
-    const planned = planLevel(level, seed, resolveGame, {
-      specs: specs.map((s) => s.spec),
-      adapt: (spec) => adaptTask(spec, skills[spec.skill], 0, level.world),
-    })[index];
-    const queued = specs[index];
-    if (!planned?.def || !queued) continue;
+  const shown: ShownTask[] = [];
+  for (const [index, queued] of specs.entries()) {
+    const spec = adaptTask(queued.spec, progress.skills[queued.spec.skill], 0, level.world);
+    const planned = planTask(level, seed, index, spec, resolveGame, shown);
+    if (!planned.def || !planned.shown) continue;
+    shown.push(planned.shown);
     const outcome = await playTask(planned.def, planned.instance, index, p, rng, say);
     outcomes.push(outcome);
     progress = recordAnswer(progress, {

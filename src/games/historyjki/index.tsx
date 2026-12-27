@@ -15,6 +15,8 @@ export const historyjki: GameDef<StoryInstance> = {
   id: 'historyjki',
   kind: 'choice',
   generate: generateFromSpec,
+  // 3 + 2 і 2 + 3 — ті самі доданки
+  key: (i) => `${Math.min(i.a, i.b)}+${Math.max(i.a, i.b)}`,
   prompt: promptOf,
   // бульбашка Kubika: предмет(и) історії й «?»
   bubble: (i) => (

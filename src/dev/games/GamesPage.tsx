@@ -47,7 +47,7 @@ export function GamesPage() {
         level={level}
         planned={planned}
         filled={index}
-        onSolved={next}
+        onSolved={() => next}
         onMap={() => window.location.assign('#/dev')}
       />
       {panel && (

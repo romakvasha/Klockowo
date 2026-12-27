@@ -21,6 +21,7 @@ export const paczkiPoDziesiec: GameDef<PackInstance> = {
   kind: 'choice',
   kindOf: (i) => (i.mode === 'build' ? 'build' : 'choice'),
   generate: generateFromSpec,
+  key: (i) => i.total,
   prompt: promptOf,
   // бульбашка Kubika: предмет і «?» (loose, packed) або число, яке треба зібрати (build)
   bubble: (i) =>

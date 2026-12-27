@@ -34,6 +34,12 @@ export function chartAnswer(i: Pick<ChartInstance, 'mode' | 'target' | 'delta'>)
   return i.mode === 'neighbors' ? i.target + i.delta : i.target;
 }
 
+/** Те саме завдання для дитини: find і hidden — те саме число, neighbors — те саме число й крок, paint — та сама цифра на кінці. */
+export function chartKey(i: Pick<ChartInstance, 'mode' | 'target' | 'delta' | 'digit'>): string | number {
+  if (i.mode === 'paint') return `_${i.digit}`;
+  return i.mode === 'neighbors' ? `${i.target}${i.delta > 0 ? '+' : ''}${i.delta}` : i.target;
+}
+
 /** Числа таблиці з цифрою `digit` на кінці в межах 1…max: 5 → 5, 15, …; 0 → 10, 20, … */
 export function numbersEndingWith(digit: number, max: number): number[] {
   const list: number[] = [];

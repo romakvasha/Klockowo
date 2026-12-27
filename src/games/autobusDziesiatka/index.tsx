@@ -11,6 +11,7 @@ export const autobusDziesiatka: GameDef<BusInstance> = {
   id: 'autobusDziesiatka',
   kind: 'choice',
   generate: generateFromSpec,
+  key: (i) => i.passengers,
   prompt: (i) => (i.ask === 'full' ? GAME_PROMPTS.busFull : GAME_PROMPTS.busFree),
   // бульбашка Kubika: тваринка з автобуса й «?»
   bubble: (i) => (

@@ -16,6 +16,7 @@ export const nakarmZwierzaka: GameDef<FeedInstance> = {
   id: 'nakarmZwierzaka',
   kind: 'build',
   generate: generateFromSpec,
+  key: (i) => i.n,
   prompt: (i) => feedAnimal(ANIMALS[i.animal], i.n, OBJECTS[i.food]),
   // бульбашка Kubika: їжа, яку несемо тваринці
   bubble: (i) => (

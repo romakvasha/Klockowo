@@ -13,6 +13,7 @@ export const policzIDotknij: GameDef<CountInstance> = {
   id: 'policzIDotknij',
   kind: 'choice',
   generate: generateFromSpec,
+  key: (i) => i.count,
   prompt: (i) => countTouch(OBJECTS[i.object]),
   bubble: (i) => (
     <span className={styles.ask}>

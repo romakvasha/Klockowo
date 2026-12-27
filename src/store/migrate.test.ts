@@ -15,7 +15,7 @@ describe('міграції схеми', () => {
     const data = migratePersisted({ profiles: [profile], activeProfileId: 'a', settings: {}, progress: { a: v1Progress } }, 1);
     const p = data.progress.a;
     expect(p?.skills['count-line']).toMatchObject({ attempts: 4, step: 0, sinceStep: 0, streak: 0, struggle: 0, flagged: false });
-    expect(p?.runs['w1-2']).toEqual({ seed: 5, results: ['first'], startedAt: 'x', swaps: [], warmup: false });
+    expect(p?.runs['w1-2']).toEqual({ seed: 5, results: ['first'], shown: [], ease: 0, startedAt: 'x', swaps: [], warmup: false });
     expect(p?.retry).toEqual([]);
   });
 

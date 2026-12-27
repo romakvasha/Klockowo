@@ -102,7 +102,7 @@ describe('прогрес активного профілю', () => {
   it('забіг рівня: зберегти → продовжити → завершення його знімає; розблокування йде далі', () => {
     const { store } = setup();
     const a = store.getState().addProfile({ pup: 'pudel' }) ?? '';
-    store.getState().saveRun('w1-1', { seed: 42, results: ['first', 'first', 'retry'], startedAt: '2026-10-01T10:00:00.000Z', swaps: [], warmup: false });
+    store.getState().saveRun('w1-1', { seed: 42, results: ['first', 'first', 'retry'], shown: [], ease: 0, startedAt: '2026-10-01T10:00:00.000Z', swaps: [], warmup: false });
     expect(store.getState().progress[a]?.runs['w1-1']?.results).toHaveLength(3);
     store.getState().completeLevel('w1-1', { firstTry: 5, togetherUsed: false });
     const p = store.getState().progress[a];

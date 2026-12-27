@@ -102,8 +102,8 @@ export function CompareScene({ instance, kind, area, reserved, assist, phase, ce
   const stateOf = (value: number): ChoiceState => {
     if (celebrating && instance.correct === value) return 'correct';
     if (wrong.includes(value)) return 'retry';
-    if (solved && instance.correct === value) return 'highlighted';
-    return choice === value ? 'selected' : 'default';
+    if (choice === value) return 'selected'; // і підсвічена після показу «разом»: дитина бачить, що дотик подіяв
+    return solved && instance.correct === value ? 'highlighted' : 'default';
   };
 
   const zones = ([0, 1] as const).map((side) => {

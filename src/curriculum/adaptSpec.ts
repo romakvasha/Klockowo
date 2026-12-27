@@ -15,9 +15,10 @@ const TRAIN_MIN = 5;
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
 
-/** Верхня межа діапазону зсувається на `delta`: не вище межі світу й не вужче за 3 числа (якщо діапазон не був вужчим), щоб числа не повторювались. */
-function shiftMax([min, max]: Range, delta: number, hi: number): Range {
-  return [min, clamp(max + delta, Math.min(max, min + 2), Math.max(max, hi))];
+/** Верхня межа діапазону зсувається на `delta`: не вище межі світу й не вужче за 3 числа (якщо діапазон не був вужчим), щоб числа не повторювались.
+ *  `span` — на скільки межі мусять відрізнятися, щоб різних завдань було 3 (для подвоєнь — 4: годиться лише кожна друга сума). */
+function shiftMax([min, max]: Range, delta: number, hi: number, span = 2): Range {
+  return [min, clamp(max + delta, Math.min(max, min + span), Math.max(max, hi))];
 }
 
 function adaptCount(spec: CountTask, step: number, hi: number): CountTask {
@@ -61,9 +62,12 @@ function adaptTrain(spec: TrainTask, step: number): TrainTask {
   return { ...spec, gap: step >= 2 ? 'any' : 'middle' };
 }
 
+/** «Kto ma więcej?»: крок униз — більша різниця й звичайні предмети; вгору — менша. Різниця «на весь діапазон» — це одна-єдина пара (1 і 6),
+ *  тож найменша лишається хоча б на 1 меншою: тоді пар три (1 і 5, 1 і 6, 2 і 6). */
 function adaptCompare(spec: CompareTask, step: number): CompareTask {
   const [d0, d1] = spec.diff;
-  if (step < 0) return { ...spec, diff: [d0 - step, d1 - step], show: 'objects' };
+  const widest = spec.count[1] - spec.count[0] - 1;
+  if (step < 0) return { ...spec, diff: [Math.max(d0, Math.min(d0 - step, widest)), d1 - step], show: 'objects' };
   return { ...spec, diff: [Math.max(1, d0 - step), Math.max(1, d1 - step)] };
 }
 
@@ -80,7 +84,7 @@ function adaptHouse(spec: HouseTask, step: number, hi: number): HouseTask {
 
 /** «Ile razem?»: крок униз — менша сума, без кришки й лише символів, більший доданок першим; вгору — більша сума, а з кроку 2 — кришка на першому кошику. */
 function adaptSum(spec: SumTask, step: number, hi: number): SumTask {
-  if (step < 0) return { ...spec, sum: shiftMax(spec.sum, step, hi), lid: false, symbols: false, order: spec.doubles ? spec.order : 'bigFirst' };
+  if (step < 0) return { ...spec, sum: shiftMax(spec.sum, step, hi, spec.doubles ? 4 : 2), lid: false, symbols: false, order: spec.doubles ? spec.order : 'bigFirst' };
   return { ...spec, sum: shiftMax(spec.sum, step, hi), lid: step >= 2 ? true : spec.lid };
 }
 
@@ -156,8 +160,11 @@ export function altSpec(spec: TaskSpec, world: WorldKey): TaskSpec | null {
   const base = { skill: spec.skill, ...(spec.review ? { review: true } : {}) };
   const line = (count: Range): CountTask => ({ ...base, game: 'policzIDotknij', count, arrangement: 'line', look: 'distinct', answers });
   switch (spec.game) {
-    // лічба → «дати стільки» з рамкою-десяткою на тарілці
-    case 'policzIDotknij': return { ...base, game: 'nakarmZwierzaka', count: [Math.max(1, spec.count[0]), Math.max(1, spec.count[1])], slots: true };
+    // лічба → «дати стільки» з рамкою-десяткою на тарілці; понад 10 — коробка-десятка й поштучно: стільки розсипаної їжі на сцені не буває
+    case 'policzIDotknij': {
+      const count: Range = [Math.max(1, spec.count[0]), Math.max(1, spec.count[1])];
+      return { ...base, game: 'nakarmZwierzaka', count, ...(count[1] > 10 ? { slots: false, boxes: true } : { slots: true }) };
+    }
     // «дати N» із коробками по 10 → зібрати число на мату розрядів
     case 'nakarmZwierzaka':
       if (spec.boxes) return { ...base, game: 'paczkiPoDziesiec', total: spec.count, mode: 'build', contrast: false, answers };

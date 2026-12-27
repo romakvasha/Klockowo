@@ -15,6 +15,7 @@ export const cyfraIObrazek: GameDef<MatchInstance> = {
   // відповідь — кодування пар, а не число для порівняння: в історію (answer/wrong) воно не йде
   recordsAnswer: false,
   generate: generateFromSpec,
+  key: (i) => [...i.digits].sort((a, b) => a - b).join(),
   prompt: () => GAME_PROMPTS.match,
   // бульбашка Kubika: картинка й «?»
   bubble: (i) => (

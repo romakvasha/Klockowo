@@ -245,8 +245,13 @@ describe('допомога', () => {
   const recorder = () => {
     const said: string[] = [];
     const assists: Assist[] = [];
-    const ctx: AssistContext = { say: async (t) => { said.push(t); }, wait: async () => undefined, setAssist: (a) => { assists.push(a); } };
-    return { said, assists, ctx };
+    let shown = false; // чи була пауза після останнього кроку: без неї крок губиться, коли фразу пропущено (гру згорнули)
+    const ctx: AssistContext = {
+      say: async (t) => { said.push(t); },
+      wait: async () => { shown = true; },
+      setAssist: (a) => { assists.push(a); shown = false; },
+    };
+    return { said, assists, ctx, lastStepShown: () => shown };
   };
 
   it('hintCells: рівень 1 — рядок цілі (десятки), рівень 2 — ще й стовпчик (одиниці), у межах max; paint — стовпчик чисел із цифрою', () => {
@@ -290,12 +295,15 @@ describe('допомога', () => {
     await togetherChart(instance(), a.ctx);
     expect(a.said).toEqual(['Cztery dziesiątki i siedem jedności to czterdzieści siedem.']);
     expect(a.assists.at(-1)).toEqual({ mode: 'together', step: 1 });
+    expect(a.lastStepShown()).toBe(true);
     const b = recorder();
     await togetherChart(instance({ mode: 'neighbors', target: 34, delta: 10 }), b.ctx);
     expect(b.said).toEqual(['Trzydzieści cztery, o dziesięć więcej to czterdzieści cztery.']);
+    expect(b.lastStepShown()).toBe(true);
     const c = recorder();
     await togetherChart(instance({ mode: 'paint', paintSet: [5, 15] }), c.ctx);
     expect(c.said).toEqual(['pięć', 'piętnaście']);
     expect(c.assists.at(-1)).toEqual({ mode: 'together', step: 2 });
+    expect(c.lastStepShown()).toBe(true);
   });
 });

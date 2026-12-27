@@ -36,7 +36,8 @@ export function taskReducer(state: TaskState, event: TaskEvent): TaskState {
       return { ...state, selected: event.value };
 
     case 'respond':
-      if (state.phase !== 'play') return state;
+      // і під час відгуку: показ «разом» сам складає відповідь на сцені, а після нього дитина лише торкається «Gotowe» (вона чекає фази play)
+      if (state.phase === 'done' || state.last === 'correct') return state;
       return { ...state, selected: event.value };
 
     case 'check': {

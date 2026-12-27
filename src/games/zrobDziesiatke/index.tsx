@@ -16,6 +16,7 @@ export const zrobDziesiatke: GameDef<TenInstance> = {
   id: 'zrobDziesiatke',
   kind: 'build',
   generate: generateFromSpec,
+  key: (i) => `${i.known}+${i.add}`,
   prompt: promptOf,
   // бульбашка Kubika: «n + ? = 10» (через десяток — «8 + 5 = ?») — лише цифри й знаки
   bubble: (i) =>

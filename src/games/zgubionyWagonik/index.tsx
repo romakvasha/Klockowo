@@ -12,6 +12,7 @@ export const zgubionyWagonik: GameDef<TrainInstance> = {
   id: 'zgubionyWagonik',
   kind: 'choice',
   generate: generateFromSpec,
+  key: (i) => i.missing,
   prompt: (i) => (i.backwards ? GAME_PROMPTS.wagonBack : GAME_PROMPTS.wagon),
   // бульбашка Kubika: порожнє місце «?» у вагоні
   bubble: () => (

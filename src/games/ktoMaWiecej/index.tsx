@@ -21,6 +21,8 @@ export const ktoMaWiecej: GameDef<CompareInstance> = {
   // відповідь — «ліва / права / порівну», а не число для порівняння: в історію (answer/wrong) воно не йде
   recordsAnswer: false,
   generate: generateFromSpec,
+  // ті самі дві купки, хоч би й навпаки
+  key: (i) => [...i.counts].sort((a, b) => a - b).join(),
   prompt: comparePrompt,
   // бульбашка Kubika: предмет і «?»
   bubble: (i) => (

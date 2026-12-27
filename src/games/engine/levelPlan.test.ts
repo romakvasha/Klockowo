@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { levelById } from '../../curriculum/levels';
 import type { TaskSpec } from '../../curriculum/types';
 import { buildEntry, playMinutes } from './entry';
-import { TASKS_PER_LEVEL, isLevelFinished, planLevel, resumeIndex, summarize, taskRng, type GameResolver } from './levelPlan';
+import { TASKS_PER_LEVEL, isLevelFinished, planLevel, planTask, resumeIndex, summarize, taskRng, type GameResolver } from './levelPlan';
 import type { GameDef, GenContext, TaskBase } from './types';
 
 /** Підроблена гра: правильна відповідь = випадкове 1–5; пам'ятає, що їй передали як previous. */
@@ -14,6 +14,7 @@ const fake: GameDef = {
     seen.push(ctx.previous);
     return { game: spec.game, skill: spec.skill, review: spec.review === true, n: ctx.rng.int(1, 5) } as TaskBase & { n: number };
   },
+  key: (i) => (i as TaskBase & { n: number }).n,
   prompt: () => '',
   bubble: () => null,
   sceneLabel: () => '',
@@ -61,8 +62,47 @@ describe('planLevel', () => {
     const placeholder = plan.find((p) => p.def === null);
     expect(placeholder).toBeDefined();
     expect(placeholder?.instance).toMatchObject({ placeholder: true, game: 'blysk' });
+    expect(placeholder?.shown).toBeNull();
+  });
+});
+
+describe('planTask: наступне завдання — за тим, що дитина справді бачила', () => {
+  const level = levelById('w1-1');
+  const spec = level.tasks[0]!;
+  const shown = (...numbers: number[]) => numbers.map((n) => ({ key: `policzIDotknij:${n}`, answer: n }));
+  const next = (seed: number, ...numbers: number[]) => planTask(level, seed, numbers.length, spec, resolve, shown(...numbers)).shown;
+  const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
+
+  it('слід завдання: гра, ключ і правильна відповідь; генератор отримує відповіді показаних', () => {
+    const task = planTask(level, 5, 2, spec, resolve, shown(4, 2));
+    const n = fake.answer(task.instance);
+    expect(task).toMatchObject({ index: 2, def: fake, shown: { key: `policzIDotknij:${n}`, answer: n } });
+    expect(seen[seen.length - 1]).toEqual([4, 2]);
   });
 
+  it('те саме зерно й те саме показане — те саме завдання (повернення з мапи)', () => {
+    for (const seed of SEEDS) expect(next(seed, 1, 2, 3)).toEqual(next(seed, 1, 2, 3));
+  });
+
+  it('спершу те, чого ще не було', () => {
+    for (const seed of SEEDS) expect(next(seed, 3, 1, 5, 2)?.answer).toBe(4);
+    expect(new Set(SEEDS.map((seed) => next(seed, 3, 1)?.answer))).toEqual(new Set([2, 4, 5]));
+  });
+
+  it('коли все вже було — те, що траплялося найрідше, і не те, що щойно', () => {
+    expect(new Set(SEEDS.map((seed) => next(seed, 1, 2, 3, 4, 5)?.answer))).toEqual(new Set([1, 2, 3, 4]));
+    for (const seed of SEEDS) expect(next(seed, 1, 2, 3, 4, 5, 1, 2, 3, 4)?.answer).not.toBe(4);
+  });
+
+  it('те саме число в іншій грі не рахується', () => {
+    const other = [{ key: 'blysk:1', answer: 1 }];
+    expect(SEEDS.some((seed) => planTask(level, seed, 1, spec, resolve, other).shown?.answer === 1)).toBe(true);
+  });
+
+  it('єдиний можливий варіант усе одно дає завдання', () => {
+    const single: GameDef = { ...fake, generate: (s) => ({ game: s.game, skill: s.skill, review: false, n: 2 }) as TaskBase & { n: number } };
+    expect(planTask(level, 1, 3, spec, () => single, shown(2, 2, 2)).shown?.answer).toBe(2);
+  });
 });
 
 describe('summarize, resumeIndex, isLevelFinished', () => {

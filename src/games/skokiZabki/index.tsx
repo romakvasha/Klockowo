@@ -19,6 +19,7 @@ export const skokiZabki: GameDef<JumpInstance> = {
   id: 'skokiZabki',
   kind: 'choice',
   generate: generateFromSpec,
+  key: (i) => `${i.start}+${i.jumps}`,
   prompt: promptOf,
   // бульбашка Kubika: жабка (чи ракета), старт «+» кількість — лише картинка й цифри
   bubble: (i) => (

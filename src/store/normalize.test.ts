@@ -110,6 +110,20 @@ describe('прогрес', () => {
     expect(p.lastSession).toEqual({ day: '2026-10-01', minutes: 12, levels: ['w1-1'] });
   });
 
+  it('показані завдання забігу: сміття відкидається, не більше, ніж результатів; у давньому забігу їх нема — порожньо', () => {
+    const shownOf = (shown: unknown) => normalizeProgress({ runs: { 'w1-2': { seed: 3, results: ['first', 'retry'], shown } } }).runs['w1-2']?.shown;
+    const [seven, two] = [{ key: 'policzIDotknij:7', answer: 7 }, { key: 'policzIDotknij:2', answer: 2 }];
+    expect(shownOf([seven, two])).toEqual([seven, two]);
+    expect(shownOf([null, { key: 5, answer: 1 }, { key: 'x' }, { key: 'x', answer: 'y' }, two])).toEqual([two]);
+    expect(shownOf([seven, two, seven])).toEqual([seven, two]);
+    for (const old of [undefined, null, 'x', {}]) expect(shownOf(old)).toEqual([]);
+  });
+
+  it('полегшення після втоми в забігу: 0 чи 1; у давніших збереженнях поля нема — 0', () => {
+    const easeOf = (ease: unknown) => normalizeProgress({ runs: { 'w1-2': { seed: 3, results: ['first'], ease } } }).runs['w1-2']?.ease;
+    expect([1, 0, 7, -2, undefined, 'x', null].map(easeOf)).toEqual([1, 0, 1, 0, 0, 0, 0]);
+  });
+
   it('історія: недійсні записи відкидаються, дійсні нормалізуються, довжина обмежена', () => {
     const good = { t: 5, day: '2026-10-01', skill: 'give-n', game: 'nakarmZwierzaka', level: 'w1-4', firstTry: false, attempts: 2, hints: 1, together: false, ms: 900, answer: 3, wrong: [2, 4, 'x'], countedAll: true };
     const p = normalizeProgress({ history: [good, { ...good, skill: 'nope' }, { ...good, game: 'nope' }, { ...good, day: 'x' }, null, 5] });

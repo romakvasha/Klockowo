@@ -12,6 +12,7 @@ export const blysk: GameDef<FlashInstance> = {
   id: 'blysk',
   kind: 'choice',
   generate: generateFromSpec,
+  key: (i) => i.count,
   prompt: () => GAME_PROMPTS.blink,
   // бульбашка: сорочка картки (вона вже з «?») — що саме треба запам'ятати
   bubble: (i) => (

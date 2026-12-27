@@ -37,7 +37,9 @@ export interface TaskPlayerProps {
   planned: PlannedTask;
   /** Скільки кісточок уже отримано до цього завдання. */
   filled: number;
-  onSolved: (result: SolvedResult) => void;
+  /** Правильна відповідь: результат зберігається одразу, тож «Mapa», «назад» чи закрита гра посеред похвали кісточки не губить.
+   *  Повернена функція веде далі — її викликано, коли похвала договорила. */
+  onSolved: (result: SolvedResult) => () => void;
   onMap: () => void;
 }
 
@@ -138,6 +140,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
         minutes: playMinutes(ms),
         taps: tapStats(tapTimes.current, ms),
       };
+      const advance = onSolved(result);
       run(async ({ say, wait }) => {
         setMood('correct');
         setCelebrating(true);
@@ -147,7 +150,7 @@ function PlayTask({ level, def, instance, index, filled, onSolved, onMap }: Play
         const rest = MIN_AFTER_CORRECT_MS - (performance.now() - t0);
         if (rest > 0) await wait(rest);
         dispatch({ type: 'feedbackDone' });
-        onSolved(result);
+        advance();
       });
       return;
     }
@@ -270,7 +273,7 @@ function PlaceholderTaskView({ level, task, filled, onSolved, onMap }: Omit<Task
             icon="next"
             label={BUTTONS.next}
             size={88}
-            onClick={() => onSolved({ outcome: 'first', entry: null, minutes: 0, taps: NO_TAPS })}
+            onClick={() => onSolved({ outcome: 'first', entry: null, minutes: 0, taps: NO_TAPS })()}
           />
         </div>
       )}

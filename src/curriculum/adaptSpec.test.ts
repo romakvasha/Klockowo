@@ -51,12 +51,17 @@ describe('adaptSpec: крок униз — менше чисел і більше
     expect(adaptSpec(train, 2, W1)).toMatchObject({ gap: 'any' });
     expect(adaptSpec(compare, -1, W1)).toMatchObject({ diff: [3, 4], show: 'objects' });
     expect(adaptSpec(compare, 2, W1)).toMatchObject({ diff: [1, 1] });
+    // різниця не ширша за «діапазон без 1»: інакше лишилась би одна пара — 1 і 6
+    expect(adaptSpec({ ...compare, count: [1, 6], diff: [3, 5] }, -2, W1)).toMatchObject({ diff: [4, 7] });
+    expect(adaptSpec({ ...compare, count: [1, 6], diff: [5, 5] }, -1, W1)).toMatchObject({ diff: [5, 6] });
     expect(adaptSpec(bus, -1, W1)).toMatchObject({ exposureMs: 0, ask: 'empty' });
     expect(adaptSpec(bus, -2, W1)).toMatchObject({ ask: 'full' });
   });
 
   it('інша гра для тієї ж навички (або null)', () => {
     expect(altSpec(count, 'w1')).toMatchObject({ game: 'nakarmZwierzaka', skill: 'count-scatter', slots: true });
+    // понад 10 у розсипаному запасі не буває — коробка-десятка й поштучно
+    expect(altSpec({ ...count, skill: 'teens', count: [11, 17] }, 'w4')).toMatchObject({ game: 'nakarmZwierzaka', skill: 'teens', count: [11, 17], slots: false, boxes: true });
     expect(altSpec(feed, 'w2')).toMatchObject({ game: 'policzIDotknij', skill: 'give-n', arrangement: 'line', answers: 'digit' });
     expect(altSpec(flash, 'w1')).toMatchObject({ game: 'policzIDotknij', skill: 'subitize-5', answers: 'digitDots' });
     expect(altSpec(match, 'w2')).toMatchObject({ game: 'policzIDotknij', count: [1, 10] });
@@ -82,6 +87,9 @@ describe('adaptSpec: «Domek liczb» і «Ile razem?»', () => {
   it('«Ile razem?»: крок униз — менша сума, без кришки й символів, більший доданок першим; вгору — більша сума, з кроку 2 — кришка', () => {
     expect(adaptSpec({ ...sum, lid: true }, -1, [1, 10])).toMatchObject({ sum: [4, 7], lid: false, symbols: false, order: 'bigFirst' });
     expect(adaptSpec({ ...sum, doubles: true }, -2, [1, 10])).toMatchObject({ order: 'any', doubles: true });
+    // подвоєння: щонайменше три різні (1 + 1, 2 + 2, 3 + 3)
+    expect(adaptSpec({ ...sum, doubles: true, sum: [2, 6] }, -2, [1, 10])).toMatchObject({ sum: [2, 6] });
+    expect(adaptSpec({ ...sum, doubles: true, sum: [2, 10] }, -2, [1, 10])).toMatchObject({ sum: [2, 8] });
     expect(adaptSpec(sum, 1, [1, 10])).toMatchObject({ sum: [4, 9], lid: false });
     expect(adaptSpec(sum, 2, [1, 10])).toMatchObject({ sum: [4, 10], lid: true });
   });

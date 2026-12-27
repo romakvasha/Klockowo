@@ -16,6 +16,8 @@ export const ileRazem: GameDef<SumInstance> = {
   id: 'ileRazem',
   kind: 'choice',
   generate: generateFromSpec,
+  // 3 + 2 і 2 + 3 — ті самі доданки
+  key: (i) => `${Math.min(i.a, i.b)}+${Math.max(i.a, i.b)}`,
   prompt: promptOf,
   // бульбашка Kubika: «a + b» і «?» — лише цифри й знаки
   bubble: (i) => (

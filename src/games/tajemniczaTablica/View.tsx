@@ -55,10 +55,10 @@ export function ChartScene({ instance, world, area, reserved, assist, phase, cel
 
   // дія дитини → число для «Gotowe»: find — вибране число, paint — 1, коли розфарбовано рівно потрібні числа (інакше 0)
   useEffect(() => {
-    if (!acts || phase !== 'play') return;
+    if (!acts) return;
     if (mode === 'find') onRespond?.(selected);
     else onRespond?.(painted.size > 0 ? (paintedCorrectly(painted, instance.paintSet) ? 1 : 0) : null);
-  }, [acts, phase, mode, selected, painted, instance.paintSet, onRespond]);
+  }, [acts, mode, selected, painted, instance.paintSet, onRespond]);
 
   // після хибної перевірки (find) вибір знімається, а число приглушується — «спробуй ще»
   useEffect(() => {

@@ -110,7 +110,19 @@ describe('гра-конструктор (respond)', () => {
     expect(canCheck(run([{ type: 'respond', value: 5 }], afterWrong))).toBe(true);
   });
 
-  it('null знімає готовність; під час відгуку зміни ігноруються', () => {
+  it('показ «разом» складає відповідь сам: коли він закінчився, «Gotowe» працює без жодного дотику', () => {
+    const showing = run([
+      { type: 'respond', value: 4 }, BAD, { type: 'feedbackDone' }, { type: 'respond', value: 3 }, BAD,
+      { type: 'respond', value: 1 }, { type: 'respond', value: 2 }, { type: 'respond', value: 5 }, // Kubik кладе по одному
+    ]);
+    expect(canCheck(showing)).toBe(false);
+    const after = run([{ type: 'feedbackDone' }], showing);
+    expect(after.selected).toBe(5);
+    expect(canCheck(after)).toBe(true);
+    expect(taskOutcome(run([OK, { type: 'feedbackDone' }], after))).toBe('together');
+  });
+
+  it('null знімає готовність; після правильної відповіді зміни на сцені ігноруються', () => {
     expect(canCheck(run([{ type: 'respond', value: 3 }, { type: 'respond', value: null }]))).toBe(false);
     const fb = run([{ type: 'respond', value: 3 }, OK]);
     expect(run([{ type: 'respond', value: 9 }], fb)).toEqual(fb);

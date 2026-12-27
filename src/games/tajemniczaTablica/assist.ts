@@ -78,4 +78,5 @@ export async function togetherChart(instance: ChartInstance, ctx: AssistContext)
   ctx.setAssist({ mode: 'together', step: 1 });
   if (instance.mode === 'neighbors') await ctx.say(neighborAnswer(instance.target, instance.delta), { interrupt: true });
   else await ctx.say(placeValue(instance.target), { interrupt: true });
+  await ctx.wait(BETWEEN_MS); // гру згорнули — фразу пропущено, а знайдене число однаково має лишитися на таблиці
 }

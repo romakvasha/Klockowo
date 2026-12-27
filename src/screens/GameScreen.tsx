@@ -6,13 +6,13 @@ import { adaptTask } from '../curriculum/adaptSpec';
 import { canPlay, isLevelDone } from '../curriculum/progression';
 import { chooseSwaps, levelSpecs, type LevelQueue } from '../curriculum/review';
 import type { Level } from '../curriculum/types';
-import { TASKS_PER_LEVEL, isLevelFinished, planLevel, summarize, type PlannedTask } from '../games/engine/levelPlan';
+import { TASKS_PER_LEVEL, isLevelFinished, planTask, summarize, type PlannedTask } from '../games/engine/levelPlan';
 import { freshSeed } from '../games/engine/rng';
 import { sessionClock } from '../session/sessionClock';
 import { TaskPlayer, type SolvedResult } from '../games/engine/TaskPlayer';
 import { resolveGame } from '../games/registry';
 import {
-  appStore, dayKey, selectActiveProfile, selectActiveProgress, useAppStore, type LevelRun, type ProfileProgress, type TaskOutcome,
+  appStore, dayKey, selectActiveProfile, selectActiveProgress, useAppStore, type LevelRun, type ProfileProgress, type ShownTask, type TaskOutcome,
 } from '../store';
 import type { LevelCompleteState } from './levelComplete/state';
 import stubStyles from './ScreenStub.module.css';
@@ -51,6 +51,8 @@ function LevelGame({ level }: { level: Level }) {
       seed: run?.seed ?? freshSeed(),
       startedAt: run?.startedAt ?? new Date().toISOString(),
       results: [...(run?.results ?? [])] as TaskOutcome[],
+      shown: [...(run?.shown ?? [])] as ShownTask[],
+      ease: run?.ease ?? 0,
       resumed: run !== undefined,
       wasDone: isLevelDone(progress, level.id),
       queue,
@@ -59,18 +61,20 @@ function LevelGame({ level }: { level: Level }) {
   });
   const total = Math.min(init.specs.length, TASKS_PER_LEVEL);
 
-  // Завдання планується, коли до нього доходить черга: з кроком складності навички на цей момент (curriculum/adaptSpec) і полегшенням
-  // після ознак утоми. Вже показане завдання не змінюється, навіть коли відповідь зрушила крок.
-  const planAt = (index: number, skills: ProfileProgress['skills'], ease: number): PlannedTask | undefined =>
-    planLevel(level, init.seed, resolveGame, {
-      specs: init.specs.map((s) => s.spec),
-      adapt: (spec) => adaptTask(spec, skills[spec.skill], ease, level.world),
-    })[index];
-  const [view, setView] = useState(() => ({ results: init.results, ease: 0, planned: planAt(init.results.length, progress.skills, 0) }));
-  const run = (results: TaskOutcome[]): LevelRun => ({ seed: init.seed, results, startedAt: init.startedAt, ...init.queue });
+  // Завдання планується, коли до нього доходить черга: з кроком складності навички на цей момент (curriculum/adaptSpec), полегшенням
+  // після ознак утоми й пам'яттю про вже показані (`shown`), щоб не дати того самого ще раз. Показане завдання не змінюється, навіть коли відповідь зрушила крок.
+  const planAt = (index: number, skills: ProfileProgress['skills'], ease: number, shown: readonly ShownTask[]): PlannedTask | undefined => {
+    const spec = init.specs[index]?.spec;
+    return spec && planTask(level, init.seed, index, adaptTask(spec, skills[spec.skill], ease, level.world), resolveGame, shown);
+  };
+  const [view, setView] = useState(() => ({
+    results: init.results, shown: init.shown, ease: init.ease, planned: planAt(init.results.length, progress.skills, init.ease, init.shown),
+  }));
+  const run = (results: TaskOutcome[], shown: ShownTask[], ease: number): LevelRun => ({ seed: init.seed, results, shown, ease, startedAt: init.startedAt, ...init.queue });
 
   const finish = (all: readonly TaskOutcome[]) => {
-    completeLevel(level.id, summarize(all));
+    // вже закритий забіг удруге не рахується (ефект монтування в режимі розробки React виконує двічі)
+    if (selectActiveProgress(appStore.getState()).runs[level.id]) completeLevel(level.id, summarize(all));
     const state: LevelCompleteState = { firstTime: !init.wasDone, together: all.includes('together') };
     navigate(`/done/${level.id}`, { replace: true, state });
   };
@@ -79,7 +83,7 @@ function LevelGame({ level }: { level: Level }) {
   useEffect(() => {
     if (total === 0) return;
     sessionClock.touch(); // початок рівня — початок (чи продовження) сесії
-    if (!init.resumed) saveRun(level.id, run([]));
+    if (!init.resumed) saveRun(level.id, run([], [], 0));
     else if (isLevelFinished(init.results, total)) finish(init.results);
     // лише при монтуванні рівня
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,18 +103,18 @@ function LevelGame({ level }: { level: Level }) {
     else if (queued?.kind === 'retry') dropRetry(queued.ref);
 
     const next = [...view.results, outcome];
-    if (isLevelFinished(next, total)) {
-      finish(next);
-      return;
-    }
-    saveRun(level.id, run(next));
+    const shown = planned.shown ? [...view.shown, planned.shown] : view.shown;
     // ознака втоми (3 помилки поспіль, випадкові дотики, довга бездіяльність) → наступне завдання легше; перерву пропонує сесія (M21)
     const fatigue = fatigueSignal(next, taps);
+    const ease = nextEase(view.ease, outcome, fatigue);
+    saveRun(level.id, run(next, shown, ease)); // і після шостого: хто пішов посеред похвали, той, повернувшись, одразу бачить «Koniec poziomu»
+    if (isLevelFinished(next, total)) return () => finish(next);
     sessionClock.touch();
     if (fatigue) sessionClock.markFatigue(); // ознака втоми наближає «Czas na przerwę!» (curriculum/adaptivity + session)
-    const ease = nextEase(view.ease, outcome, fatigue);
-    const skills = selectActiveProgress(appStore.getState()).skills;
-    setView({ results: next, ease, planned: planAt(next.length, skills, ease) });
+    return () => {
+      const skills = selectActiveProgress(appStore.getState()).skills;
+      setView({ results: next, shown, ease, planned: planAt(next.length, skills, ease, shown) });
+    };
   };
 
   return <TaskPlayer key={index} level={level} planned={planned} filled={index} onSolved={solved} onMap={() => navigate(`/world/${level.world}`)} />;

@@ -3,10 +3,10 @@ import { findLevel } from '../../curriculum/levels';
 import { PLAYGROUND_COUNT, playgroundTasks } from '../../curriculum/playground';
 import { adaptTask } from '../../curriculum/adaptSpec';
 import { freshSeed } from '../../games/engine/rng';
-import { planLevel } from '../../games/engine/levelPlan';
+import { planTask } from '../../games/engine/levelPlan';
 import { TaskPlayer, type SolvedResult } from '../../games/engine/TaskPlayer';
 import { resolveGame } from '../../games/registry';
-import { dayKey, selectActiveProgress, useAppStore } from '../../store';
+import { dayKey, selectActiveProgress, useAppStore, type ShownTask } from '../../store';
 import { PLAYGROUND } from '../../speech/lines';
 import styles from './Playground.module.css';
 
@@ -20,16 +20,15 @@ export function ReviewSession({ onExit }: { onExit: () => void }) {
     const seed = freshSeed();
     return { seed, tasks: playgroundTasks(progress, dayKey(new Date()), seed, (game) => resolveGame(game) !== undefined) };
   });
-  const [index, setIndex] = useState(0);
+  const [{ index, shown }, setPlace] = useState<{ index: number; shown: readonly ShownTask[] }>({ index: 0, shown: [] });
   const total = Math.min(init.tasks.length, PLAYGROUND_COUNT);
 
   const current = init.tasks[index];
   const level = current ? findLevel(current.level) : undefined;
   const planned = useMemo(() => {
     if (!current || !level) return undefined;
-    // кожне завдання планується окремо у своєму рівні; крок складності навички — як у звичайній грі
-    const skill = progress.skills[current.spec.skill];
-    return planLevel(level, init.seed + index, resolveGame, { specs: [current.spec], adapt: (spec) => adaptTask(spec, skill, 0, level.world) })[0];
+    // кожне завдання планується у своєму рівні; крок складності навички й «не те саме, що вже було» — як у звичайній грі
+    return planTask(level, init.seed, index, adaptTask(current.spec, progress.skills[current.spec.skill], 0, level.world), resolveGame, shown);
     // лише при зміні завдання
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
@@ -48,8 +47,10 @@ export function ReviewSession({ onExit }: { onExit: () => void }) {
   const solved = ({ entry, minutes }: SolvedResult) => {
     if (entry) recordAnswer(entry);
     addPlayTime(minutes);
-    if (index + 1 >= total) onExit();
-    else setIndex(index + 1);
+    return () => {
+      if (index + 1 >= total) onExit();
+      else setPlace({ index: index + 1, shown: planned.shown ? [...shown, planned.shown] : shown });
+    };
   };
 
   return <TaskPlayer key={index} level={level} planned={planned} filled={index} onSolved={solved} onMap={onExit} />;

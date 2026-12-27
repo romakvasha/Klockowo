@@ -12,6 +12,8 @@ export const domekLiczb: GameDef<HouseInstance> = {
   id: 'domekLiczb',
   kind: 'choice',
   generate: generateFromSpec,
+  // 8 = 3 + ? і 8 = 5 + ? — той самий розклад
+  key: (i) => `${i.whole}=${Math.min(i.known, houseAnswer(i))}`,
   prompt: (i) => houseQuestion(i.whole, i.known),
   // бульбашка Kubika: ціле = частини, порожнє місце — «?» (в порядку віконець)
   bubble: (i) => {

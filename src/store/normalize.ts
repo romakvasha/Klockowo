@@ -14,7 +14,7 @@ import { MAX_HISTORY, MAX_SKILL_DAYS, RECENT_WINDOW } from './progress';
 import {
   MAX_NAME_LENGTH, MAX_PROFILES,
   type AnswerEntry, type AppData, type LastSession, type LevelRecord, type LevelRun, type Profile, type ProfileProgress,
-  type RecentAnswer, type Settings, type SkillRecord, type TaskOutcome,
+  type RecentAnswer, type Settings, type ShownTask, type SkillRecord, type TaskOutcome,
 } from './types';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,6 +22,7 @@ const GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_TITLES));
 const OUTCOMES: readonly string[] = ['first', 'retry', 'together'];
 const FALLBACK_PUP: PupId = 'pon';
 const MAX_TASK_RESULTS = 24;
+const MAX_KEY_LENGTH = 60;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -100,12 +101,25 @@ function normalizeSwaps(raw: unknown, level: LevelId): Swap[] {
   return swaps;
 }
 
+/** Показані завдання: поле додано після схеми v3, тож у давніших забігах його нема — тоді порожньо (наступне завдання просто не знатиме про попередні). */
+function normalizeShown(raw: unknown, solved: number): ShownTask[] {
+  const shown: ShownTask[] = [];
+  for (const item of list(raw)) {
+    if (isRecord(item) && typeof item.key === 'string' && typeof item.answer === 'number' && Number.isFinite(item.answer)) {
+      shown.push({ key: item.key.slice(0, MAX_KEY_LENGTH), answer: item.answer });
+    }
+  }
+  return shown.slice(0, solved);
+}
+
 function normalizeRun(raw: unknown, level: LevelId): LevelRun | null {
   if (!isRecord(raw)) return null;
   const results = list(raw.results).filter((r): r is TaskOutcome => typeof r === 'string' && OUTCOMES.includes(r)).slice(0, MAX_TASK_RESULTS);
   const swaps = normalizeSwaps(raw.swaps, level);
   return {
-    seed: int(raw.seed, 0, 0, 0xffffffff), results, startedAt: str(raw.startedAt, new Date(0).toISOString()),
+    seed: int(raw.seed, 0, 0, 0xffffffff), results, shown: normalizeShown(raw.shown, results.length),
+    ease: int(raw.ease, 0, 0, 1),
+    startedAt: str(raw.startedAt, new Date(0).toISOString()),
     swaps, warmup: swaps.length > 0 && bool(raw.warmup, false),
   };
 }

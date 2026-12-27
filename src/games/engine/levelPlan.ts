@@ -1,8 +1,8 @@
-// План рівня (BRIEF §6, §7): із рівня й зерна забігу детерміновано виходять 6 завдань. Після «Mapa» зберігаються лише зерно й результати
-// (LevelRun), а завдання відновлюються тут же — рівень продовжується з того самого місця. Чиста логіка, без React і сховища.
+// План рівня (BRIEF §6, §7): із рівня, зерна забігу й уже показаного детерміновано виходить наступне завдання. Після «Mapa» зберігаються зерно, результати
+// й показане (LevelRun), а завдання відновлюється тут же — рівень продовжується з того самого місця. Чиста логіка, без React і сховища.
 import type { GameId, Level, LevelId, TaskSpec } from '../../curriculum/types';
 import type { LevelSummary } from '../../store/progress';
-import type { LevelRun, TaskOutcome } from '../../store/types';
+import type { LevelRun, ShownTask, TaskOutcome } from '../../store/types';
 import { createRng, hashSeed, type Rng } from './rng';
 import type { GameDef, TaskBase } from './types';
 
@@ -20,6 +20,8 @@ export interface PlannedTask {
   instance: TaskBase;
   /** Гра-модуль; null — гру ще не реалізовано. */
   def: GameDef | null;
+  /** Слід завдання: коли його розв'язано, він додається до «вже показаного» для наступних (planTask). null — заглушка. */
+  shown: ShownTask | null;
 }
 
 export type GameResolver = (game: GameId) => GameDef | undefined;
@@ -29,6 +31,36 @@ export function taskRng(levelId: LevelId, seed: number, index: number): Rng {
   return createRng(hashSeed(levelId, seed, index));
 }
 
+/** Скільки варіантів завдання переглянути, шукаючи таке, якого в рівні ще не було. */
+const FRESH_TRIES = 40;
+
+/** Одне завдання рівня. `shown` — що дитина справді вже бачила в ньому, за порядком (перепланувати попередні не можна: крок складності міг змінитися
+ *  посеред рівня, і вийшли б інші числа). Те саме завдання (GameDef.key) не йде двічі поспіль і не повертається, доки не було інших;
+ *  коли вибору немає — те, що траплялося найрідше. */
+export function planTask(level: Level, seed: number, index: number, spec: TaskSpec, resolve: GameResolver, shown: readonly ShownTask[]): PlannedTask {
+  const def = resolve(spec.game) ?? null;
+  if (!def) {
+    const instance: PlaceholderTask = { game: spec.game, skill: spec.skill, review: spec.review === true, placeholder: true };
+    return { index, instance, def: null, shown: null };
+  }
+  const rng = taskRng(level.id, seed, index);
+  const previous = shown.map((task) => task.answer);
+  const last = shown[shown.length - 1]?.key;
+  const draw = (attempt: number) => {
+    const instance = def.generate(spec, { level, world: level.world, index, rng: attempt === 0 ? rng : rng.fork(attempt), previous });
+    const key = `${def.id}:${def.key(instance)}`;
+    // двічі поспіль — гірше за будь-яке інше повторення
+    const repeats = shown.filter((task) => task.key === key).length + (key === last ? shown.length : 0);
+    return { instance, key, repeats };
+  };
+  let best = draw(0);
+  for (let attempt = 1; best.repeats > 0 && attempt < FRESH_TRIES; attempt++) {
+    const other = draw(attempt);
+    if (other.repeats < best.repeats) best = other;
+  }
+  return { index, instance: best.instance, def, shown: { key: best.key, answer: def.answer(best.instance) } };
+}
+
 export interface PlanOptions {
   /** Завдання в порядку гри (з черги повторень, curriculum/review); типово — завдання рівня. */
   specs?: readonly TaskSpec[];
@@ -36,21 +68,14 @@ export interface PlanOptions {
   adapt?: (spec: TaskSpec, index: number) => TaskSpec;
 }
 
-/** Завдання рівня. Правильні відповіді попередніх завдань передаються генератору, щоб одне й те саме число не йшло підряд. */
+/** Увесь рівень наперед, з незмінною складністю: dev-сторінки, тести, перелік фраз. Гра планує завдання по одному (planTask). */
 export function planLevel(level: Level, seed: number, resolve: GameResolver, options: PlanOptions = {}): PlannedTask[] {
   const planned: PlannedTask[] = [];
-  const previous: number[] = [];
+  const shown: ShownTask[] = [];
   (options.specs ?? level.tasks).slice(0, TASKS_PER_LEVEL).forEach((source, index) => {
-    const spec = options.adapt ? options.adapt(source, index) : source;
-    const def = resolve(spec.game) ?? null;
-    if (!def) {
-      const instance: PlaceholderTask = { game: spec.game, skill: spec.skill, review: spec.review === true, placeholder: true };
-      planned.push({ index, instance, def: null });
-      return;
-    }
-    const instance = def.generate(spec, { level, world: level.world, index, rng: taskRng(level.id, seed, index), previous: [...previous] });
-    previous.push(def.answer(instance));
-    planned.push({ index, instance, def });
+    const task = planTask(level, seed, index, options.adapt ? options.adapt(source, index) : source, resolve, shown);
+    if (task.shown) shown.push(task.shown);
+    planned.push(task);
   });
   return planned;
 }
