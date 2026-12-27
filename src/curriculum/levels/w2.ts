@@ -133,11 +133,12 @@ const DRAFTS: readonly Draft[] = [
 ];
 
 /** Після яких завдань рівня дитина пише цифру (тепер разом із нулем). Відповідь «Kto ma więcej?» — не число, тож у рівнях порівняння
- *  пишуть раз, після повторення; а нову цифру все одно спершу ведуть по готовій формі (writing/help.ts). */
+ *  пишуть раз, після повторення. Перші шість рівнів — по крапках, далі видно лише початок; а цифру, якої ще не писали, все одно спершу
+ *  ведуть по готовій формі чи по крапках (writing/help.ts). */
 const WRITE_AT: readonly (readonly number[])[] = [[1, 3], [1, 3], [1, 3], [4], [1, 3], [4], [1, 3], [1, 3], [4], [1, 3], [4], [1, 2]];
 
 export const W2_LEVELS: readonly Level[] = DRAFTS.map(
   (d, i): Level => ({
-    id: levelId('w2', i + 1), world: 'w2', index: i + 1, kind: 'main', draft: false, ...d, tasks: writeAfter(d.tasks, WRITE_AT[i] ?? [], 'dots'),
+    id: levelId('w2', i + 1), world: 'w2', index: i + 1, kind: 'main', draft: false, ...d, tasks: writeAfter(d.tasks, WRITE_AT[i] ?? [], i < 6 ? 'dots' : 'start'),
   }),
 );

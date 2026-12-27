@@ -40,3 +40,8 @@ export function pickDigit(def: GameDef, instance: TaskBase, cost: DigitCost): { 
   }
   return best;
 }
+
+/** Чи пише дитина саму відповідь замість вибору плитки: цю цифру вона вже пише без підказки, а завдання питає число з плиток. */
+export function writesAnswer({ digit, help }: { digit: Digit; help: WriteHelp }, def: GameDef, instance: TaskBase): boolean {
+  return help === 'alone' && (def.kindOf?.(instance) ?? def.kind) === 'choice' && def.recordsAnswer !== false && def.answer(instance) === digit;
+}

@@ -32,6 +32,8 @@ export interface GameFrameProps {
   arriving: number | null;
   /** «Posłuchaj» пульсує один раз, коли голос договорив інструкцію. */
   listenPulse: boolean;
+  /** Ліва кнопка: 'map' — «Mapa»; 'task' — назад до завдання (дошка «Napisz odpowiedź»). */
+  leave?: 'map' | 'task';
   onMap: () => void;
   onListen: () => void;
   mascot: MascotState;
@@ -58,7 +60,7 @@ export interface GameFrameProps {
  *  Зони не перетинаються: wide — провідник колонкою ліворуч, лоток і «Gotowe» під дошкою; portrait — провідник рядом над дошкою, лоток і «Gotowe» під нею;
  *  phone — бічна смуга HUD, дошка, колонка провідника з «Gotowe» унизу, лоток-стовпець; низький portrait (телефон у браузері) — провідник поруч із «Gotowe»,
  *  а лампочка — у HUD. Лише верстка: стан, голос і перевірку веде TaskPlayer. */
-export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListen, mascot, speaking, bubble, hint, sceneLabel, tray, trayless = false, writing = false, check, children }: GameFrameProps) {
+export function GameFrame({ world, filled, arriving, listenPulse, leave = 'map', onMap, onListen, mascot, speaking, bubble, hint, sceneLabel, tray, trayless = false, writing = false, check, children }: GameFrameProps) {
   const viewport = useViewport();
   const kind = frameKind(viewport.width, viewport.height);
   const [sceneRef, area] = useElementSize<HTMLDivElement>();
@@ -70,7 +72,7 @@ export function GameFrame({ world, filled, arriving, listenPulse, onMap, onListe
   return (
     <main className={cx(styles.game, writing && board.game)} data-kind={kind} data-world={world} data-hint={hint.visible} data-trayless={trayless}>
       <Backdrop src={BG_URL(world)} blur />
-      <HUD className={styles.hud} world={world} filled={filled} arriving={arriving} onMap={onMap} onListen={onListen} listenPulse={listenPulse} stripExtra={hintButton} />
+      <HUD className={styles.hud} world={world} filled={filled} arriving={arriving} leave={leave} onMap={onMap} onListen={onListen} listenPulse={listenPulse} stripExtra={hintButton} />
       <aside className={styles.guide}>
         <MascotStage state={mascot} world={world} bubble={bubble} speaking={speaking} layout={kind === 'portrait' ? 'row' : 'column'} />
         <span className={styles.hintSlot}>{hintButton}</span>

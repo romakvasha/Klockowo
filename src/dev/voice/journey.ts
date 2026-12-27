@@ -20,7 +20,7 @@ import { digitCost, recordWriting } from '../../store/writing';
 import { chooseHelp } from '../../writing/help';
 import { INKS } from '../../writing/ink';
 import { howToWrite } from '../../writing/voice';
-import type { PlannedWriting } from '../../writing/written';
+import { writesAnswer, type PlannedWriting } from '../../writing/written';
 
 /** Висловлювання (один tts.speak) → скільки разів почуте. */
 export type Heard = Map<string, number>;
@@ -78,12 +78,13 @@ async function playTask(def: GameDef, inst: TaskBase, index: number, p: number, 
   return 'together';
 }
 
-/** Писання цифри після відповіді (src/writing): дошка, що і як писати, похвала. */
-function writeDigit({ digit, target }: PlannedWriting, progress: ProfileProgress, day: string, say: (text: string) => void): ProfileProgress {
+/** Писання цифри (src/writing): відповідь від руки замість плитки або дошка після неї — що і як писати, похвала. */
+function writeDigit(
+  { digit, target }: PlannedWriting, def: GameDef, instance: TaskBase, progress: ProfileProgress, day: string, say: (text: string) => void,
+): ProfileProgress {
   const help = chooseHelp(progress.writing.digits[digit]?.level ?? 0, target);
-  say(L.writeDigit(digit));
-  say(howToWrite(help));
-  say(L.DIGIT_PRAISE[digit]);
+  if (writesAnswer({ digit, help }, def, instance)) say(L.WRITE_LINES.answer);
+  else for (const line of [L.writeDigit(digit), howToWrite(help) ?? '', L.DIGIT_PRAISE[digit]]) say(line);
   return { ...progress, writing: recordWriting(progress.writing, { digit, started: help, done: help, ink: INKS[0], lines: [], ms: 9000 }, day) };
 }
 
@@ -147,7 +148,7 @@ async function playLevel(
       t: clock(), day, skill: planned.instance.skill, game: planned.instance.game, level: level.id, firstTry: outcome === 'first',
       attempts: outcome === 'first' ? 1 : outcome === 'retry' ? 2 : 3, hints: 0, together: outcome === 'together', ms: 9000,
     });
-    if (planned.write) progress = writeDigit(planned.write, progress, day, say);
+    if (planned.write) progress = writeDigit(planned.write, planned.def, planned.instance, progress, day, say);
     if (outcome === 'together') progress = addRetry(progress, queued.ref, day);
     else if (queued.kind === 'retry') progress = removeRetry(progress, queued.ref);
   }

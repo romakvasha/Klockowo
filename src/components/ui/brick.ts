@@ -9,6 +9,7 @@ export type BrickColor = (typeof BRICK_COLORS)[number];
 export const ACTION_COLOR: Readonly<Partial<Record<IconName, BrickColor>>> = {
   play: 'green',
   home: 'orange',
+  back: 'orange',
   speaker: 'blue',
   bulb: 'yellow',
   next: 'blue',

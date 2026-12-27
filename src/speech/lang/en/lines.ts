@@ -61,6 +61,8 @@ const LABELS: LineTables['LABELS'] = {
   writeBoard: 'writing board',
   writeTools: 'writing tools',
   writeInk: 'Another paint',
+  writeWipe: 'Eraser',
+  writeAnswer: 'place for the answer',
   song: 'Kubik counts to ten',
 };
 
@@ -69,6 +71,7 @@ export const EN_LINES: LineTables = {
   BUTTONS: {
     play: 'Play!', next: 'Next', again: 'Again', listen: 'Listen', map: 'Map', stickers: 'Stickers',
     done: 'Done', help: 'Help me', same: 'The same', pour: 'Pour!', pack: 'Pack', close: 'Close',
+    back: 'Back',
   },
   LABELS,
   ISLAND_STATE_LABELS: { locked: 'locked', completed: 'completed', current: 'we are here' },
@@ -157,6 +160,13 @@ export const EN_LINES: LineTables = {
   WRITE_LINES: {
     road: 'Lead the paw along the road.',
     dots: 'Join the dots one by one.',
+    start: 'Start here.',
+    mirror: 'This digit is looking the other way.',
+    flip: 'Hop, let us turn it!',
+    again: 'Write it once more.',
+    answer: 'Write the answer.',
+    unread: 'I cannot read this digit.',
+    pick: 'Then show me which digit it is.',
   },
   DIGIT_PRAISE: [
     'What a lovely zero!', 'What a lovely one!', 'What a lovely two!', 'What a lovely three!', 'What a lovely four!',

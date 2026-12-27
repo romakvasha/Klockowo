@@ -1,3 +1,18 @@
+/* Завдання й дошка «Napisz odpowiedź» над ним: завдання лишається на місці, лише невидиме, — сцена нічого не забуває */
+.stack {
+  position: relative;
+}
+
+.under {
+  visibility: hidden;
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
 /* Заглушка гри, якої ще немає (лише розробка) */
 .placeholder {
   display: flex;

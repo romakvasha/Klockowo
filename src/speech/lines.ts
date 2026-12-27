@@ -31,6 +31,7 @@ export function setLineTemplates(next: LineTemplates | null): void {
 const PL_BUTTONS = {
   play: 'Graj!', next: 'Dalej', again: 'Jeszcze raz', listen: 'Posłuchaj', map: 'Mapa', stickers: 'Naklejki',
   done: 'Gotowe', help: 'Pomóż mi', same: 'Tyle samo', pour: 'Wsyp!', pack: 'Zapakuj', close: 'Zamknij',
+  back: 'Wróć', // з дошки «Napisz odpowiedź» назад до завдання [do sprawdzenia]
 } as const;
 
 const PL_LABELS = {
@@ -92,6 +93,8 @@ const PL_LABELS = {
   writeBoard: 'tablica do pisania', // писання цифри пальцем (src/writing) [do sprawdzenia]
   writeTools: 'przybory do pisania',
   writeInk: 'Inna farba', // кнопка: фарба → цеглинки → крейда → лапки
+  writeWipe: 'Gumka', // стерти написане від руки
+  writeAnswer: 'miejsce na odpowiedź', // дощечка замість плиток
   song: 'Kubik liczy do dziesięciu', // пісенька на «Czas na przerwę!» (слова — docs/SONG.md): смужка і ▶
 } as const;
 
@@ -251,10 +254,18 @@ const PL_GAME_PROMPTS = {
   storyExample: 'Na gałęzi siedzą dwa ptaszki. Przylatują jeszcze trzy. Ile ptaszków jest teraz?', // приклад BRIEF §7.14
 } as const;
 
-/** Писання цифри пальцем після відповіді (src/writing) [do sprawdzenia]: як її дописати. «A teraz napisz cyfrę…» — шаблон writeDigit нижче. */
+/** Писання цифри пальцем (src/writing) [do sprawdzenia]: як її дописати й що гра бачить у написаному. «A teraz napisz cyfrę…» — шаблон writeDigit нижче. */
 const PL_WRITE_LINES = {
   road: 'Prowadź łapkę po drodze.', // готова форма
   dots: 'Połącz kropki po kolei.',
+  start: 'Zacznij tutaj.', // видно лише місце й напрям початку
+  // цифру написано дзеркально: гра її перегортає, а дитина пише ще раз
+  mirror: 'Ta cyfra patrzy w drugą stronę.',
+  flip: 'Hop, odwracamy!',
+  again: 'Napisz ją jeszcze raz.',
+  answer: 'Napisz odpowiedź.', // відповідь від руки замість плиток
+  unread: 'Nie mogę przeczytać tej cyfry.',
+  pick: 'To pokaż, jaka to cyfra.', // удруге не розібрати: дощечку змінюють плитки
 } as const;
 
 /** Похвала за написану цифру, 0…9 [do sprawdzenia]: слово — назва самої цифри, як її кажуть дітям. */

@@ -61,6 +61,8 @@ const LABELS: LineTables['LABELS'] = {
   writeBoard: 'дошка для писання',
   writeTools: 'приладдя для писання',
   writeInk: 'Інша фарба',
+  writeWipe: 'Гумка',
+  writeAnswer: 'місце для відповіді',
   song: 'Кубик лічить до десяти',
 };
 
@@ -69,6 +71,7 @@ export const UK_LINES: LineTables = {
   BUTTONS: {
     play: 'Грай!', next: 'Далі', again: 'Ще раз', listen: 'Послухай', map: 'Мапа', stickers: 'Наліпки',
     done: 'Готово', help: 'Допоможи мені', same: 'Порівну', pour: 'Висип!', pack: 'Запакуй', close: 'Закрий',
+    back: 'Назад',
   },
   LABELS,
   ISLAND_STATE_LABELS: { locked: 'зачинено', completed: 'пройдено', current: 'ми тут' },
@@ -157,6 +160,13 @@ export const UK_LINES: LineTables = {
   WRITE_LINES: {
     road: 'Веди лапку доріжкою.',
     dots: "З'єднай крапки по черзі.",
+    start: 'Почни тут.',
+    mirror: 'Ця цифра дивиться в інший бік.',
+    flip: 'Гоп, перевертаємо!',
+    again: 'Напиши її ще раз.',
+    answer: 'Напиши відповідь.',
+    unread: 'Не можу прочитати цю цифру.',
+    pick: 'Тоді покажи, яка це цифра.',
   },
   DIGIT_PRAISE: [
     'Який гарний нуль!', 'Яка гарна одиничка!', 'Яка гарна двійка!', 'Яка гарна трійка!', 'Яка гарна четвірка!',

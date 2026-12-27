@@ -13,14 +13,18 @@ export const helpLevel = (help: WriteHelp): WriteLevel => WRITE_HELPS.indexOf(he
 
 const clamp = (n: number, min: number, max: number): WriteLevel => Math.min(max, Math.max(min, n)) as WriteLevel;
 
-/** Допомога для цифри в цьому завданні: не самостійніше, ніж дозволяє місце в програмі (`target`), і щонайбільше на крок легше. */
+/** Вільне письмо: лінії ніхто не веде, і чи вийшла цифра, каже упізнавач (recognize.ts). */
+export const isFree = (help: WriteHelp): boolean => help === 'start' || help === 'alone';
+
+/** Допомога для цифри в цьому завданні: не самостійніше, ніж дозволяє місце в програмі (`target`), і щонайбільше на два кроки легше —
+ *  нова цифра на Острові Додавання (дитина прийшла туди ще до писання) починається з крапок, а не з доріжки. */
 export function chooseHelp(level: WriteLevel, target: WriteHelp): WriteHelp {
   const top = helpLevel(target);
-  return WRITE_HELPS[clamp(level, top - 1, top)]!;
+  return WRITE_HELPS[clamp(level, top - 2, top)]!;
 }
 
-/** Чи буде цифра з такою допомогою для дитини новою: тоді лапка спершу сама показує шлях. */
-export const isNewStep = (level: WriteLevel, help: WriteHelp): boolean => level <= helpLevel(help);
+/** Чи буде цифра з такою допомогою для дитини новою: тоді лапка спершу сама показує шлях. На порожній дошці показу немає: він і був би підказкою. */
+export const isNewStep = (level: WriteLevel, help: WriteHelp): boolean => help !== 'alone' && level <= helpLevel(help);
 
 /** Цифру дописано з допомогою `done` (вона могла зрости посеред завдання): наступного разу — на крок самостійніше.
  *  Довелося додати допомоги — рівень стає таким, з яким вийшло, плюс крок: спробує знову там, де не вдалося. */

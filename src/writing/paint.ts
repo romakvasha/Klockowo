@@ -143,6 +143,11 @@ export function drawRoad(g: G, lines: readonly Line[], look: InkLook, ink: Ink, 
   });
 }
 
+/** Бліда цифра-зразок під рукою дитини. */
+export function drawPale(g: G, lines: readonly Line[], look: InkLook): void {
+  for (const line of lines) trail(g, line, 15, look.pale);
+}
+
 /** Крапки, які ще попереду (dots.ts). */
 export function drawDots(g: G, dots: readonly Pt[], look: InkLook): void {
   for (const [x, y] of dots) disc(g, x, y, 3.4, look.dot);

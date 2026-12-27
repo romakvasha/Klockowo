@@ -13,6 +13,8 @@ export interface HudProps {
   filled: number;
   total?: number;
   arriving?: number | null;
+  /** Куди веде ліва кнопка: на мапу чи назад до завдання. */
+  leave?: 'map' | 'task';
   onMap?: () => void;
   onListen?: () => void;
   /** «Posłuchaj» пульсує один раз, коли голос договорив нову інструкцію. */
@@ -25,10 +27,10 @@ export interface HudProps {
 /** Верхня панель гри (BRIEF §7, полотно D1): помаранчева «Mapa» ліворуч, кісточки на білій картці по центру, синя «Posłuchaj» праворуч.
  *  Висота 104 (телефон 112). У 844×390 — бічна смуга 128 px ліворуч із трьома кнопками; кісточки тоді стають рядом 26 px угорі сцени
  *  (вона має бути справа від смуги в гнучкому контейнері-рядку). Відступи від країв ≥ 24 px. */
-export function HUD({ world, filled, total, arriving, onMap, onListen, listenPulse, stripExtra, className }: HudProps) {
+export function HUD({ world, filled, total, arriving, leave = 'map', onMap, onListen, listenPulse, stripExtra, className }: HudProps) {
   return (
     <header className={cx(styles.hud, className)} style={cssVars({ '--hud-strip-bg': `var(--kl-${world}-100)` })}>
-      <IconButton className={styles.map} icon="home" label={BUTTONS.map} onClick={onMap} />
+      <IconButton className={styles.map} icon={leave === 'map' ? 'home' : 'back'} label={leave === 'map' ? BUTTONS.map : BUTTONS.back} onClick={onMap} />
       <ProgressBones className={styles.bones} filled={filled} total={total} arriving={arriving} />
       <IconButton className={styles.listen} icon="speaker" label={BUTTONS.listen} pulse={listenPulse} onClick={onListen} />
       <div className={styles.extra}>{stripExtra}</div>

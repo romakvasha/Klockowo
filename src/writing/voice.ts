@@ -2,5 +2,7 @@
 import { WRITE_LINES } from '../speech/lines';
 import type { WriteHelp } from './help';
 
-/** Як дописати цифру — одразу після «A teraz napisz cyfrę…». */
-export const howToWrite = (help: WriteHelp): string => (help === 'road' ? WRITE_LINES.road : WRITE_LINES.dots);
+/** Як дописати цифру — одразу після «A teraz napisz cyfrę…»; null — порожня дошка: дитина знає сама. */
+export function howToWrite(help: WriteHelp): string | null {
+  return help === 'alone' ? null : WRITE_LINES[help];
+}

@@ -3,9 +3,10 @@ import { planTask } from '../games/engine/levelPlan';
 import { resolveGame } from '../games/registry';
 import { digitCost, emptyWriting, recordWriting } from '../store/writing';
 import type { ShownTask } from '../store/types';
+import { chooseHelp, type WriteHelp } from '../writing/help';
 import { INKS } from '../writing/ink';
 import { DIGITS } from '../writing/strokes';
-import { writableDigits } from '../writing/written';
+import { writableDigits, writesAnswer } from '../writing/written';
 import { STEP_MAX, STEP_MIN } from './adaptivity';
 import { adaptTask } from './adaptSpec';
 import { LEVELS, levelById } from './levels';
@@ -13,11 +14,15 @@ import { levelSpecs } from './review';
 import type { Level } from './types';
 
 const EARLY = LEVELS.filter(({ world }) => world === 'w1' || world === 'w2');
+const SUMS = LEVELS.filter(({ world }) => world === 'w3');
 const places = (level: Level) => level.tasks.flatMap((task, i) => (task.write ? [i] : []));
 
-/** Рівень, як його грає GameScreen, з кроком складності `step`: що дитина напише й скільки місць лишиться без цифри. */
-function written(level: Level, seed: number, step: number, before = emptyWriting()): { missed: number; writing: typeof before } {
+/** Рівень, як його грає GameScreen, з кроком складності `step`: що дитина напише, з якою допомогою, скільки разів замість плитки
+ *  й скільки місць лишиться без цифри. */
+function written(level: Level, seed: number, step: number, before = emptyWriting()) {
   const shown: ShownTask[] = [];
+  const helps: WriteHelp[] = [];
+  let answers = 0;
   let writing = before;
   let missed = 0;
   level.tasks.forEach((spec, index) => {
@@ -25,15 +30,19 @@ function written(level: Level, seed: number, step: number, before = emptyWriting
     const planned = planTask(level, seed, index, adaptTask(spec, { step, struggle: 0 }, 0, level.world), resolveGame, shown, (digit) => digitCost(now, digit));
     if (planned.shown) shown.push(planned.shown);
     if (spec.write && !planned.write) missed++;
-    if (!planned.write) return;
-    writing = recordWriting(writing, { digit: planned.write.digit, started: 'road', done: 'road', ink: INKS[0], lines: [], ms: 1 }, '2026-12-28');
+    if (!planned.write || !planned.def) return;
+    const { digit, target } = planned.write;
+    const help = chooseHelp(writing.digits[digit]?.level ?? 0, target);
+    helps.push(help);
+    if (writesAnswer({ digit, help }, planned.def, planned.instance)) answers++;
+    writing = recordWriting(writing, { digit, started: help, done: help, ink: INKS[0], lines: [], ms: 1 }, '2026-12-28');
   });
-  return { missed, writing };
+  return { missed, writing, helps, answers };
 }
 
 describe('де в рівнях пишуть цифру', () => {
-  it('у кожному рівні W1 і W2 — раз чи двічі, ніколи після останнього завдання; у найпершому дошка чекає до третього', () => {
-    for (const level of EARLY) {
+  it('у кожному рівні W1–W3 — раз чи двічі, ніколи після останнього завдання; у найпершому дошка чекає до третього', () => {
+    for (const level of [...EARLY, ...SUMS]) {
       const at = places(level);
       expect(at.length, level.id).toBeGreaterThanOrEqual(1);
       expect(at.length, level.id).toBeLessThanOrEqual(2);
@@ -42,13 +51,14 @@ describe('де в рівнях пишуть цифру', () => {
     expect(places(levelById('w1-1'))).toEqual([2, 4]);
   });
 
-  it('спершу по готовій формі, далі по крапках', () => {
+  it('спершу по готовій формі, далі по крапках, тоді лише початок, а на Острові Додавання — без підказки', () => {
     const helps = (level: Level) => [...new Set(level.tasks.flatMap(({ write }) => write ?? []))];
-    for (const level of EARLY) expect(helps(level), level.id).toEqual([level.world === 'w1' && level.index <= 6 ? 'road' : 'dots']);
+    const planned = { w1: ['road', 'dots'], w2: ['dots', 'start'], w3: ['alone', 'alone'] } as const;
+    for (const level of [...EARLY, ...SUMS]) expect(helps(level), level.id).toEqual([planned[level.world as keyof typeof planned][level.index <= 6 ? 0 : 1]]);
   });
 
   it('у кожному місці є що писати — з будь-яким кроком складності', () => {
-    for (const level of EARLY) {
+    for (const level of [...EARLY, ...SUMS]) {
       for (let step = STEP_MIN; step <= STEP_MAX; step++) {
         for (let seed = 1; seed <= 25; seed++) expect(written(level, seed, step).missed, `${level.id}, крок ${step}, зерно ${seed}`).toBe(0);
       }
@@ -63,6 +73,23 @@ describe('де в рівнях пишуть цифру', () => {
         if (level.id === 'w1-12') expect(Object.keys(writing.digits).join(''), `W1, зерно ${seed}`).toBe('123456789');
       }
       expect(Math.min(...DIGITS.map((digit) => writing.digits[digit]?.times ?? 0)), `W2, зерно ${seed}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('хто пройшов Сад Цифр, на Острові Додавання пише відповіді сам; хто писати ще не пробував, починає з крапок', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let writing = emptyWriting();
+      for (const level of EARLY) writing = written(level, seed * 31 + level.index, 0, writing).writing;
+      let [answers, places3] = [0, 0];
+      for (const level of SUMS) {
+        const run = written(level, seed * 31 + level.index, 0, writing);
+        writing = run.writing;
+        answers += run.answers;
+        places3 += run.helps.length;
+      }
+      expect(places3).toBe(SUMS.length * 2);
+      expect(answers / places3, `зерно ${seed}`).toBeGreaterThan(0.6);
+      expect(written(SUMS[0]!, seed, 0).helps, `новачок, зерно ${seed}`).toEqual(['dots', 'dots']);
     }
   });
 

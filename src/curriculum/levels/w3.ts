@@ -2,6 +2,7 @@
 // лічба «від числа» (кришка, «Skoki żabki») → склад 5 і 10 («Domek liczb», «Zrób dziesiątkę») → подвоєння → історії й змішані завдання → підсумок. У кожному рівні 2 з 6
 // завдань — повторення (≈ 30 %): W2 (порівняння, вагони, автобус, цифри) і раніше вивчене в W3. Навичка автобуса 'bonds-5-10' уже зустрілась у W2.
 import { levelId } from '../worlds';
+import { writeAfter } from '../writing';
 import type {
   AnswerStyle, BusTask, CompareTask, HouseTask, JumpTask, Level, MatchTask, SkillId, StoryTask, SumTask, TaskSpec, TenTask, TrainTask,
 } from '../types';
@@ -139,6 +140,9 @@ const DRAFTS: readonly Draft[] = [
   },
 ];
 
+/** Після яких завдань дитина пише цифру — у W3 вже без підказки: знайому цифру вона пише замість вибору плитки (src/writing). */
+const WRITE_AT: readonly number[] = [1, 3];
+
 export const W3_LEVELS: readonly Level[] = DRAFTS.map(
-  (d, i): Level => ({ id: levelId('w3', i + 1), world: 'w3', index: i + 1, kind: 'main', draft: false, ...d }),
+  (d, i): Level => ({ id: levelId('w3', i + 1), world: 'w3', index: i + 1, kind: 'main', draft: false, ...d, tasks: writeAfter(d.tasks, WRITE_AT, 'alone') }),
 );

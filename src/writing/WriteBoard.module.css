@@ -50,7 +50,12 @@
   touch-action: none;
 }
 
+/* гра саме перегортає дзеркальну цифру */
+.board[data-phase='busy'] .layer {
+  pointer-events: none;
+}
+
 /* цифру дописано: вона підстрибує, як Kubik; «Mniej animacji» — лише згасання (motion.css) */
-.board[data-over='true'] .page {
+.board[data-phase='over'] .page {
   animation: var(--kl-anim-hop) 350ms var(--kl-ease-pop) 2;
 }

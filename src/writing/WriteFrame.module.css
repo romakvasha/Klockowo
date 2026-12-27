@@ -1,0 +1,47 @@
+/* Записка вгорі дошки, коли пишуть вільно: цифра-зразок із крапками чи саме завдання — «3 + 2». Писати поверх неї можна. */
+.note {
+  --model-h: 34px;
+  --model-dot: .72px;
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 46px;
+  max-width: calc(100% - 24px);
+  padding: 4px 16px;
+  color: var(--kl-ink);
+  font: 700 32px / 1 var(--kl-font-display);
+  background: var(--kl-surface);
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgba(20, 40, 90, .14), 0 4px 10px rgba(20, 40, 90, .14);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* телефон боком: по центру — кісточки, тож записка в кутку */
+.note[data-kind='phone'] {
+  top: 34px;
+  left: 14px;
+  transform: none;
+}
+
+/* гумка: та сама цеглинка, що й «фарба», якій вона поступається місцем */
+.wipe {
+  width: var(--kl-btn);
+  height: var(--kl-btn);
+  border-radius: var(--kl-radius-tile);
+  flex: none;
+}
+
+.wipeIcon {
+  width: calc(var(--kl-btn) * .6);
+  height: calc(var(--kl-btn) * .6);
+}

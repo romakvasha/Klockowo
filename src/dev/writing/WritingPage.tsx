@@ -28,7 +28,7 @@ export function WritingPage() {
     setParams(copy, { replace: true });
     setRound((n) => n + 1);
   };
-  const plan: WritePlan = { digit, help, demo: true, ink, calm: false, onInk: () => undefined, onWritten: () => undefined };
+  const plan: WritePlan = { digit, help, started: help, demo: help !== 'alone', ink, calm: false, onInk: () => undefined, onWritten: () => undefined };
   const pick = (name: string, values: readonly (string | number)[], value: string | number) => (
     <select value={value} onChange={(e) => set({ [name]: e.target.value })} aria-label={name}>
       {values.map((v) => <option key={v} value={v}>{v}</option>)}

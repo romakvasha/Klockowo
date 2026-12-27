@@ -4,7 +4,7 @@ import { dotsAhead } from './dots';
 import { startTrace, traceDown, traceMove, traceShare, traceUp, type Trace } from './follow';
 import type { WriteHelp } from './help';
 import { INK_LOOK, type Ink } from './ink';
-import { drawArrow, drawBadge, drawDots, drawGhost, drawInk, drawNextDot, drawPaw, drawRoad } from './paint';
+import { drawArrow, drawBadge, drawDots, drawGhost, drawInk, drawNextDot, drawPale, drawPaw, drawRoad } from './paint';
 import { DIGIT_BOX, PATHS, distance, type Digit, type Line, type Pt } from './strokes';
 
 export interface SheetEvents {
@@ -18,6 +18,8 @@ export interface SheetEvents {
   written(lines: readonly Line[]): void;
   /** Вільне письмо: усе намальоване дотепер. */
   drawn(lines: readonly Line[]): void;
+  /** Дзеркальну цифру перегорнуто: тепер її пишуть ще раз поверх блідої. */
+  turned(): void;
 }
 
 export interface SheetOptions {
@@ -35,6 +37,8 @@ const FIELD = { w: 126, h: 160 } as const;
 const MAX_PIXEL_RATIO = 2.5;
 /** Показ: стільки мс на точку шляху, пауза перед початком і скільки точок зразок ще видно наприкінці. */
 const GHOST = { point: 13, wait: 350, hold: 25, fade: 35 } as const;
+/** Дзеркальна цифра перегортається, і видно, як вона має стояти, мс. */
+const TURN = { flip: 900, hold: 700 } as const;
 /** Палець, що зсунувся менше, — не пише (одиниць): нову лінію від нього ще не ведемо. */
 const STILL = 3;
 
@@ -46,13 +50,16 @@ export class Sheet {
   private ink: Ink;
   private top: number;
   /** Вільне письмо: лінії дитини й та, що пишеться зараз. */
-  private readonly own: Pt[][] = [];
+  private own: Pt[][] = [];
   private pen: Pt[] | null = null;
   private finger: number | null = null;
   private last: Pt = [0, 0];
   private downAt: Pt = [0, 0];
   private ghostFrom: number | null = null;
   private nextDot: Pt | null = null;
+  private turning: { from: number; lines: readonly Line[]; middle: number } | null = null;
+  /** Під рукою — бліда цифра: її пишуть ще раз після дзеркальної. */
+  private pale = false;
   private locked = false;
   private dirty = true;
   private raf = 0;
@@ -96,6 +103,27 @@ export class Sheet {
     if (this.finger === null && !this.locked) this.ghostFrom = performance.now() + GHOST.wait;
   }
 
+  /** Палець саме веде лінію (не просто лежить). */
+  get writing(): boolean {
+    return (this.pen?.length ?? 0) > 1;
+  }
+
+  /** Вільне письмо: стерти написане. */
+  wipe(): void {
+    this.own = [];
+    this.release();
+    this.dirty = true;
+  }
+
+  /** Цифру написано дзеркально: вона перегортається, як слід, а тоді лишається бліда — писати поверх (`turned`). */
+  turn(): void {
+    const lines = this.own;
+    const xs = lines.flat().map(([x]) => x);
+    this.wipe();
+    this.ghostFrom = null;
+    this.turning = { from: performance.now(), lines, middle: (Math.min(...xs) + Math.max(...xs)) / 2 };
+  }
+
   /** Дошка більше не пише: цифру дописано. */
   lock(): void {
     this.locked = true;
@@ -133,7 +161,7 @@ export class Sheet {
   private down(e: PointerEvent): void {
     // долоня чи палець, яким тримають планшет, лежить і не пише: слухаємо того, хто торкнувся пізніше
     const resting = this.finger !== null && distance(this.downAt, this.last) < STILL && (this.trace !== null || (this.pen?.length ?? 0) < 2);
-    if (this.locked || (this.finger !== null && !resting) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.locked || this.turning || (this.finger !== null && !resting) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     this.finger = e.pointerId;
     try {
@@ -220,6 +248,7 @@ export class Sheet {
     const look = INK_LOOK[ink];
     this.clear(g);
     this.nextDot = null;
+    if (this.pale) drawPale(g, lines, look);
     if (trace?.guide === 'road') drawRoad(g, lines, look, ink, trace.stroke, trace.at);
     if (trace?.guide === 'dots') {
       const { dots, next } = dotsAhead(trace.digit, trace.stroke, trace.at);
@@ -233,6 +262,10 @@ export class Sheet {
     const { live: g, lines, trace } = this;
     this.clear(g);
     if (this.locked) return;
+    if (this.turning) {
+      this.paintTurn(this.turning, now);
+      return;
+    }
     if (this.ghostFrom !== null && now > this.ghostFrom) {
       this.paintGhost(now - this.ghostFrom);
       return;
@@ -240,14 +273,25 @@ export class Sheet {
     const beat = this.options.calm ? 0 : Math.sin(now / 230);
     const current = trace ? trace.stroke : this.own.length;
     const line = lines[current];
-    if (!line || this.options.help === 'alone') return;
-    if (this.options.help === 'start') drawArrow(g, line, 7, INK_LOOK[this.ink].dot);
+    if (!line || this.pen || (this.options.help === 'alone' && !this.pale)) return;
+    if (!trace) drawArrow(g, line, 7, INK_LOOK[this.ink].dot);
     if (this.nextDot) drawNextDot(g, this.nextDot, 4.8 - beat * 0.9); // назустріч сонечку: разом вони не зростаються
     lines.forEach((other, i) => {
       if (i > current && distance(other[0]!, line[0]!) > 12) drawBadge(g, i + 1, other[0]!, 7.5);
     });
     if (trace?.guide === 'road') drawPaw(g, line[trace.at]!, 13.5 + (trace.holding && !trace.off ? 0 : beat * 0.9));
     else if (!trace || trace.at === 0) drawBadge(g, current + 1, line[0]!, 9 + beat * 0.8);
+  }
+
+  private paintTurn({ from, lines, middle }: { from: number; lines: readonly Line[]; middle: number }, now: number): void {
+    const ms = now - from;
+    const side = Math.cos(Math.PI * (this.options.calm ? 1 : Math.min(1, ms / TURN.flip)));
+    for (const line of lines) drawInk(this.live, this.ink, line.map(([x, y]): Pt => [middle + (x - middle) * side, y]));
+    if (ms < TURN.flip + TURN.hold) return;
+    this.turning = null;
+    this.pale = true;
+    this.dirty = true;
+    this.on.turned();
   }
 
   private paintGhost(ms: number): void {
