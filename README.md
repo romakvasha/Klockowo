@@ -2,7 +2,7 @@
 
 **Play it online: <https://lapiko.vercel.app>** (works offline after the first visit and can be added to a phone's home screen)
 
-Pages for parents: [Українською](https://romakvasha.github.io/lapiko/uk/) · [Po polsku](https://romakvasha.github.io/lapiko/pl/)
+Pages for parents: [Українською](https://lapiko-gra.vercel.app/uk/) · [Po polsku](https://lapiko-gra.vercel.app/pl/)
 
 A small, ad-free game that teaches children to count. The child learns to count to 100 and to add, guided by Kubik, a block-world beagle, and his team of rescue puppies. It is a personal project (not an app-store product): it runs entirely in the browser, needs no backend, and sends nothing anywhere.
 
