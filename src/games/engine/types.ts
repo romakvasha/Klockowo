@@ -94,6 +94,9 @@ export interface GameDef<I extends TaskBase = TaskBase> {
   kindOf?(instance: I): 'choice' | 'build';
   /** false — відповідь не є числом, яке можна порівнювати (з'єднання пар): в історію відповідей не пишемо answer і wrong. */
   recordsAnswer?: boolean;
+  /** Числа, які дитина може написати після відповіді (TaskSpec.write), коли відповідь сама не число: у «Cyfra i obrazek» — цифри з плиток.
+   *  Типово — відповідь; пишуть одну цифру, 0–9. */
+  writes?(instance: I): readonly number[];
   generate(spec: TaskSpec, ctx: GenContext): I;
   /** Що дитина сприймає як «те саме завдання» (скільки предметів, які доданки): рушій не дає такого двічі поспіль і в рівні, поки є інші (levelPlan). */
   key(instance: I): string | number;

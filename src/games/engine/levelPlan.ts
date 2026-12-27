@@ -3,6 +3,7 @@
 import type { GameId, Level, LevelId, TaskSpec } from '../../curriculum/types';
 import type { LevelSummary } from '../../store/progress';
 import type { LevelRun, ShownTask, TaskOutcome } from '../../store/types';
+import { pickDigit, type DigitCost, type PlannedWriting } from '../../writing/written';
 import { createRng, hashSeed, type Rng } from './rng';
 import type { GameDef, TaskBase } from './types';
 
@@ -22,6 +23,8 @@ export interface PlannedTask {
   def: GameDef | null;
   /** Слід завдання: коли його розв'язано, він додається до «вже показаного» для наступних (planTask). null — заглушка. */
   shown: ShownTask | null;
+  /** Після відповіді дитина пише цю цифру (TaskSpec.write); немає — не пише: відповідь не з однієї цифри або місце без писання. */
+  write?: PlannedWriting;
 }
 
 export type GameResolver = (game: GameId) => GameDef | undefined;
@@ -36,8 +39,11 @@ const FRESH_TRIES = 40;
 
 /** Одне завдання рівня. `shown` — що дитина справді вже бачила в ньому, за порядком (перепланувати попередні не можна: крок складності міг змінитися
  *  посеред рівня, і вийшли б інші числа). Те саме завдання (GameDef.key) не йде двічі поспіль і не повертається, доки не було інших;
- *  коли вибору немає — те, що траплялося найрідше. */
-export function planTask(level: Level, seed: number, index: number, spec: TaskSpec, resolve: GameResolver, shown: readonly ShownTask[]): PlannedTask {
+ *  коли вибору немає — те, що траплялося найрідше. `cost` — ціна цифр для завдання, після якого пишуть (TaskSpec.write): серед однаково
+ *  свіжих беремо те, чию цифру писали найменше. */
+export function planTask(
+  level: Level, seed: number, index: number, spec: TaskSpec, resolve: GameResolver, shown: readonly ShownTask[], cost: DigitCost = () => 0,
+): PlannedTask {
   const def = resolve(spec.game) ?? null;
   if (!def) {
     const instance: PlaceholderTask = { game: spec.game, skill: spec.skill, review: spec.review === true, placeholder: true };
@@ -51,14 +57,18 @@ export function planTask(level: Level, seed: number, index: number, spec: TaskSp
     const key = `${def.id}:${def.key(instance)}`;
     // двічі поспіль — гірше за будь-яке інше повторення
     const repeats = shown.filter((task) => task.key === key).length + (key === last ? shown.length : 0);
-    return { instance, key, repeats };
+    const digit = spec.write ? pickDigit(def, instance, cost) : null;
+    return { instance, key, repeats, digit, price: spec.write ? (digit?.cost ?? Number.POSITIVE_INFINITY) : 0 };
   };
   let best = draw(0);
-  for (let attempt = 1; best.repeats > 0 && attempt < FRESH_TRIES; attempt++) {
+  for (let attempt = 1; (best.repeats > 0 || best.price > 0) && attempt < FRESH_TRIES; attempt++) {
     const other = draw(attempt);
-    if (other.repeats < best.repeats) best = other;
+    if (other.repeats < best.repeats || (other.repeats === best.repeats && other.price < best.price)) best = other;
   }
-  return { index, instance: best.instance, def, shown: { key: best.key, answer: def.answer(best.instance) } };
+  return {
+    index, instance: best.instance, def, shown: { key: best.key, answer: def.answer(best.instance) },
+    ...(spec.write && best.digit ? { write: { digit: best.digit.digit, target: spec.write } } : {}),
+  };
 }
 
 export interface PlanOptions {

@@ -27,8 +27,9 @@ export function ReviewSession({ onExit }: { onExit: () => void }) {
   const level = current ? findLevel(current.level) : undefined;
   const planned = useMemo(() => {
     if (!current || !level) return undefined;
+    // без писання цифр (TaskSpec.write): воно живе в рівнях
     // кожне завдання планується у своєму рівні; крок складності навички й «не те саме, що вже було» — як у звичайній грі
-    return planTask(level, init.seed, index, adaptTask(current.spec, progress.skills[current.spec.skill], 0, level.world), resolveGame, shown);
+    return planTask(level, init.seed, index, adaptTask({ ...current.spec, write: undefined }, progress.skills[current.spec.skill], 0, level.world), resolveGame, shown);
     // лише при зміні завдання
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);

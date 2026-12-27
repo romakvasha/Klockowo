@@ -14,6 +14,7 @@ export const cyfraIObrazek: GameDef<MatchInstance> = {
   kind: 'build',
   // відповідь — кодування пар, а не число для порівняння: в історію (answer/wrong) воно не йде
   recordsAnswer: false,
+  writes: (i) => i.digits,
   generate: generateFromSpec,
   key: (i) => [...i.digits].sort((a, b) => a - b).join(),
   prompt: () => GAME_PROMPTS.match,

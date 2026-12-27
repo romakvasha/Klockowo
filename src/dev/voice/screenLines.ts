@@ -39,6 +39,9 @@ export function screenLines(): ScreenLine[] {
   for (const praise of L.PRAISE) add('Gra — похвала', praise, 5);
   for (const pup of L.PUPS) add('Wybór pieska', pup.line, 2);
   table('Plac Zabaw', { review: L.PLAYGROUND.review, paint: L.PLAYGROUND.paint, count: L.PLAYGROUND.count }, 2);
+  table('Писання цифр', L.WRITE_LINES, 5);
+  for (const praise of L.DIGIT_PRAISE) add('Писання цифр — похвала', praise, 5);
+  for (let digit = 0; digit <= 9; digit++) add('Писання цифр', L.writeDigit(digit), 5);
   add('Kto ma więcej? — кнопка', L.BUTTONS.same, 2);
   add('Start — мова', LANG_NATIVE_NAMES[getLanguage()], 1);
 

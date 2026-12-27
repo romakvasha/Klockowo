@@ -11,6 +11,9 @@ import { emptyProgress } from './defaults';
 import { SCHEMA_VERSION, migratePersisted } from './migrate';
 import { normalizeData, normalizeProfile, normalizeSettings } from './normalize';
 import { addPlayTime, addRetry, celebrateWorld, clearRun, completeLevel, dayKey, recordAnswer, removeRetry, saveRun, type LevelSummary } from './progress';
+import type { Ink } from '../writing/ink';
+import type { WrittenDigit } from '../writing/written';
+import { recordWriting } from './writing';
 import { MAX_PROFILES, type AnswerEntry, type AppData, type LevelRun, type Profile, type ProfileProgress, type Settings } from './types';
 
 /** Ключ у localStorage — стара назва гри. Не міняти: під ним лежить прогрес дітей (так само «klockowo.session» і кеші «klockowo-voice», «klockowo-world»). */
@@ -38,6 +41,10 @@ export interface AppActions {
   saveRun(id: LevelId, run: LevelRun): void;
   clearRun(id: LevelId): void;
   addPlayTime(minutes: number): void;
+  /** Цифру дописано пальцем (src/writing). */
+  recordWriting(written: WrittenDigit): void;
+  /** Чим писати: фарба, цеглинки, крейда чи лапки. */
+  setInk(ink: Ink): void;
   /** Завдання розв'язано «разом» — у чергу повторів; розв'язано без допомоги — з черги. */
   queueRetry(ref: TaskRef): void;
   dropRetry(ref: TaskRef): void;
@@ -169,6 +176,8 @@ export function createAppStore(storage: StateStorage = browserStorage(), env: St
         saveRun: (id, run) => set((s) => withActive(s, (p) => saveRun(p, id, run))),
         clearRun: (id) => set((s) => withActive(s, (p) => clearRun(p, id))),
         addPlayTime: (minutes) => set((s) => withActive(s, (p) => addPlayTime(p, dayKey(env.now()), minutes))),
+        recordWriting: (written) => set((s) => withActive(s, (p) => ({ ...p, writing: recordWriting(p.writing, written, dayKey(env.now())) }))),
+        setInk: (ink) => set((s) => withActive(s, (p) => ({ ...p, writing: { ...p.writing, ink } }))),
         queueRetry: (ref) => set((s) => withActive(s, (p) => addRetry(p, ref, dayKey(env.now())))),
         dropRetry: (ref) => set((s) => withActive(s, (p) => removeRetry(p, ref))),
 

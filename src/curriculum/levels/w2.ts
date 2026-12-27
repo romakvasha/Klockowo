@@ -2,6 +2,7 @@
 // автобус-десятка → «Tyle samo» → цифри замість купок; плитки W2 — лише цифри (крапки лишаються на перших рівнях). У кожному рівні (крім 1-го з повторенням W1)
 // ≈ 30 % повторення (2 з 6). Навичка автобуса — 'bonds-5-10' (її світ W3, але гра «Autobus dziesiątka» вчить складу 10 уже тут: рамка-десятка з опорою на 5).
 import { levelId } from '../worlds';
+import { writeAfter } from '../writing';
 import type {
   AnswerStyle, BusTask, CompareTask, CountTask, FeedTask, FlashTask, Level, MatchTask, Range, SetStyle, SkillId, TaskSpec, TrainGap, TrainTask,
 } from '../types';
@@ -131,6 +132,12 @@ const DRAFTS: readonly Draft[] = [
   },
 ];
 
+/** Після яких завдань рівня дитина пише цифру (тепер разом із нулем). Відповідь «Kto ma więcej?» — не число, тож у рівнях порівняння
+ *  пишуть раз, після повторення; а нову цифру все одно спершу ведуть по готовій формі (writing/help.ts). */
+const WRITE_AT: readonly (readonly number[])[] = [[1, 3], [1, 3], [1, 3], [4], [1, 3], [4], [1, 3], [1, 3], [4], [1, 3], [4], [1, 2]];
+
 export const W2_LEVELS: readonly Level[] = DRAFTS.map(
-  (d, i): Level => ({ id: levelId('w2', i + 1), world: 'w2', index: i + 1, kind: 'main', draft: false, ...d }),
+  (d, i): Level => ({
+    id: levelId('w2', i + 1), world: 'w2', index: i + 1, kind: 'main', draft: false, ...d, tasks: writeAfter(d.tasks, WRITE_AT[i] ?? [], 'dots'),
+  }),
 );

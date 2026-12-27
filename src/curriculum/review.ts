@@ -176,7 +176,8 @@ export function levelSpecs(level: Level, queue: LevelQueue): QueuedSpec[] {
   const specs = level.tasks.map((spec, index): QueuedSpec => {
     const swap = queue.swaps.find((s) => s.at === index);
     const queued = swap ? taskAt(swap) : undefined;
-    if (swap && queued) return { spec: { ...queued, review: true }, ref: { level: swap.level, index: swap.index }, kind: swap.kind };
+    // чужого писання завдання з черги не приносить: у рівні його рівно стільки, скільки задумано
+    if (swap && queued) return { spec: { ...queued, review: true, write: undefined }, ref: { level: swap.level, index: swap.index }, kind: swap.kind };
     return { spec, ref: { level: level.id, index }, kind: 'own' };
   });
   if (!queue.warmup) return specs;

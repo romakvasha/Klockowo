@@ -81,6 +81,7 @@ export function SettingsSection({ t }: { t: PanelText }) {
       )}
 
       <Toggle label={s.reduceMotion} checked={settings.reduceMotion} onChange={(reduceMotion) => update({ reduceMotion })} />
+      <Toggle label={s.handwriting} checked={settings.handwriting} onChange={(handwriting) => update({ handwriting })} />
       <Toggle label={s.extraTasks} checked={settings.extraTasks} onChange={(extraTasks) => update({ extraTasks })} />
 
       <h3 className={styles.worldTitle}>{s.unlockWorld}</h3>

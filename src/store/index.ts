@@ -10,3 +10,4 @@ export {
 } from './progress';
 export { NO_PROGRESS, asSnapshot, selectActiveProfile, selectActiveProgress } from './selectors';
 export * from './types';
+export { MAX_SAMPLES, digitCost, emptyWriting, normalizeWriting, recordWriting, type DigitRecord, type DigitSample, type WritingProgress } from './writing';

@@ -13,6 +13,7 @@ import { useLanguage } from '../speech/language';
 import { BUTTONS, LABELS, SESSION_LINES } from '../speech/lines';
 import { sfx } from '../speech/sfx';
 import { useScript } from '../speech/useScript';
+import { lessMotion } from '../app/lessMotion';
 import { selectActiveProfile, useAppStore } from '../store';
 import { SongStage } from './session/SongStage';
 import styles from './session/BreakTime.module.css';
@@ -20,8 +21,6 @@ import styles from './session/BreakTime.module.css';
 /** Фон і значок кожної сцени куплету (полотно D1, дошка S11). */
 const SCENE_BG: Readonly<Record<SongScene, BackdropScene>> = { village: 'start', numbers: 'hub', duck: 'w1', space: 'w7', party: 'hub' };
 const SCENE_ICON: Readonly<Record<SongScene, IconName>> = { village: 'home', numbers: 'pack', duck: 'w1', space: 'w7', party: 'star' };
-
-const lessMotion = (setting: boolean): boolean => setting || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /** Czas na przerwę! (BRIEF §6 п.11, docs/DESIGN_V2.md §6): Kubik каже «Czas na przerwę!», і звучить пісенька мовою гри («Kubik liczy do dziesięciu») —
  *  сцени куплетів змінюються (у приспіві — великі цифри 1…5, потім 6…10), Kubik і команда танцюють. Слів пісні на екрані немає: діти 4–5 років

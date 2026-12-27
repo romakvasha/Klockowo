@@ -58,6 +58,9 @@ const LABELS: LineTables['LABELS'] = {
   storyFirst: 'first picture',
   storySecond: 'second picture',
   storyQuestion: 'third picture',
+  writeBoard: 'writing board',
+  writeTools: 'writing tools',
+  writeInk: 'Another paint',
   song: 'Kubik counts to ten',
 };
 
@@ -151,6 +154,14 @@ export const EN_LINES: LineTables = {
     hiddenNumber: 'Which number is hiding?',
     storyExample: 'Two little birds are sitting on a branch. Three more fly over. How many birds are there now?',
   },
+  WRITE_LINES: {
+    road: 'Lead the paw along the road.',
+    dots: 'Join the dots one by one.',
+  },
+  DIGIT_PRAISE: [
+    'What a lovely zero!', 'What a lovely one!', 'What a lovely two!', 'What a lovely three!', 'What a lovely four!',
+    'What a lovely five!', 'What a lovely six!', 'What a lovely seven!', 'What a lovely eight!', 'What a lovely nine!',
+  ],
   PLAYGROUND: {
     title: 'Playground',
     review: 'Review',

@@ -16,6 +16,11 @@ import { OBJECTS } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
 import { emptyProgress, type ProfileProgress, type ShownTask, type TaskOutcome } from '../../store';
 import { addRetry, completeLevel, recordAnswer, removeRetry } from '../../store/progress';
+import { digitCost, recordWriting } from '../../store/writing';
+import { chooseHelp } from '../../writing/help';
+import { INKS } from '../../writing/ink';
+import { howToWrite } from '../../writing/voice';
+import type { PlannedWriting } from '../../writing/written';
 
 /** Висловлювання (один tts.speak) → скільки разів почуте. */
 export type Heard = Map<string, number>;
@@ -73,6 +78,15 @@ async function playTask(def: GameDef, inst: TaskBase, index: number, p: number, 
   return 'together';
 }
 
+/** Писання цифри після відповіді (src/writing): дошка, що і як писати, похвала. */
+function writeDigit({ digit, target }: PlannedWriting, progress: ProfileProgress, day: string, say: (text: string) => void): ProfileProgress {
+  const help = chooseHelp(progress.writing.digits[digit]?.level ?? 0, target);
+  say(L.writeDigit(digit));
+  say(howToWrite(help));
+  say(L.DIGIT_PRAISE[digit]);
+  return { ...progress, writing: recordWriting(progress.writing, { digit, started: help, done: help, ink: INKS[0], lines: [], ms: 9000 }, day) };
+}
+
 /** Усе, що почули «діти» за повне проходження програми, поточною мовою гри. */
 export async function playJourneys({ children = 24, skill = [0.6, 0.75, 0.9] }: JourneyOptions = {}): Promise<Heard> {
   const heard: Heard = new Map();
@@ -123,7 +137,8 @@ async function playLevel(
   const shown: ShownTask[] = [];
   for (const [index, queued] of specs.entries()) {
     const spec = adaptTask(queued.spec, progress.skills[queued.spec.skill], 0, level.world);
-    const planned = planTask(level, seed, index, spec, resolveGame, shown);
+    const { writing } = progress;
+    const planned = planTask(level, seed, index, spec, resolveGame, shown, (digit) => digitCost(writing, digit));
     if (!planned.def || !planned.shown) continue;
     shown.push(planned.shown);
     const outcome = await playTask(planned.def, planned.instance, index, p, rng, say);
@@ -132,6 +147,7 @@ async function playLevel(
       t: clock(), day, skill: planned.instance.skill, game: planned.instance.game, level: level.id, firstTry: outcome === 'first',
       attempts: outcome === 'first' ? 1 : outcome === 'retry' ? 2 : 3, hints: 0, together: outcome === 'together', ms: 9000,
     });
+    if (planned.write) progress = writeDigit(planned.write, progress, day, say);
     if (outcome === 'together') progress = addRetry(progress, queued.ref, day);
     else if (queued.kind === 'retry') progress = removeRetry(progress, queued.ref);
   }

@@ -4,6 +4,7 @@ import type { Struggle } from '../curriculum/adaptivity';
 import type { RetryItem, Swap } from '../curriculum/review';
 import type { GameId, LevelId, SkillId, WorldId, WorldKey } from '../curriculum/types';
 import type { Lang } from '../speech/langCode';
+import type { WritingProgress } from './writing';
 
 export type { RetryItem, Struggle, Swap };
 
@@ -32,6 +33,8 @@ export interface Settings {
   reduceMotion: boolean;
   /** «Zadania dodatkowe ★»: показувати бічні ★-гілки. */
   extraTasks: boolean;
+  /** «Pisanie cyfr palcem»: після деяких завдань дитина пише цифру (src/writing). */
+  handwriting: boolean;
   panelLanguage: PanelLanguage;
   /** Мова гри (голос і підписи дитини): польська за замовчуванням; вибір — на Start. */
   language: Lang;
@@ -155,6 +158,8 @@ export interface ProfileProgress {
   /** Завдання, розв'язані «разом» із Kubikom: схожі повернуться в наступних рівнях (M12). */
   retry: RetryItem[];
   lastSession: LastSession | null;
+  /** Цифри, написані пальцем (src/writing). */
+  writing: WritingProgress;
 }
 
 /** Усе, що пишемо в localStorage. */

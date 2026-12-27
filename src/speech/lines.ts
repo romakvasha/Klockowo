@@ -89,6 +89,9 @@ const PL_LABELS = {
   storyFirst: 'pierwszy obrazek', // «Historyjki»: три кадри [do sprawdzenia]
   storySecond: 'drugi obrazek',
   storyQuestion: 'trzeci obrazek',
+  writeBoard: 'tablica do pisania', // писання цифри пальцем (src/writing) [do sprawdzenia]
+  writeTools: 'przybory do pisania',
+  writeInk: 'Inna farba', // кнопка: фарба → цеглинки → крейда → лапки
   song: 'Kubik liczy do dziesięciu', // пісенька на «Czas na przerwę!» (слова — docs/SONG.md): смужка і ▶
 } as const;
 
@@ -248,6 +251,18 @@ const PL_GAME_PROMPTS = {
   storyExample: 'Na gałęzi siedzą dwa ptaszki. Przylatują jeszcze trzy. Ile ptaszków jest teraz?', // приклад BRIEF §7.14
 } as const;
 
+/** Писання цифри пальцем після відповіді (src/writing) [do sprawdzenia]: як її дописати. «A teraz napisz cyfrę…» — шаблон writeDigit нижче. */
+const PL_WRITE_LINES = {
+  road: 'Prowadź łapkę po drodze.', // готова форма
+  dots: 'Połącz kropki po kolei.',
+} as const;
+
+/** Похвала за написану цифру, 0…9 [do sprawdzenia]: слово — назва самої цифри, як її кажуть дітям. */
+const PL_DIGIT_PRAISE = [
+  'Jakie piękne zero!', 'Jaka piękna jedynka!', 'Jaka piękna dwójka!', 'Jaka piękna trójka!', 'Jaka piękna czwórka!',
+  'Jaka piękna piątka!', 'Jaka piękna szóstka!', 'Jaka piękna siódemka!', 'Jaka piękna ósemka!', 'Jaka piękna dziewiątka!',
+] as const;
+
 /** Plac Zabaw (BRIEF §6 п.13): мішане повторення й вільна гра [do sprawdzenia] — підписи й aria-label; озвучуються лише числа лічби. */
 const PL_PLAYGROUND = {
   title: 'Plac Zabaw',
@@ -364,6 +379,8 @@ export let WORLD_INTROS: Readonly<Record<WorldKey | 'hub', string>> = PL_WORLD_I
 export let SESSION_LINES: Strings<typeof PL_SESSION_LINES> = PL_SESSION_LINES;
 export let ERROR_LINES: Strings<typeof PL_ERROR_LINES> = PL_ERROR_LINES;
 export let GAME_PROMPTS: Strings<typeof PL_GAME_PROMPTS> = PL_GAME_PROMPTS;
+export let WRITE_LINES: Strings<typeof PL_WRITE_LINES> = PL_WRITE_LINES;
+export let DIGIT_PRAISE: Strings<typeof PL_DIGIT_PRAISE> = PL_DIGIT_PRAISE;
 export let PLAYGROUND: Strings<typeof PL_PLAYGROUND> = PL_PLAYGROUND;
 export let ALBUM: Strings<typeof PL_ALBUM> = PL_ALBUM;
 export let VEHICLE_NAMES: Strings<typeof PL_VEHICLE_NAMES> = PL_VEHICLE_NAMES;
@@ -393,6 +410,8 @@ export interface LineTables {
   SESSION_LINES: typeof SESSION_LINES;
   ERROR_LINES: typeof ERROR_LINES;
   GAME_PROMPTS: typeof GAME_PROMPTS;
+  WRITE_LINES: typeof WRITE_LINES;
+  DIGIT_PRAISE: typeof DIGIT_PRAISE;
   PLAYGROUND: typeof PLAYGROUND;
   ALBUM: typeof ALBUM;
   VEHICLE_NAMES: typeof VEHICLE_NAMES;
@@ -422,6 +441,8 @@ export const PL_LINES: LineTables = {
   SESSION_LINES: PL_SESSION_LINES,
   ERROR_LINES: PL_ERROR_LINES,
   GAME_PROMPTS: PL_GAME_PROMPTS,
+  WRITE_LINES: PL_WRITE_LINES,
+  DIGIT_PRAISE: PL_DIGIT_PRAISE,
   PLAYGROUND: PL_PLAYGROUND,
   ALBUM: PL_ALBUM,
   VEHICLE_NAMES: PL_VEHICLE_NAMES,
@@ -433,7 +454,7 @@ export function setLineTables(t: LineTables): void {
   ({
     SITE_NAME, BUTTONS, LABELS, ISLAND_STATE_LABELS, PARENT_GEAR_LABEL, TILE_STATE_LABELS, PROFILE_NO_NAME, WORLD_NAMES, CHARACTER_NAMES, GAME_TITLES, PUPS,
     START_LINES, MISSION_LINES, PRAISE, FEEDBACK_LINES, LEVEL_LINES, NODE_LABELS, CHEST_LABELS, WORLD_INTROS, SESSION_LINES, ERROR_LINES, GAME_PROMPTS,
-    PLAYGROUND, ALBUM, VEHICLE_NAMES, BUILDING_NAMES,
+    WRITE_LINES, DIGIT_PRAISE, PLAYGROUND, ALBUM, VEHICLE_NAMES, BUILDING_NAMES,
   } = t);
 }
 
@@ -672,6 +693,12 @@ export function findNumber(n: number): string {
   return `Znajdź liczbę ${numberWords(n)}.`;
 }
 
+/** «A teraz napisz cyfrę siedem.» — після відповіді відкривається дошка (src/writing) [do sprawdzenia] */
+export function writeDigit(digit: number): string {
+  if (templates) return templates.writeDigit(digit);
+  return `A teraz napisz cyfrę ${numberWords(digit)}.`;
+}
+
 /** Письмове питання батьківського бар'єра (без озвучення): «Wpisz wynik: siedem razy osiem». Мова панелі окрема від мови гри, тож слова завжди польські. */
 export function gateQuestion(a: number, b: number): string {
   return `Wpisz wynik: ${plNumberWords(a)} razy ${plNumberWords(b)}`;
@@ -729,6 +756,7 @@ export interface LineTemplates {
   neighborAnswer(base: number, delta: number): string;
   placeValue(n: number): string;
   findNumber(n: number): string;
+  writeDigit(digit: number): string;
 }
 
 // ---------- Усі статичні польські репліки голосу (для dev-сторінки прослуховування і тестів) ----------
@@ -753,6 +781,8 @@ export const SPOKEN_LINES: readonly SpokenLine[] = [
   ...entries('SESSION', PL_SESSION_LINES),
   ...entries('ERROR', PL_ERROR_LINES),
   ...entries('GAME', PL_GAME_PROMPTS),
+  ...entries('WRITE', PL_WRITE_LINES),
+  ...entries('DIGIT', PL_DIGIT_PRAISE),
   ...PL_PUPS.map((p) => ({ group: 'PUPS', key: p.id, text: p.line })),
 ];
 

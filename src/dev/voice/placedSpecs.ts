@@ -16,7 +16,7 @@ export function placedSpecs(): PlacedSpec[] {
   const sources = new Map<string, TaskSpec>();
   for (const level of LEVELS) {
     for (const task of level.tasks) {
-      const spec: TaskSpec = { ...task, review: false };
+      const spec: TaskSpec = { ...task, review: false, write: undefined };
       sources.set(JSON.stringify(spec), spec);
     }
   }

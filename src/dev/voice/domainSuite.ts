@@ -34,7 +34,7 @@ export function domainSuite(lang: Lang, manifest: string): void {
     it('поза шаблонами — лише сталі репліки', () => {
       const fixed = [...new Set([...all.keys()].map(clipKey))].filter((key) => templateOf(lang, key) === null);
       expect(fixed.length).toBeGreaterThan(80);
-      expect(fixed.length).toBeLessThan(110);
+      expect(fixed.length).toBeLessThan(130);
       expect(all.size).toBeGreaterThan(20_000);
     });
 

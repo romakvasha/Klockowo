@@ -131,7 +131,7 @@ describe('правила голосу — українська', () => {
   it('кожен шаблон рядків розпізнано під тим самим id, що й польською', () => {
     const samples = () => ({
       addSentence: L.addSentence(34, 5), pairSum: L.pairSum(3, 4), neighborAnswer: L.neighborAnswer(34, 10), placeValue: L.placeValue(47), houseQuestion: L.houseQuestion(8, 3),
-      sumQuestion: L.sumQuestion(3, 2), findNumber: L.findNumber(47), buildNumber: L.buildNumber(21), startFrom: L.startFrom(3), howManyMissing: L.howManyMissing(10),
+      sumQuestion: L.sumQuestion(3, 2), findNumber: L.findNumber(47), writeDigit: L.writeDigit(7), buildNumber: L.buildNumber(21), startFrom: L.startFrom(3), howManyMissing: L.howManyMissing(10),
       thereIs: L.thereIs(3, OBJECTS.rozgwiazda), quantity: L.quantityLine(5, OBJECTS.rozgwiazda), feedAnimal: L.feedAnimal(ANIMALS.sowa, 1, OBJECTS.gruszka),
       animalHas: L.animalHas(ANIMALS.sowa, 4, OBJECTS.gruszka), whoHas: L.whoHasLess(OBJECTS.jablko), paintDigit: L.paintDigit(5), allWithDigit: L.allWithDigit(5),
       packInstruction: L.packInstruction(OBJECTS.jagoda), howManyTogether: L.howManyTogether(OBJECTS.jagoda), missionLine: L.missionLine('motyl', OBJECTS.motyl).split('! ')[0] ?? '',

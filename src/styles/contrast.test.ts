@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contrast } from './contrast';
 import tokensCss from './tokens.css?raw';
 
 /** Контраст WCAG 2.1 між кольорами токенів (BRIEF §13): основний текст ≥ 4,5 : 1, великий текст (≥ 24 px чи ≥ 19 px жирний) і графіка ≥ 3 : 1. Сигнал ніколи не лише кольором — це лише перевірка читабельності. */
@@ -7,19 +8,6 @@ const token = (name: string): string => {
   if (!m) throw new Error(`token --kl-${name} not found`);
   return m[1]!;
 };
-
-function luminance(hex: string): number {
-  const channel = (i: number) => {
-    const v = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
-}
-
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 describe('контраст токенів', () => {
   it('формула: чорне на білому — 21 : 1; однакові кольори — 1 : 1', () => {

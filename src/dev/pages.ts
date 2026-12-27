@@ -20,5 +20,6 @@ export const DEV_PAGES: readonly DevPage[] = [
   { path: '/dev/games', title: 'Ігри на вигаданому рівні: пресети Wagonik і Cyfra i obrazek, нове зерно (?preset=wagon-mid&seed=3&panel=0)', stage: 'M10', ready: true },
   { path: '/dev/rack', title: 'Рахівниця на 20 (BeadRack20): повзунок «скільки відсунуто», світи W3–W5', stage: 'M16', ready: true },
   { path: '/dev/blocks', title: 'Блоки розрядів: кубик, стовпчик, плита, пучок, мат «dziesiątki | jedności»', stage: 'M17', ready: true },
+  { path: '/dev/writing', title: 'Писання цифр пальцем: дошка з будь-якою цифрою, допомогою й «фарбою» (?digit=7&help=dots&ink=chalk&world=w1&panel=0)', stage: 'P1', ready: true },
   { path: '/dev/characters', title: 'Персонажі: Kubik (17 поз, аксесуари, рот A/O/E), команда, 8 цуценят, MascotStage', stage: 'M4', ready: true },
 ];

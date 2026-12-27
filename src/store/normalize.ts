@@ -11,31 +11,19 @@ import { isLang } from '../speech/langCode';
 import { GAME_TITLES } from '../speech/lines';
 import { defaultSettings, emptyData, emptyProgress } from './defaults';
 import { MAX_HISTORY, MAX_SKILL_DAYS, RECENT_WINDOW } from './progress';
+import { bool, day, int, isDay, isRecord, list, num, str } from './raw';
 import {
   MAX_NAME_LENGTH, MAX_PROFILES,
   type AnswerEntry, type AppData, type LastSession, type LevelRecord, type LevelRun, type Profile, type ProfileProgress,
   type RecentAnswer, type Settings, type ShownTask, type SkillRecord, type TaskOutcome,
 } from './types';
+import { normalizeWriting } from './writing';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const GAME_IDS: ReadonlySet<string> = new Set(Object.keys(GAME_TITLES));
 const OUTCOMES: readonly string[] = ['first', 'retry', 'together'];
 const FALLBACK_PUP: PupId = 'pon';
 const MAX_TASK_RESULTS = 24;
 const MAX_KEY_LENGTH = 60;
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
-const str = (v: unknown, fallback: string): string => (typeof v === 'string' ? v : fallback);
-const day = (v: unknown): string | null => (typeof v === 'string' && DAY.test(v) ? v : null);
-
-function num(v: unknown, fallback: number, min = Number.NEGATIVE_INFINITY, max = Number.POSITIVE_INFINITY): number {
-  const n = typeof v === 'number' && Number.isFinite(v) ? v : fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-const int = (v: unknown, fallback: number, min: number, max: number): number => Math.round(num(v, fallback, min, max));
 
 function validLevelId(v: unknown): LevelId | null {
   return typeof v === 'string' && parseLevelId(v) !== null && findLevel(v) !== undefined ? (v as LevelId) : null;
@@ -57,6 +45,7 @@ export function normalizeSettings(raw: unknown, base: Settings = defaultSettings
     },
     reduceMotion: bool(raw.reduceMotion, d.reduceMotion),
     extraTasks: bool(raw.extraTasks, d.extraTasks),
+    handwriting: bool(raw.handwriting, d.handwriting),
     panelLanguage: raw.panelLanguage === 'uk' || raw.panelLanguage === 'en' ? raw.panelLanguage : 'pl',
     // мову гри додано після схеми v3: відсутня чи невідома — польська, як і було
     language: isLang(raw.language) ? raw.language : d.language,
@@ -217,7 +206,7 @@ export function normalizeProgress(raw: unknown): ProfileProgress {
   out.history = list(raw.history).map(normalizeEntry).filter((e): e is AnswerEntry => e !== null).slice(-MAX_HISTORY);
   if (isRecord(raw.minutesByDay)) {
     for (const [d, minutes] of Object.entries(raw.minutesByDay)) {
-      if (DAY.test(d) && typeof minutes === 'number') out.minutesByDay[d] = num(minutes, 0, 0, 1440);
+      if (isDay(d) && typeof minutes === 'number') out.minutesByDay[d] = num(minutes, 0, 0, 1440);
     }
   }
   const unlocked = new Set<WorldId>();
@@ -226,6 +215,7 @@ export function normalizeProgress(raw: unknown): ProfileProgress {
   out.celebrated = [...new Set(list(raw.celebrated).filter((w): w is WorldKey => typeof w === 'string' && (WORLD_KEYS as readonly string[]).includes(w)))];
   out.retry = normalizeRetry(raw.retry);
   out.lastSession = normalizeLastSession(raw.lastSession);
+  out.writing = normalizeWriting(raw.writing);
   return out;
 }
 

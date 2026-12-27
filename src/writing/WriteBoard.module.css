@@ -1,0 +1,56 @@
+/* Дошка для писання: своя для кожної «фарби» — папір у клітинку, цеглинкова плита, шкільна дошка, пісок. Кольори збігаються з INK_LOOK (ink.ts). */
+.board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 21px;
+  animation: var(--kl-anim-pop-in) 350ms var(--kl-ease-pop) both;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.paper {
+  background: var(--kl-surface);
+}
+
+.paper[data-ink='paint'] {
+  background-image: linear-gradient(#D5E6F8 2px, transparent 2px), linear-gradient(90deg, #D5E6F8 2px, transparent 2px);
+  background-position: center;
+  background-size: 34px 34px;
+}
+
+.paper[data-ink='bricks'] {
+  background: #8ED46F radial-gradient(circle at 50% 42%, #A9E48D 0 8px, #74BC55 8.6px 10.5px, transparent 11px) center / 34px 34px;
+}
+
+.paper[data-ink='chalk'] {
+  background: #2B5B49;
+}
+
+/* шкільна дошка — в дерев'яній рамі */
+.board[data-ink='chalk'] {
+  box-shadow: inset 0 0 0 9px var(--kl-block-wood), inset 0 0 0 12px rgba(0, 0, 0, .18);
+}
+
+.paper[data-ink='paws'] {
+  background: #F6DFAE radial-gradient(#E6C786 1.4px, transparent 2px) center / 19px 23px;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* цифру дописано: вона підстрибує, як Kubik; «Mniej animacji» — лише згасання (motion.css) */
+.board[data-over='true'] .page {
+  animation: var(--kl-anim-hop) 350ms var(--kl-ease-pop) 2;
+}

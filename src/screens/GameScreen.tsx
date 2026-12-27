@@ -12,7 +12,7 @@ import { sessionClock } from '../session/sessionClock';
 import { TaskPlayer, type SolvedResult } from '../games/engine/TaskPlayer';
 import { resolveGame } from '../games/registry';
 import {
-  appStore, dayKey, selectActiveProfile, selectActiveProgress, useAppStore, type LevelRun, type ProfileProgress, type ShownTask, type TaskOutcome,
+  appStore, dayKey, digitCost, selectActiveProfile, selectActiveProgress, useAppStore, type LevelRun, type ProfileProgress, type ShownTask, type TaskOutcome,
 } from '../store';
 import type { LevelCompleteState } from './levelComplete/state';
 import stubStyles from './ScreenStub.module.css';
@@ -39,6 +39,7 @@ function LevelGame({ level }: { level: Level }) {
   const addPlayTime = useAppStore((s) => s.addPlayTime);
   const queueRetry = useAppStore((s) => s.queueRetry);
   const dropRetry = useAppStore((s) => s.dropRetry);
+  const handwriting = useAppStore((s) => s.settings.handwriting);
 
   // Початковий стан знімаємо один раз: збережений забіг (зерно + результати + черга) продовжує рівень з того самого місця, інакше — новий забіг,
   // у слоти-повторення якого стають завдання з черги (curriculum/review): «разом» з інших рівнів і навички, яким час повторення
@@ -63,12 +64,15 @@ function LevelGame({ level }: { level: Level }) {
 
   // Завдання планується, коли до нього доходить черга: з кроком складності навички на цей момент (curriculum/adaptSpec), полегшенням
   // після ознак утоми й пам'яттю про вже показані (`shown`), щоб не дати того самого ще раз. Показане завдання не змінюється, навіть коли відповідь зрушила крок.
-  const planAt = (index: number, skills: ProfileProgress['skills'], ease: number, shown: readonly ShownTask[]): PlannedTask | undefined => {
+  // Для завдання, після якого пишуть, серед однаково свіжих беремо те, чию цифру писали найменше (src/writing).
+  const planAt = (index: number, { skills, writing }: ProfileProgress, ease: number, shown: readonly ShownTask[]): PlannedTask | undefined => {
     const spec = init.specs[index]?.spec;
-    return spec && planTask(level, init.seed, index, adaptTask(spec, skills[spec.skill], ease, level.world), resolveGame, shown);
+    if (!spec) return undefined;
+    const task = adaptTask(handwriting ? spec : { ...spec, write: undefined }, skills[spec.skill], ease, level.world);
+    return planTask(level, init.seed, index, task, resolveGame, shown, (digit) => digitCost(writing, digit));
   };
   const [view, setView] = useState(() => ({
-    results: init.results, shown: init.shown, ease: init.ease, planned: planAt(init.results.length, progress.skills, init.ease, init.shown),
+    results: init.results, shown: init.shown, ease: init.ease, planned: planAt(init.results.length, progress, init.ease, init.shown),
   }));
   const run = (results: TaskOutcome[], shown: ShownTask[], ease: number): LevelRun => ({ seed: init.seed, results, shown, ease, startedAt: init.startedAt, ...init.queue });
 
@@ -112,8 +116,7 @@ function LevelGame({ level }: { level: Level }) {
     sessionClock.touch();
     if (fatigue) sessionClock.markFatigue(); // ознака втоми наближає «Czas na przerwę!» (curriculum/adaptivity + session)
     return () => {
-      const skills = selectActiveProgress(appStore.getState()).skills;
-      setView({ results: next, shown, ease, planned: planAt(next.length, skills, ease, shown) });
+      setView({ results: next, shown, ease, planned: planAt(next.length, selectActiveProgress(appStore.getState()), ease, shown) });
     };
   };
 

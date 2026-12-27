@@ -51,6 +51,7 @@ export const UK_RULES: VoiceRules = {
   animalHas: (m) => [cut(`${g(m, 1)} має…`, PAUSE.verb, count(g(m, 2))), short(count(g(m, 2)))],
   compareAnswer: (m) => [cut(`${g(m, 1)} має…`, PAUSE.verb, `…${g(m, 2)} ${g(m, 3)}`)],
   findNumber: (m) => [short(count(g(m, 1)))],
+  writeDigit: (m) => [short(count(g(m, 1)))],
   buildNumber: (m) => [short(count(g(m, 1)))],
   neighborBase: (m) => [short(count(g(m, 1)))],
   rocketStart: (m) => [short(count(g(m, 1)))],

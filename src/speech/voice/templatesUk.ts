@@ -34,6 +34,7 @@ export const UK_TEMPLATES_BY_SENTENCE: readonly Template[] = [
   t('animalHas', '{W} має {N}'),
   t('whoHas', 'у кого (більше|менше) {W}\\?'),
   t('findNumber', 'знайди число {N}'),
+  t('writeDigit', 'а тепер напиши цифру {N}'),
   t('buildNumber', 'склади число {N}'),
   t('neighborBase', 'ось число {N}'),
   t('neighborAsk', 'яке число на (один|десять) (більше|менше)\\?'),

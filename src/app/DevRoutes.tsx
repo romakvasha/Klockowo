@@ -12,6 +12,7 @@ import { SpeechPage } from '../dev/SpeechPage';
 import { TokensPage } from '../dev/TokensPage';
 import { FramePage } from '../dev/ui/FramePage';
 import { UiPage } from '../dev/ui/UiPage';
+import { WritingPage } from '../dev/writing/WritingPage';
 
 /** Службові сторінки /#/dev/… — лише для розробки. AppRoutes підключає цей файл ліниво й тільки коли `import.meta.env.DEV`, тож у production-збірці (і в PWA на телефоні дитини) їх нема. */
 export default function DevRoutes() {
@@ -29,6 +30,7 @@ export default function DevRoutes() {
       <Route path="rack" element={<RackPage />} />
       <Route path="blocks" element={<BlocksPage />} />
       <Route path="mission" element={<MissionPage />} />
+      <Route path="writing" element={<WritingPage />} />
       <Route path="ui-frame" element={<FramePage />} />
     </Routes>
   );

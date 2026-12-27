@@ -64,6 +64,7 @@ export const PL_RULES: VoiceRules = {
   compareAnswer: (m) => [cut(`${g(m, 1)} ma…`, PAUSE.verb, `…${g(m, 2)} ${g(m, 3)}`)],
   animalHasNone: () => [short('tu nic nie ma')],
   findNumber: (m) => [short(count(g(m, 1)))],
+  writeDigit: (m) => [short(count(g(m, 1)))],
   buildNumber: (m) => [short(count(g(m, 1)))],
   neighborBase: (m) => [short(count(g(m, 1)))],
   rocketStart: (m) => [short(count(g(m, 1)))],

@@ -30,6 +30,7 @@ export const PL_TEMPLATES: readonly Template[] = [
   t('compareAnswer', '{W} ma (więcej|mniej) {W}'),
   t('animalHas', '{W} ma {Q}'),
   t('findNumber', 'znajdź liczbę {N}'),
+  t('writeDigit', 'a teraz napisz cyfrę {N}'),
   t('buildNumber', 'zbuduj liczbę {N}'),
   t('neighborBase', 'tu jest liczba {N}'),
   t('neighborAsk', 'która liczba jest o (jeden|dziesięć) (większa|mniejsza)\\?'),

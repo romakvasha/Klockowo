@@ -1,0 +1,72 @@
+/* Дошка для писання (src/writing): провідник, «фарби» й «Gotowe» стоять осторонь одне від одного, решта екрана — дошці: чим більша цифра, тим легше
+   вести її пальцем. Ті самі зони, що в GameFrame.module.css; цей файл підключено після нього, тож однакові за вагою правила — за ним.
+   wide — «guide board tray / guide board check»; portrait (і низький) — «hud / board / guide tray check»; телефон боком — як у грі. */
+.game {
+  grid-template-areas:
+    'hud hud hud'
+    'guide board tray'
+    'guide board check';
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: clamp(180px, 21vw, 300px) minmax(0, 1fr) auto;
+}
+
+.tray {
+  gap: 16px;
+  align-self: end;
+  justify-self: end;
+  min-height: 0;
+  padding: 0 0 7px; /* край цеглинки */
+  background: transparent;
+  border-radius: 0;
+}
+
+@media (orientation: portrait) {
+  .game {
+    grid-template-areas:
+      'hud hud hud'
+      'board board board'
+      'guide tray check';
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 16px;
+  }
+
+  .scene {
+    justify-self: center;
+    width: 100%;
+    max-width: 760px;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .tray {
+    align-self: center;
+  }
+}
+
+/* телефон: у нижньому ряду тісно — хмаринка завширшки з цифру */
+@media (max-width: 599px) and (orientation: portrait) {
+  .game {
+    --bubble-w: 96px;
+    --bubble-pad: 12px;
+  }
+
+  .tray {
+    padding: 0 0 7px;
+    border-radius: 0;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .game {
+    grid-template-areas:
+      'hud board guide tray'
+      'hud board check tray';
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .tray {
+    align-self: center;
+  }
+}

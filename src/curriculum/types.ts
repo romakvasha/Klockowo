@@ -2,6 +2,7 @@
 import type { TeamMember } from '../characters/poses';
 import type { GAME_TITLES } from '../speech/lines';
 import type { ObjectId, WorldKey } from '../speech/nouns';
+import type { WriteHelp } from '../writing/help';
 
 export type { WorldKey };
 
@@ -37,6 +38,8 @@ interface TaskBase {
   skill: SkillId;
   /** Завдання повторює раніше вивчене (спіральне повторення: ≈ 30 % кожного рівня, PEDAGOGY §1). */
   review?: boolean;
+  /** Після відповіді дитина пише її цифру пальцем (curriculum/writing.ts); значення — наскільки самостійно тут уже можна писати. */
+  write?: WriteHelp;
 }
 
 /** «Policz i dotknij» — лічба 3–20 предметів, вибір із 3 плиток. */

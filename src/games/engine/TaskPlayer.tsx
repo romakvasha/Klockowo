@@ -11,6 +11,8 @@ import { tts } from '../../speech/tts';
 import { useScriptRunner } from '../../speech/useScript';
 import { useTts } from '../../speech/useTts';
 import type { AnswerEntry, TaskOutcome } from '../../store/types';
+import { useWritePlan } from '../../writing/useWritePlan';
+import { WriteStep } from '../../writing/WriteStep';
 import { buildEntry, playMinutes } from './entry';
 import { GameFrame } from './GameFrame';
 import type { PlaceholderTask, PlannedTask } from './levelPlan';
@@ -282,7 +284,15 @@ function PlaceholderTaskView({ level, task, filled, onSolved, onMap }: Omit<Task
   );
 }
 
-export function TaskPlayer({ planned, ...rest }: TaskPlayerProps) {
-  if (!planned.def) return <PlaceholderTaskView {...rest} task={planned.instance as PlaceholderTask} />;
-  return <PlayTask {...rest} def={planned.def} instance={planned.instance} index={planned.index} />;
+/** Завдання, а за ним — дошка, коли після нього пишуть цифру (TaskSpec.write). Відповідь на той час уже збережено. */
+export function TaskPlayer({ planned, onSolved, ...rest }: TaskPlayerProps) {
+  const plan = useWritePlan(planned.write);
+  const [next, setNext] = useState<{ advance: () => void } | null>(null);
+  if (!planned.def) return <PlaceholderTaskView {...rest} onSolved={onSolved} task={planned.instance as PlaceholderTask} />;
+  if (next && plan) return <WriteStep world={rest.level.world} filled={rest.filled + 1} plan={plan} onMap={rest.onMap} onDone={next.advance} />;
+  const solved: typeof onSolved = (result) => {
+    const advance = onSolved(result);
+    return plan ? () => setNext({ advance }) : advance;
+  };
+  return <PlayTask {...rest} onSolved={solved} def={planned.def} instance={planned.instance} index={planned.index} />;
 }

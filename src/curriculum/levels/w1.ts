@@ -2,6 +2,7 @@
 // рядок → коло → розсип; крапки кубика → випадкові; експозиція 2 с → 1 с; у кожному рівні ≈ 30 % повторення (2 з 6).
 // Відповіді-плитки в W1 — цифра з крапками (BRIEF §7). Ігри: «Policz i dotknij», «Błysk!», «Nakarm zwierzaka».
 import { levelId } from '../worlds';
+import { writeAfter } from '../writing';
 import type { AnswerStyle, Arrangement, CountTask, FeedTask, FlashTask, Level, Range, SkillId, TaskSpec } from '../types';
 
 const ANSWERS: AnswerStyle = 'digitDots';
@@ -91,6 +92,11 @@ const DRAFTS: readonly Draft[] = [
   },
 ];
 
+/** Після двох завдань рівня дитина пише цифру: по готовій формі, з 7-го рівня знайому цифру — вже по крапках.
+ *  У найпершому рівні дошка чекає до третього завдання: спершу треба звикнути, як тут відповідають. */
+const WRITE_AT = [[2, 4], ...Array.from({ length: 10 }, () => [1, 3]), [0, 2]];
+const writing = (tasks: readonly TaskSpec[], i: number) => writeAfter(tasks, WRITE_AT[i] ?? [], i < 6 ? 'road' : 'dots');
+
 export const W1_LEVELS: readonly Level[] = DRAFTS.map(
-  (d, i): Level => ({ id: levelId('w1', i + 1), world: 'w1', index: i + 1, kind: 'main', draft: false, ...d }),
+  (d, i): Level => ({ id: levelId('w1', i + 1), world: 'w1', index: i + 1, kind: 'main', draft: false, ...d, tasks: writing(d.tasks, i) }),
 );

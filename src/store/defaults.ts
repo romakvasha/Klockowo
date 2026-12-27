@@ -1,4 +1,5 @@
 import type { AppData, ProfileProgress, Settings, SkillRecord } from './types';
+import { emptyWriting } from './writing';
 
 /** Громкості: «Mowa» 80 %, «Efekty» 60 % (борд etap1/10), «Muzyka» ≈ 30 % (PLAN M2b); темп 0,9 (POLISH_COPY §8). */
 export function defaultSettings(): Settings {
@@ -8,13 +9,16 @@ export function defaultSettings(): Settings {
     volumes: { speech: 0.8, effects: 0.6, music: 0.3 },
     reduceMotion: false,
     extraTasks: true,
+    handwriting: true,
     panelLanguage: 'pl',
     language: 'pl',
   };
 }
 
 export function emptyProgress(): ProfileProgress {
-  return { levels: {}, runs: {}, skills: {}, history: [], minutesByDay: {}, manualUnlocks: [], celebrated: [], retry: [], lastSession: null };
+  return {
+    levels: {}, runs: {}, skills: {}, history: [], minutesByDay: {}, manualUnlocks: [], celebrated: [], retry: [], lastSession: null, writing: emptyWriting(),
+  };
 }
 
 export function emptySkill(): SkillRecord {
