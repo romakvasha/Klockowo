@@ -8,9 +8,10 @@
 </style>
 <body><div id="logo"></div>
 <script>
-  // Іконки public/icons/*.png: кубик «Л» із favicon.svg на кремовому тлі. ?pad=0.78 — розмір кубика як частка квадрата (maskable: 0.6, звичайна: 0.78).
+  // Іконки public/icons/*.png: кубик «L» із favicon.svg на кремовому тлі; public/icons/uk/*.png — кубик «Л» (додай &svg=favicon-uk.svg). ?pad=0.78 — розмір кубика як частка квадрата (maskable: 0.6, звичайна: 0.78).
   //   node tools/shot.mjs --url="http://localhost:5173/tools/icon.html?pad=0.78" --w=512 --h=512 --out=public/icons/icon-512.png
-  const pad = new URLSearchParams(location.search).get('pad') || '0.78';
+  const query = new URLSearchParams(location.search);
+  const pad = query.get('pad') || '0.78';
   document.documentElement.style.setProperty('--h', Number(pad) * 100 + 'vh');
-  fetch('/favicon.svg').then((r) => r.text()).then((t) => { document.getElementById('logo').innerHTML = t; });
+  fetch('/' + (query.get('svg') || 'favicon.svg')).then((r) => r.text()).then((t) => { document.getElementById('logo').innerHTML = t; });
 </script></body>

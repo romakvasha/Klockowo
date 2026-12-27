@@ -9,11 +9,12 @@ import './styles/brick.css';
 import { App } from './app/App';
 import { installLongPressGuard } from './app/longPress';
 import { installMultiTouch } from './app/multiTouch';
+import { fromUkrainianIcon, installPageName } from './app/pageName';
 import { installPinchGuard } from './app/pinch';
 import { installAudioUnlock } from './speech/unlock';
 import { registerOffline } from './app/registerOffline';
 import { setLanguage } from './speech/language';
-import { appStore } from './store';
+import { STORAGE_KEY, appStore, browserStorage } from './store';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
@@ -28,8 +29,14 @@ installMultiTouch();
 installPinchGuard();
 // Офлайн: service worker лише в production-збірці
 registerOffline();
+// Перше відкриття з іконки «Лапіко» — українською: на iPhone в іконки своя, спершу порожня пам'ять, і мови, вибраної у вкладці, там ще немає
+if (fromUkrainianIcon(location.search) && browserStorage().getItem(STORAGE_KEY) === null) {
+  appStore.getState().updateSettings({ language: 'uk', panelLanguage: 'uk' });
+}
 // Мова гри — ще до першого рендеру, щоб перший екран був одразу потрібною мовою (польська за замовчуванням)
 setLanguage(appStore.getState().settings.language);
+// Назва на вкладці й іконка — тією ж мовою
+installPageName();
 
 createRoot(root).render(
   <StrictMode>

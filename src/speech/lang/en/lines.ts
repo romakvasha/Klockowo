@@ -61,6 +61,7 @@ const LABELS: LineTables['LABELS'] = {
 };
 
 export const EN_LINES: LineTables = {
+  SITE_NAME: 'Lapiko',
   BUTTONS: {
     play: 'Play!', next: 'Next', again: 'Again', listen: 'Listen', map: 'Map', stickers: 'Stickers',
     done: 'Done', help: 'Help me', same: 'The same', pour: 'Pour!', pack: 'Pack', close: 'Close',

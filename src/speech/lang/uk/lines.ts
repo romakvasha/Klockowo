@@ -61,6 +61,7 @@ const LABELS: LineTables['LABELS'] = {
 };
 
 export const UK_LINES: LineTables = {
+  SITE_NAME: 'Лапіко',
   BUTTONS: {
     play: 'Грай!', next: 'Далі', again: 'Ще раз', listen: 'Послухай', map: 'Мапа', stickers: 'Наліпки',
     done: 'Готово', help: 'Допоможи мені', same: 'Порівну', pour: 'Висип!', pack: 'Запакуй', close: 'Закрий',

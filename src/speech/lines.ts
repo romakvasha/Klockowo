@@ -8,8 +8,9 @@ import { DZIESIATKA, JEDNOSC } from './nouns';
 import { DIGIT_INSTRUMENTAL, numberGenitive, numberWords, plNumberWords } from './numberWords';
 import { isAre, quantity, times } from './plural';
 
-/** Назва гри: на логотипі — кирилицею в усіх мовах; у польських і англійських реченнях — «Lapiko» (parent/text.ts). До 2026-12-27 гра звалась Klockowo. */
-export const SITE_NAME = 'Лапіко';
+/** Назва гри — мовою гри: українською «Лапіко», решта «Lapiko». Із неї складено логотип (ui/logoLetters.ts), нею підписано вкладку й іконку (app/pageName.ts).
+ *  До 2026-12-27 гра звалась Klockowo. */
+const PL_SITE_NAME = 'Lapiko';
 
 // ---------- Інші мови (speech/language.ts) ----------
 // Польські таблиці нижче — PL_*; експортовані імена (BUTTONS, LABELS…) — живі прив'язки ES-модуля на таблиці поточної мови, тож компоненти
@@ -357,6 +358,7 @@ export const PARENT = {
 } as const;
 
 // ---------- Таблиці поточної мови ----------
+export let SITE_NAME: string = PL_SITE_NAME;
 export let BUTTONS: Strings<typeof PL_BUTTONS> = PL_BUTTONS;
 export let LABELS: Strings<typeof PL_LABELS> = PL_LABELS;
 export let ISLAND_STATE_LABELS: Strings<typeof PL_ISLAND_STATE_LABELS> = PL_ISLAND_STATE_LABELS;
@@ -391,6 +393,7 @@ export let BUILDING_NAMES: Readonly<Record<WorldKey, string>> = PL_BUILDING_NAME
 
 /** Усі таблиці однієї мови: польська — PL_LINES, інші — speech/lang/*. */
 export interface LineTables {
+  SITE_NAME: string;
   BUTTONS: typeof BUTTONS;
   LABELS: typeof LABELS;
   ISLAND_STATE_LABELS: typeof ISLAND_STATE_LABELS;
@@ -419,6 +422,7 @@ export interface LineTables {
 }
 
 export const PL_LINES: LineTables = {
+  SITE_NAME: PL_SITE_NAME,
   BUTTONS: PL_BUTTONS,
   LABELS: PL_LABELS,
   ISLAND_STATE_LABELS: PL_ISLAND_STATE_LABELS,
@@ -449,7 +453,7 @@ export const PL_LINES: LineTables = {
 /** Перемикає живі прив'язки на таблиці мови. Викликає лише speech/language.ts. */
 export function setLineTables(t: LineTables): void {
   ({
-    BUTTONS, LABELS, ISLAND_STATE_LABELS, PARENT_GEAR_LABEL, TILE_STATE_LABELS, PROFILE_NO_NAME, WORLD_NAMES, CHARACTER_NAMES, GAME_TITLES, PUPS,
+    SITE_NAME, BUTTONS, LABELS, ISLAND_STATE_LABELS, PARENT_GEAR_LABEL, TILE_STATE_LABELS, PROFILE_NO_NAME, WORLD_NAMES, CHARACTER_NAMES, GAME_TITLES, PUPS,
     START_LINES, MISSION_LINES, PRAISE, FEEDBACK_LINES, LEVEL_LINES, NODE_LABELS, CHEST_LABELS, WORLD_INTROS, SESSION_LINES, ERROR_LINES, GAME_PROMPTS,
     PLAYGROUND, ALBUM, VEHICLE_NAMES, BUILDING_NAMES,
   } = t);
