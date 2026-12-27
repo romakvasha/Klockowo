@@ -42,7 +42,7 @@ const sections = SETS.map((s, i) => {
 
 const nav = SETS.map((s) => `<a href="#set-${s.key}">${esc(s.title)} <span data-nav="${s.key}"></span></a>`).join('');
 
-const html = `<title>Пакет картинок Klockowo</title>
+const html = `<title>Пакет картинок «Лапіко»</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&family=Rubik:wght@500;700&display=swap">
@@ -50,7 +50,7 @@ const html = `<title>Пакет картинок Klockowo</title>
 ${read('page.css')}</style>
 <main class="wrap">
 <header class="top">
-<h1>Пакет картинок Klockowo</h1>
+<h1>Пакет картинок «Лапіко»</h1>
 <p class="total"><b id="done">0</b> з ${ASSETS.length} готово <span id="usage"></span></p>
 <p class="mode" id="mode">Перевіряю, чи можна додавати картинки просто тут…</p>
 </header>

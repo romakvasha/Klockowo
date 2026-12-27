@@ -7,7 +7,7 @@ import styles from './Dev.module.css';
 export function DevIndex() {
   return (
     <main className={styles.page}>
-      <h1 className={styles.h1}>Klockowo · dev</h1>
+      <h1 className={styles.h1}>Лапіко · dev</h1>
 
       <h2 className={styles.h2}>Dev-сторінки</h2>
       <ul className={styles.list}>

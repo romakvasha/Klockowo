@@ -1,5 +1,5 @@
 // Проба голосу: node tools/voice/sample.mjs [--voices ID1,ID2] [--langs pl,uk,en] [--models eleven_v4,eleven_multilingual_v2] [--dry]
-// Озвучує справжні репліки Klockowo (samplePhrases.mjs) кожним голосом і моделлю, кладе mp3 у voice-samples/ (не комітиться) і робить
+// Озвучує справжні репліки гри (samplePhrases.mjs) кожним голосом і моделлю, кладе mp3 у voice-samples/ (не комітиться) і робить
 // voice-samples/index.html — відкрийте його в браузері й порівняйте голоси: репліки й лічба. --dry лише рахує кредити.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { apiKey, listVoices, loadConfig, ROOT, synthesize } from './eleven.mjs';
@@ -70,12 +70,12 @@ for (const { lang, voice, model } of plan) {
 }
 
 const html = `<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klockowo — проба голосу</title>
+<title>Лапіко — проба голосу</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;margin:24px;max-width:960px;color:#2d2a4a;background:#fff7e8}h2{margin-top:32px}
 .item{background:#fff;border-radius:12px;padding:12px 16px;margin:8px 0;box-shadow:0 1px 3px #0002}.label{font-weight:600;margin-bottom:6px}
 button{font:inherit;padding:6px 14px;margin:4px 8px 4px 0;border-radius:999px;border:2px solid #d9661c;background:#ff8a3d;color:#fff;cursor:pointer}
 label{margin-left:8px}</style>
-<h1>Klockowo — проба голосу</h1>
+<h1>Лапіко — проба голосу</h1>
 <p>Кожна репліка — одним файлом, як у грі; «лічба по одному» — числа окремими файлами з паузою.</p>
 ${sections.map((sec) => `<h2>${esc(sec.title)}</h2>${sec.items.map((it) => `<div class="item"><div class="label">${esc(it.label)}</div>
 ${it.whole ? `<button data-seq='${JSON.stringify([it.whole])}'>▶ слухати</button>` : ''}

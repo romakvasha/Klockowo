@@ -114,7 +114,7 @@ const PL: PanelText = {
     export: 'Eksportuj postępy', import: 'Importuj postępy', clear: 'Wyczyść postępy', importNew: 'Jako nowy profil', importReplace: 'Zamiast postępów tego profilu', pasteHere: 'Wklej tu zawartość pliku kopii',
     done: 'Gotowe', cancel: 'Anuluj', confirmYes: 'Tak, usuń',
     errors: {
-      'not-json': 'To nie jest plik JSON.', 'not-klockowo': 'To nie jest plik Klockowo.', 'unsupported-version': 'Plik pochodzi z nowszej wersji aplikacji.', invalid: 'Plik jest uszkodzony.',
+      'not-json': 'To nie jest plik JSON.', 'not-ours': 'To nie jest plik gry Lapiko.', 'unsupported-version': 'Plik pochodzi z nowszej wersji aplikacji.', invalid: 'Plik jest uszkodzony.',
       'too-many-profiles': 'Są już 4 profile.', 'no-profile': 'Brak profilu do zastąpienia.',
     },
     confirm: (name) => `Usunąć wszystkie postępy profilu „${name}”? Tego nie da się cofnąć.`,
@@ -165,7 +165,7 @@ const UK: PanelText = {
     export: 'Експортувати прогрес', import: 'Імпортувати прогрес', clear: 'Очистити прогрес', importNew: 'Як новий профіль', importReplace: 'Замість прогресу цього профілю', pasteHere: 'Вставте сюди вміст файлу копії',
     done: 'Готово', cancel: 'Скасувати', confirmYes: 'Так, видалити',
     errors: {
-      'not-json': 'Це не файл JSON.', 'not-klockowo': 'Це не файл Klockowo.', 'unsupported-version': 'Файл зроблено новішою версією застосунку.', invalid: 'Файл пошкоджено.',
+      'not-json': 'Це не файл JSON.', 'not-ours': 'Це не файл гри «Лапіко».', 'unsupported-version': 'Файл зроблено новішою версією застосунку.', invalid: 'Файл пошкоджено.',
       'too-many-profiles': 'Уже 4 профілі.', 'no-profile': 'Немає профілю, який можна замінити.',
     },
     confirm: (name) => `Видалити весь прогрес профілю «${name}»? Цю дію не можна скасувати.`,
@@ -216,7 +216,7 @@ const EN: PanelText = {
     export: 'Export progress', import: 'Import progress', clear: 'Clear progress', importNew: 'As a new profile', importReplace: 'Instead of this profile’s progress',
     pasteHere: 'Paste the backup file contents here', done: 'Done', cancel: 'Cancel', confirmYes: 'Yes, delete',
     errors: {
-      'not-json': 'This is not a JSON file.', 'not-klockowo': 'This is not a Klockowo file.', 'unsupported-version': 'The file comes from a newer version of the app.', invalid: 'The file is damaged.',
+      'not-json': 'This is not a JSON file.', 'not-ours': 'This is not a Lapiko file.', 'unsupported-version': 'The file comes from a newer version of the app.', invalid: 'The file is damaged.',
       'too-many-profiles': 'There are already 4 profiles.', 'no-profile': 'There is no profile to replace.',
     },
     confirm: (name) => `Delete all progress of the profile “${name}”? This cannot be undone.`,

@@ -11,7 +11,7 @@
 }
 
 .logo {
-  width: min(520px, 78vw, 90vh);
+  width: min(440px, 78vw, 70vh);
 }
 
 .builder {
@@ -61,7 +61,7 @@
   }
 
   .logo {
-    width: 58vh;
+    width: 48vh;
   }
 
   .tower {

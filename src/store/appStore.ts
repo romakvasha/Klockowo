@@ -13,6 +13,7 @@ import { normalizeData, normalizeProfile, normalizeSettings } from './normalize'
 import { addPlayTime, addRetry, celebrateWorld, clearRun, completeLevel, dayKey, recordAnswer, removeRetry, saveRun, type LevelSummary } from './progress';
 import { MAX_PROFILES, type AnswerEntry, type AppData, type LevelRun, type Profile, type ProfileProgress, type Settings } from './types';
 
+/** Ключ у localStorage — стара назва гри. Не міняти: під ним лежить прогрес дітей (так само «klockowo.session» і кеші «klockowo-voice», «klockowo-world»). */
 export const STORAGE_KEY = 'klockowo';
 
 export interface ProfileInput {

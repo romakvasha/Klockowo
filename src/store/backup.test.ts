@@ -35,10 +35,10 @@ describe('копія прогресу (JSON)', () => {
   it('не JSON, не наш файл, чужий вид — зрозумілі помилки', () => {
     expect(parseBackup('це не json')).toEqual({ ok: false, error: 'not-json' });
     expect(parseBackup('')).toEqual({ ok: false, error: 'not-json' });
-    expect(parseBackup('[1,2]')).toEqual({ ok: false, error: 'not-klockowo' });
-    expect(parseBackup('"x"')).toEqual({ ok: false, error: 'not-klockowo' });
-    expect(parseBackup(JSON.stringify({ app: 'other', kind: BACKUP_KIND }))).toEqual({ ok: false, error: 'not-klockowo' });
-    expect(parseBackup(JSON.stringify({ app: BACKUP_APP, kind: 'settings' }))).toEqual({ ok: false, error: 'not-klockowo' });
+    expect(parseBackup('[1,2]')).toEqual({ ok: false, error: 'not-ours' });
+    expect(parseBackup('"x"')).toEqual({ ok: false, error: 'not-ours' });
+    expect(parseBackup(JSON.stringify({ app: 'other', kind: BACKUP_KIND }))).toEqual({ ok: false, error: 'not-ours' });
+    expect(parseBackup(JSON.stringify({ app: BACKUP_APP, kind: 'settings' }))).toEqual({ ok: false, error: 'not-ours' });
   });
 
   it('версія з майбутнього — не імпортуємо (щоб не зіпсувати); без версії чи профілю — invalid', () => {

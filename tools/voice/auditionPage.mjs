@@ -16,7 +16,7 @@ export function auditionPage(data, player) {
     <div>${button('Б: вирізано з інших речень гри', p.b)}${p.b ? vote(`Б: ${p.title}`) : ''}</div>
     ${p.now ? `<div>${button('як гра каже зараз', p.now.play, `«${p.now.says}»`)}</div>` : ''}</li>`).join('\n');
   return `<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klockowo — проба голосу (${data.lang})</title>
+<title>Лапіко — проба голосу (${data.lang})</title>
 <style>${STYLE}</style>
 <h1>Проба голосу — ${data.lang === 'pl' ? 'польська' : 'українська'}</h1>
 <p>Послухайте й позначте — кілька хвилин; можна оцінити й не все. Унизу натисніть «Скласти відповідь» і вставте текст у чат. Не чути? Додайте гучність; на iPhone ще вимкніть беззвучний режим.</p>

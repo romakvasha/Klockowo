@@ -3,13 +3,14 @@
 <title>icon</title>
 <style>
   html, body { margin: 0; height: 100%; background: #FFF7E8; }
-  body { display: grid; place-items: center; color: #FF8A3D; }
-  #logo svg { display: block; height: var(--h, 72vh); width: auto; }
+  body { display: grid; place-items: center; }
+  #logo svg { display: block; height: var(--h, 78vh); width: auto; }
 </style>
 <body><div id="logo"></div>
 <script>
-  // ?pad=0.72 — висота логотипа як частка квадрата (maskable: 0.56, звичайна: 0.72); логотип — K з кубиків із favicon.svg кольору #FF8A3D
-  const pad = new URLSearchParams(location.search).get('pad') || '0.72';
+  // Іконки public/icons/*.png: кубик «Л» із favicon.svg на кремовому тлі. ?pad=0.78 — розмір кубика як частка квадрата (maskable: 0.6, звичайна: 0.78).
+  //   node tools/shot.mjs --url="http://localhost:5173/tools/icon.html?pad=0.78" --w=512 --h=512 --out=public/icons/icon-512.png
+  const pad = new URLSearchParams(location.search).get('pad') || '0.78';
   document.documentElement.style.setProperty('--h', Number(pad) * 100 + 'vh');
   fetch('/favicon.svg').then((r) => r.text()).then((t) => { document.getElementById('logo').innerHTML = t; });
 </script></body>

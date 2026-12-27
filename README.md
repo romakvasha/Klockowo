@@ -1,4 +1,4 @@
-# Klockowo
+# Лапіко (Lapiko)
 
 **Play it online: <https://klockowo.vercel.app>** (works offline after the first visit and can be added to a phone's home screen)
 

@@ -5,15 +5,15 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    // Офлайн і встановлення на телефон (M24): service worker кешує всю збірку (код, шрифти, картинки), записаний голос — поступово (V5), маніфест додає іконку «Klockowo» на екран. У тестах плагін не потрібен.
+    // Офлайн і встановлення на телефон (M24): service worker кешує всю збірку (код, шрифти, картинки), записаний голос — поступово (V5), маніфест додає іконку «Лапіко» на екран. У тестах плагін не потрібен.
     mode !== 'test' &&
       VitePWA({
         registerType: 'prompt', // нову версію вмикаємо самі — лише на Ładowanie і Start (app/registerOffline.ts)
         injectRegister: false, // реєструємо самі в main.tsx — лише в production
         includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
         manifest: {
-          name: 'Klockowo',
-          short_name: 'Klockowo',
+          name: 'Лапіко',
+          short_name: 'Лапіко',
           description: 'Zabawa w liczenie do stu z blokowym pieskiem Kubikiem.',
           lang: 'pl',
           start_url: './',

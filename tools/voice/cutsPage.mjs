@@ -53,7 +53,7 @@ try {
   const name = lang === 'pl' ? 'польська' : 'українська';
   const out = `voice-samples/cuts-${lang}.html`;
   writeFileSync(`${ROOT}${out}`, `<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klockowo — речення з вирізок (${name})</title><style>${STYLE}</style>
+<title>Лапіко — речення з вирізок (${name})</title><style>${STYLE}</style>
 <h1>Речення з вирізок — ${name}</h1>
 <p>${chosen.length} випадкових речень із ${composed.length}, які гра тепер складає з уже записаних. Чи звучать вони як одне речення? Позначте, унизу натисніть «Скласти відповідь» і вставте текст у чат. Не чути — додайте гучність; на iPhone ще вимкніть беззвучний режим.</p>
 <ol>${cards.join('\n')}</ol>

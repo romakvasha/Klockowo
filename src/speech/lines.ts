@@ -8,7 +8,8 @@ import { DZIESIATKA, JEDNOSC } from './nouns';
 import { DIGIT_INSTRUMENTAL, numberGenitive, numberWords, plNumberWords } from './numberWords';
 import { isAre, quantity, times } from './plural';
 
-export const SITE_NAME = 'Klockowo';
+/** Назва гри: на логотипі — кирилицею в усіх мовах; у польських і англійських реченнях — «Lapiko» (parent/text.ts). До 2026-12-27 гра звалась Klockowo. */
+export const SITE_NAME = 'Лапіко';
 
 // ---------- Інші мови (speech/language.ts) ----------
 // Польські таблиці нижче — PL_*; експортовані імена (BUTTONS, LABELS…) — живі прив'язки ES-модуля на таблиці поточної мови, тож компоненти

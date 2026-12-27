@@ -5,7 +5,7 @@ import styles from './Data.module.css';
 
 const ERRORS: Record<string, string> = {
   'not-json': 'це не JSON',
-  'not-klockowo': 'це не файл Klockowo',
+  'not-ours': 'це не файл гри',
   'unsupported-version': 'файл зроблено новішою версією застосунку',
   invalid: 'файл пошкоджений',
   'too-many-profiles': 'уже 4 профілі — місця немає',

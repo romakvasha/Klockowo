@@ -2,6 +2,7 @@
 import { SCHEMA_VERSION, migratePersisted } from './migrate';
 import type { Profile, ProfileProgress } from './types';
 
+/** Позначка «це файл нашої гри» — стара назва. Не міняти: інакше гра не прийме копій, зроблених раніше. */
 export const BACKUP_APP = 'klockowo';
 export const BACKUP_KIND = 'profile-progress';
 
@@ -23,7 +24,7 @@ export function serializeBackup(file: BackupFile): string {
 }
 
 /** Чому файл не прийнято: не JSON; не наш файл; зроблено новішою версією; порожній чи зіпсований вміст. */
-export type BackupError = 'not-json' | 'not-klockowo' | 'unsupported-version' | 'invalid';
+export type BackupError = 'not-json' | 'not-ours' | 'unsupported-version' | 'invalid';
 
 export type ParsedBackup = { ok: true; profile: Profile; progress: ProfileProgress } | { ok: false; error: BackupError };
 
@@ -35,9 +36,9 @@ export function parseBackup(text: string): ParsedBackup {
   } catch {
     return { ok: false, error: 'not-json' };
   }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ok: false, error: 'not-klockowo' };
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ok: false, error: 'not-ours' };
   const file = raw as Record<string, unknown>;
-  if (file.app !== BACKUP_APP || file.kind !== BACKUP_KIND) return { ok: false, error: 'not-klockowo' };
+  if (file.app !== BACKUP_APP || file.kind !== BACKUP_KIND) return { ok: false, error: 'not-ours' };
   const version = file.schemaVersion;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return { ok: false, error: 'invalid' };
   if (version > SCHEMA_VERSION) return { ok: false, error: 'unsupported-version' };

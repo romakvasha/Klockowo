@@ -56,7 +56,7 @@ export function TokensPage() {
       ))}
 
       <h2 className={styles.h2}>Шрифти</h2>
-      <p className={`${styles.sample} ${styles.display}`}>Klockowo — Fredoka 700</p>
+      <p className={`${styles.sample} ${styles.display}`}>Lapiko — Fredoka 700</p>
       <p className={styles.sample}>Nunito 700: Łąka, Gęś, Ćma, Śliwka, Źrebię, Żaba — Ąą Ćć Ęę Łł Ńń Óó Śś Źź Żż</p>
       <p className={styles.sample} style={{ fontWeight: 600 }}>
         Nunito 600 (cyrillic): Українська — Їжак, Єнот, Ґудзик, Щука

@@ -44,7 +44,7 @@ const sections = SETS.map((s) => {
 
 const html = `<!doctype html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Галерея картинок Klockowo</title>
+<title>Галерея картинок «Лапіко»</title>
 <style>
 :root{--ink:#1f2433;--mute:#667;--line:#dde3ee;--paper:#f4f6fb;--card:#fff;--redo:#c2410c;--check:#a16207}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
@@ -66,7 +66,7 @@ body.only-marked .card:not(.flag-redo):not(.flag-check):not(.marked){display:non
 @media (max-width:520px){header{position:static}section{scroll-margin-top:0}.grid{grid-template-columns:repeat(2,1fr)}.card.scene{grid-column:span 2}}
 </style></head>
 <body data-bg="checker">
-<header><h1>Галерея картинок Klockowo</h1>
+<header><h1>Галерея картинок «Лапіко»</h1>
 <p>${total} з ${ASSETS.length} · ${(bytes / 1048576).toFixed(1)} МБ · позначок перевірки: ${marks.redo} перегенерувати, ${marks.check} глянути</p>
 <div class="tools">
 <button data-bg="checker" aria-pressed="true">Шахівка</button><button data-bg="dark">Темне</button><button data-bg="sky">Небо</button><button data-bg="grass">Трава</button>

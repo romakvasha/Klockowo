@@ -22,7 +22,7 @@ class Boundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Klockowo: екран упав', error, info.componentStack);
+    console.error('Лапіко: екран упав', error, info.componentStack);
   }
 
   componentDidUpdate(prev: Props): void {

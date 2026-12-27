@@ -212,7 +212,7 @@ describe('експорт і імпорт', () => {
     expect(store.getState().importProfile(valid, { type: 'new' })).toEqual({ ok: false, error: 'too-many-profiles' });
     expect(store.getState().importProfile(valid, { type: 'replace', profileId: 'ghost' })).toEqual({ ok: false, error: 'no-profile' });
     expect(store.getState().importProfile('сміття', { type: 'new' })).toEqual({ ok: false, error: 'not-json' });
-    expect(store.getState().importProfile('{"app":"other"}', { type: 'new' })).toEqual({ ok: false, error: 'not-klockowo' });
+    expect(store.getState().importProfile('{"app":"other"}', { type: 'new' })).toEqual({ ok: false, error: 'not-ours' });
     expect(store.getState().exportProfile('ghost')).toBeNull();
     expect(store.getState().profiles).toHaveLength(MAX_PROFILES);
   });
