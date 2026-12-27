@@ -17,7 +17,7 @@ export interface SongFile {
 }
 
 const POLISH: SongFile = { file: 'audio/song/kubik-liczy-do-dziesieciu.mp3', bytes: 3_618_073 };
-const UKRAINIAN: SongFile = { file: 'audio/song/kubik-lichyt-do-desiaty.m4a', bytes: 3_633_547 };
+const UKRAINIAN: SongFile = { file: 'audio/song/kubik-lichyt-do-desiaty-2.m4a', bytes: 3_633_547 };
 
 /** Пісенька мовою гри. Англійською її не записано — звучить польська. */
 export const songFor = (lang: Lang): SongFile => (lang === 'uk' ? UKRAINIAN : POLISH);
