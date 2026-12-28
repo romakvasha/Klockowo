@@ -26,6 +26,8 @@ export interface AnswerPadProps {
   /** Завдання коротко («3 + 2») — на записці, й повністю — голосом. */
   task: ReactNode;
   prompt: string;
+  /** Завдання вже договорило «Napisz odpowiedź.»: дошка відкривається мовчки. */
+  told: boolean;
   /** Назад до завдання, нічого не написавши. */
   onBack: () => void;
   /** Прочитано цифру. Чи правильна це відповідь, перевіряє завдання. */
@@ -36,10 +38,10 @@ export interface AnswerPadProps {
 
 /** «Napisz odpowiedź»: порожня дошка замість плиток — для цифри, яку дитина вже пише без підказки. Яка цифра правильна, на дошці ніде не видно;
  *  нерозбірливе й дзеркальне — не помилка в завданні. */
-export function AnswerPad({ world, filled, plan, runner, task, prompt, onBack, onAnswer, onUnread }: AnswerPadProps) {
+export function AnswerPad({ world, filled, plan, runner, task, prompt, told, onBack, onAnswer, onUnread }: AnswerPadProps) {
   const writer = useWriter(plan, runner);
   const { run, setMood, mirrored } = writer;
-  const [listenPulse, setListenPulse] = useState(false);
+  const [listenPulse, setListenPulse] = useState(told);
   const unread = useRef(0);
 
   const instruct = (again: boolean) =>
@@ -54,7 +56,8 @@ export function AnswerPad({ world, filled, plan, runner, task, prompt, onBack, o
     });
 
   useEffect(() => {
-    instruct(false);
+    if (told) setMood('idle');
+    else instruct(false);
     // раз, коли дошка відкрилась; далі повторює «Posłuchaj»
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

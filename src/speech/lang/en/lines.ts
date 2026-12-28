@@ -63,6 +63,7 @@ const LABELS: LineTables['LABELS'] = {
   writeInk: 'Another paint',
   writeWipe: 'Eraser',
   writeAnswer: 'place for the answer',
+  writeBack: 'Back',
   song: 'Kubik counts to ten',
 };
 
@@ -71,7 +72,6 @@ export const EN_LINES: LineTables = {
   BUTTONS: {
     play: 'Play!', next: 'Next', again: 'Again', listen: 'Listen', map: 'Map', stickers: 'Stickers',
     done: 'Done', help: 'Help me', same: 'The same', pour: 'Pour!', pack: 'Pack', close: 'Close',
-    back: 'Back',
   },
   LABELS,
   ISLAND_STATE_LABELS: { locked: 'locked', completed: 'completed', current: 'we are here' },

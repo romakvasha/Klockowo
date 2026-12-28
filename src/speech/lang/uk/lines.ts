@@ -63,6 +63,7 @@ const LABELS: LineTables['LABELS'] = {
   writeInk: 'Інша фарба',
   writeWipe: 'Гумка',
   writeAnswer: 'місце для відповіді',
+  writeBack: 'Назад',
   song: 'Кубик лічить до десяти',
 };
 
@@ -71,7 +72,6 @@ export const UK_LINES: LineTables = {
   BUTTONS: {
     play: 'Грай!', next: 'Далі', again: 'Ще раз', listen: 'Послухай', map: 'Мапа', stickers: 'Наліпки',
     done: 'Готово', help: 'Допоможи мені', same: 'Порівну', pour: 'Висип!', pack: 'Запакуй', close: 'Закрий',
-    back: 'Назад',
   },
   LABELS,
   ISLAND_STATE_LABELS: { locked: 'зачинено', completed: 'пройдено', current: 'ми тут' },

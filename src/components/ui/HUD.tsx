@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BUTTONS } from '../../speech/lines';
+import { BUTTONS, LABELS } from '../../speech/lines';
 import type { WorldKey } from '../../speech/nouns';
 import { cssVars, cx } from './cx';
 import { IconButton } from './IconButton';
@@ -30,7 +30,7 @@ export interface HudProps {
 export function HUD({ world, filled, total, arriving, leave = 'map', onMap, onListen, listenPulse, stripExtra, className }: HudProps) {
   return (
     <header className={cx(styles.hud, className)} style={cssVars({ '--hud-strip-bg': `var(--kl-${world}-100)` })}>
-      <IconButton className={styles.map} icon={leave === 'map' ? 'home' : 'back'} label={leave === 'map' ? BUTTONS.map : BUTTONS.back} onClick={onMap} />
+      <IconButton className={styles.map} icon={leave === 'map' ? 'home' : 'back'} label={leave === 'map' ? BUTTONS.map : LABELS.writeBack} onClick={onMap} />
       <ProgressBones className={styles.bones} filled={filled} total={total} arriving={arriving} />
       <IconButton className={styles.listen} icon="speaker" label={BUTTONS.listen} pulse={listenPulse} onClick={onListen} />
       <div className={styles.extra}>{stripExtra}</div>

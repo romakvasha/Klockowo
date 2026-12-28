@@ -74,6 +74,8 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
   const [pad, setPad] = useState(false);
   const [drawing, setDrawing] = useState<readonly Line[]>([]);
   const slate = writes && !unread && !state.together;
+  /** «Napisz odpowiedź.» уже прозвучало до кінця. */
+  const told = useRef(false);
   const slateRef = useRef(slate);
   slateRef.current = slate;
 
@@ -95,7 +97,10 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
         setAssist(NO_ASSIST);
         show.current = 'over';
       }
-      if (slateRef.current) await say(WRITE_LINES.answer);
+      if (slateRef.current) {
+        await say(WRITE_LINES.answer);
+        told.current = true;
+      }
       setMood('idle');
       setListenPulse(true);
     });
@@ -299,6 +304,7 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
             runner={runner}
             task={def.bubble(instance)}
             prompt={def.prompt(instance)}
+            told={told.current}
             onBack={() => {
               setPad(false);
               cutInstruction();

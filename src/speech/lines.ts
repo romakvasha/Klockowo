@@ -31,7 +31,6 @@ export function setLineTemplates(next: LineTemplates | null): void {
 const PL_BUTTONS = {
   play: 'Graj!', next: 'Dalej', again: 'Jeszcze raz', listen: 'Posłuchaj', map: 'Mapa', stickers: 'Naklejki',
   done: 'Gotowe', help: 'Pomóż mi', same: 'Tyle samo', pour: 'Wsyp!', pack: 'Zapakuj', close: 'Zamknij',
-  back: 'Wróć', // з дошки «Napisz odpowiedź» назад до завдання [do sprawdzenia]
 } as const;
 
 const PL_LABELS = {
@@ -95,6 +94,7 @@ const PL_LABELS = {
   writeInk: 'Inna farba', // кнопка: фарба → цеглинки → крейда → лапки
   writeWipe: 'Gumka', // стерти написане від руки
   writeAnswer: 'miejsce na odpowiedź', // дощечка замість плиток
+  writeBack: 'Wróć', // з дошки «Napisz odpowiedź» назад до завдання
   song: 'Kubik liczy do dziesięciu', // пісенька на «Czas na przerwę!» (слова — docs/SONG.md): смужка і ▶
 } as const;
 

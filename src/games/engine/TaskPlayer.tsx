@@ -72,7 +72,7 @@ export function TaskPlayer({ planned, onSolved, ...rest }: TaskPlayerProps) {
   const [board, setBoard] = useState<{ help: WriteHelp; advance: () => void } | null>(null);
   if (!planned.def) return <PlaceholderTaskView {...rest} onSolved={onSolved} task={planned.instance as PlaceholderTask} />;
   if (board && plan) {
-    return <WriteStep world={rest.level.world} filled={rest.filled + 1} plan={{ ...plan, help: board.help }} onMap={rest.onMap} onDone={board.advance} />;
+    return <WriteStep world={rest.level.world} filled={rest.filled + 1} plan={{ ...plan, help: board.help, demo: plan.demo || board.help !== plan.help }} onMap={rest.onMap} onDone={board.advance} />;
   }
   const solved: PlayTaskProps['onSolved'] = (result, write) => {
     const advance = onSolved(result);

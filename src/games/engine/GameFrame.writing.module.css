@@ -63,10 +63,23 @@
       'hud board guide tray'
       'hud board check tray';
     grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(var(--bubble-room, 150px), auto) auto;
   }
 
   .tray {
     align-self: center;
+  }
+}
+
+/* місце під бульбашку є завжди (її найменша ширина × zoom із MascotStage): з'явиться «спробуй ще» — дошка під пальцем не зсунеться */
+@media (max-height: 379px) and (orientation: landscape) {
+  .game {
+    --bubble-room: 128px;
+  }
+}
+
+@media (max-height: 330px) and (orientation: landscape) {
+  .game {
+    --bubble-room: 105px;
   }
 }
