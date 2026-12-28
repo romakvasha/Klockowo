@@ -9,6 +9,8 @@ import { GameScreen } from '../screens/GameScreen';
 import { LevelComplete } from '../screens/LevelComplete';
 import { Loading } from '../screens/Loading';
 import { Mission } from '../screens/Mission';
+import { MyDigit } from '../screens/MyDigit';
+import { MyDigits } from '../screens/MyDigits';
 import { ParentGateScreen } from '../screens/ParentGateScreen';
 import { ParentZone } from '../screens/ParentZone';
 import { Playground } from '../screens/Playground';
@@ -32,6 +34,8 @@ const COMPONENTS: Record<ScreenId, ComponentType> = {
   'world-complete': WorldComplete,
   album: StickerAlbum,
   badges: Badges,
+  'my-digits': MyDigits,
+  digit: MyDigit,
   break: BreakTime,
   'end-of-day': EndOfDay,
   playground: Playground,

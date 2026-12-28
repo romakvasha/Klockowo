@@ -20,6 +20,8 @@ export interface DigitRecord {
   times: number;
   /** Останні власні (не по готовій доріжці), найновіша — в кінці. */
   samples: DigitSample[];
+  /** Найгарніша на думку дитини (альбом «Moje cyfry»): лишається, хоч скільки пиши далі. */
+  crown: DigitSample | null;
 }
 
 export interface WritingProgress {
@@ -40,10 +42,16 @@ export const emptyWriting = (): WritingProgress => ({ ink: INKS[0], digits: {}, 
 export const digitCost = ({ digits, last }: WritingProgress, digit: Digit): number => (digits[digit]?.times ?? 0) + (digit === last ? 0.5 : 0);
 
 export function recordWriting(writing: WritingProgress, written: WrittenDigit, day: string): WritingProgress {
-  const old = writing.digits[written.digit] ?? { level: 0, times: 0, samples: [] };
+  const old = writing.digits[written.digit] ?? { level: 0, times: 0, samples: [], crown: null };
   const samples = written.lines.length > 0 ? [...old.samples, { ink: written.ink, day, lines: written.lines }].slice(-MAX_SAMPLES) : old.samples;
-  const record: DigitRecord = { level: levelAfter(old.level, written.started, written.done), times: old.times + 1, samples };
+  const record: DigitRecord = { level: levelAfter(old.level, written.started, written.done), times: old.times + 1, samples, crown: old.crown };
   return { ...writing, digits: { ...writing.digits, [written.digit]: record }, last: written.digit };
+}
+
+/** Дитина вибрала найгарнішу свою цифру; попередня корону віддає. */
+export function crownSample(writing: WritingProgress, digit: Digit, crown: DigitSample): WritingProgress {
+  const record = writing.digits[digit];
+  return record ? { ...writing, digits: { ...writing.digits, [digit]: { ...record, crown } } } : writing;
 }
 
 function normalizeSample(raw: unknown): DigitSample | null {
@@ -71,6 +79,7 @@ export function normalizeWriting(raw: unknown): WritingProgress {
       level: int(record.level, 0, 0, MAX_WRITE_LEVEL) as WriteLevel,
       times,
       samples: list(record.samples).map(normalizeSample).filter((s): s is DigitSample => s !== null).slice(-MAX_SAMPLES),
+      crown: normalizeSample(record.crown),
     };
   }
   return out;

@@ -64,6 +64,8 @@ const LABELS: LineTables['LABELS'] = {
   writeWipe: 'Eraser',
   writeAnswer: 'place for the answer',
   writeBack: 'Back',
+  myDigits: 'My digits',
+  writeMore: 'Write',
   song: 'Kubik counts to ten',
 };
 
@@ -171,6 +173,10 @@ export const EN_LINES: LineTables = {
     tens: 'First the tens, then the ones.',
     pickNumber: 'Then show me which number it is.',
     fine: 'What a lovely number!',
+    mine: 'Here are your digits!',
+    choose: 'Choose a digit and write it.',
+    best: 'Which digit is the loveliest?',
+    crown: 'This digit gets a crown!',
   },
   DIGIT_PRAISE: [
     'What a lovely zero!', 'What a lovely one!', 'What a lovely two!', 'What a lovely three!', 'What a lovely four!',

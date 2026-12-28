@@ -17,8 +17,8 @@ const NOTE_ROOM = 58;
 
 export interface WriteFrameProps {
   world: WorldKey;
-  /** Скільки кісточок уже є. */
-  filled: number;
+  /** Скільки кісточок уже є; null — цифру пишуть з альбому, без завдання. */
+  filled: number | null;
   writer: Writer;
   /** Що каже бульбашка Kubika; коли пишуть вільно, а екран стоїть, внизу тісно від кнопок — тоді це записка на самій дошці. */
   hint: ReactNode;
@@ -74,7 +74,7 @@ export function WriteFrame({ world, filled, writer, hint, listenPulse, onListen,
     >
       {() => (
         <>
-          {children(kind === 'phone' ? BONES_STRIP : note ? NOTE_ROOM : 0)}
+          {children(kind === 'phone' ? (filled === null ? 0 : BONES_STRIP) : note ? NOTE_ROOM : 0)}
           {note && <div className={styles.note} aria-hidden="true">{note}</div>}
         </>
       )}

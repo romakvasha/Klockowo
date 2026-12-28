@@ -4,7 +4,7 @@ import type { WrittenDigit } from '../writing/written';
 import { createAppStore, memoryStorage, STORAGE_KEY } from './appStore';
 import { emptyProgress } from './defaults';
 import { normalizeProgress } from './normalize';
-import { MAX_SAMPLES, digitCost, emptyWriting, normalizeWriting, recordWriting } from './writing';
+import { MAX_SAMPLES, crownSample, digitCost, emptyWriting, normalizeWriting, recordWriting } from './writing';
 
 const DAY = '2026-12-28';
 const seven = (over: Partial<WrittenDigit> = {}): WrittenDigit => ({ digit: 7, started: 'road', done: 'road', ink: 'paint', lines: [], ms: 5000, ...over });
@@ -12,7 +12,7 @@ const seven = (over: Partial<WrittenDigit> = {}): WrittenDigit => ({ digit: 7, s
 describe('написані цифри в прогресі', () => {
   it('рівень цифри росте крок за кроком; по доріжці зразка немає, по крапках — є', () => {
     let writing = recordWriting(emptyWriting(), seven(), DAY);
-    expect(writing.digits[7]).toEqual({ level: 1, times: 1, samples: [] });
+    expect(writing.digits[7]).toEqual({ level: 1, times: 1, samples: [], crown: null });
     writing = recordWriting(writing, seven({ started: 'dots', done: 'dots', ink: 'chalk', lines: pack(PATHS[7]) }), DAY);
     expect(writing.digits[7]).toMatchObject({ level: 2, times: 2, samples: [{ ink: 'chalk', day: DAY }] });
     expect(writing.digits[3]).toBeUndefined();
@@ -59,10 +59,22 @@ describe('збереження', () => {
     const once = normalizeWriting(raw);
     expect(once).toEqual({
       ink: 'paint', last: null,
-      digits: { 1: { level: 3, times: 2, samples: [] }, 7: { level: 2, times: 3, samples: [{ ink: 'paws', day: DAY, lines: [[1, 2, 3, 4], [200, 1, 2, 3]] }] } },
+      digits: { 1: { level: 3, times: 2, samples: [], crown: null }, 7: { level: 2, times: 3, samples: [{ ink: 'paws', day: DAY, lines: [[1, 2, 3, 4], [200, 1, 2, 3]] }], crown: null } },
     });
     expect(normalizeWriting(once)).toEqual(once);
     for (const junk of [undefined, null, 5, 'x', []]) expect(normalizeWriting(junk)).toEqual(emptyWriting());
+  });
+
+  it('корона: збереження до альбому відкривається без неї, а вибрана переживає збереження й нові цифри', () => {
+    const sample = { ink: 'chalk', day: DAY, lines: [[1, 2, 3, 4]] };
+    const old = { ink: 'paint', last: 7, digits: { 7: { level: 2, times: 3, samples: [sample] } } };
+    const writing = normalizeWriting(old);
+    expect(writing.digits[7]).toEqual({ level: 2, times: 3, samples: [sample], crown: null });
+    let crowned = crownSample(writing, 7, writing.digits[7]!.samples[0]!);
+    for (let i = 0; i < MAX_SAMPLES + 1; i++) crowned = recordWriting(crowned, seven({ started: 'dots', done: 'dots', lines: [[i, 0, i, 9]] }), DAY);
+    expect(normalizeWriting(JSON.parse(JSON.stringify(crowned))).digits[7]!.crown).toEqual(sample);
+    expect(crownSample(writing, 3, writing.digits[7]!.samples[0]!)).toBe(writing);
+    expect(normalizeWriting({ ...old, digits: { 7: { ...old.digits[7], crown: { ink: 'x' } } } }).digits[7]!.crown).toBeNull();
   });
 
   it('стор: пише активному гравцеві, переживає перезавантаження й копію', () => {

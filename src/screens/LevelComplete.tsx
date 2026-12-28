@@ -13,6 +13,7 @@ import { sfx } from '../speech/sfx';
 import { useScript } from '../speech/useScript';
 import { useTts } from '../speech/useTts';
 import { selectActiveProfile, selectActiveProgress, useAppStore } from '../store';
+import { crownTurn } from '../writing/album';
 import { BONE_FLIGHT_MS, BONE_STAGGER_MS } from './levelComplete/levelCompleteLayout';
 import { LevelCompleteView } from './levelComplete/LevelCompleteView';
 import { readCompleteState, readDevState, type LevelCompleteState } from './levelComplete/state';
@@ -75,8 +76,10 @@ function LevelCompleteScreen({ level, result }: { level: Level; result: LevelCom
     }
   });
 
-  // «Dalej»: свято світу — передусім; інакше сесія вирішує — «Koniec na dziś» (час вичерпано), «Czas na przerwę!» (середина сесії 15/20 хв, втома) або стежка світу
-  const sessionMinutes = useAppStore((s) => s.settings.sessionMinutes);
+  // «Dalej»: свято світу — передусім; інакше сесія вирішує — «Koniec na dziś» (час вичерпано), «Czas na przerwę!» (середина сесії 15/20 хв, втома) або стежка світу,
+  // а дорогою до неї, коли дитина вже кілька разів написала цифру, — «Która cyfra jest najładniejsza?» (раз на цифру)
+  const { sessionMinutes, handwriting } = useAppStore((s) => s.settings);
+  const digit = handwriting ? crownTurn(progress.writing) : null;
   const next = () => {
     const after = afterLevel(progress, level.id, result.firstTime);
     if (after.screen === 'world-complete') {
@@ -87,6 +90,7 @@ function LevelCompleteScreen({ level, result }: { level: Level; result: LevelCom
     const step = sessionClock.decide(sessionMinutes);
     if (step === 'end') navigate('/end', { replace: true });
     else if (step === 'break') navigate('/break', { state: { next: target } });
+    else if (digit !== null) navigate(`/digits/${digit}`, { state: { next: target } });
     else navigate(target.to, { state: target.state });
   };
 

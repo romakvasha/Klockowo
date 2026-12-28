@@ -45,7 +45,7 @@ export function WritingPage() {
         world={world}
         filled={1}
         plan={plan}
-        onMap={() => window.location.assign('#/dev')}
+        onLeave={() => window.location.assign('#/dev')}
         onDone={() => set({ digit: String((value + 1) % 100) })}
       />
       {params.get('panel') !== '0' && (

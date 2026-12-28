@@ -27,8 +27,8 @@ export interface FrameScene {
 
 export interface GameFrameProps {
   world: WorldKey;
-  /** Скільки з 6 кісточок заповнено (разом із тією, що долітає) і індекс слота, куди долітає. */
-  filled: number;
+  /** Скільки з 6 кісточок заповнено (разом із тією, що долітає; null — без кісточок) і індекс слота, куди долітає. */
+  filled: number | null;
   arriving: number | null;
   /** «Posłuchaj» пульсує один раз, коли голос договорив інструкцію. */
   listenPulse: boolean;

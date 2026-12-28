@@ -1,0 +1,311 @@
+/* «Moje cyfry»: двері в альбомі наліпок, сторінка з десятьма цифрами й сторінка однієї цифри */
+
+/* Аркуш із цифрою */
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--kl-ink);
+  background: var(--kl-surface);
+  border: 3px solid var(--kl-ink);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 var(--kl-neutral-edge);
+}
+
+.card[data-owned='false'] {
+  background: rgba(255, 255, 255, .74);
+  border-style: dashed;
+  border-color: var(--kl-locked-edge);
+  box-shadow: none;
+}
+
+.card[data-crowned='true'] {
+  border-color: #7A4B00;
+  box-shadow: 0 0 0 5px #FFC21A, 0 7px 0 4px #C98700;
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.picture {
+  position: absolute;
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+/* під короною цифра трохи нижча: зубці її не закривають */
+.card[data-crowned='true'] .picture {
+  top: 15%;
+  height: 81%;
+}
+
+/* корона сидить на верхньому краї аркуша */
+.crown {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: clamp(44px, 46%, 84px);
+  height: auto;
+  margin-left: calc(clamp(44px, 46%, 84px) / -2);
+  translate: 0 -58%;
+  filter: drop-shadow(0 3px 3px rgba(60, 30, 0, .35));
+  animation: var(--kl-anim-drop) 520ms var(--kl-ease-out) both;
+}
+
+.empty {
+  width: auto;
+  height: 52%;
+  color: var(--kl-ink-soft);
+  opacity: .45;
+}
+
+.pencil {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 26px;
+  height: 26px;
+  color: var(--kl-ink-soft);
+}
+
+/* Альбом: 3 стовпчики, нуль посередині внизу; коли екран лежить — 5 × 2. Уся десятка видна без гортання */
+.album {
+  box-sizing: border-box;
+  height: var(--kl-vh);
+  min-height: 430px;
+}
+
+.ten {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.6vh, 28px) clamp(12px, 2.4vw, 24px);
+  width: 100%;
+  max-width: calc((var(--kl-vh) - 150px) * .72);
+  min-height: 0;
+  margin: 10px auto 0;
+}
+
+.place {
+  min-width: 0;
+  min-height: 0;
+}
+
+.place[data-digit='0'] {
+  grid-column: 2;
+}
+
+@media (orientation: landscape) {
+  .album {
+    min-height: 300px;
+  }
+
+  .ten {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: calc((var(--kl-vh) - 150px) * 2.3);
+  }
+
+  .place[data-digit='0'] {
+    grid-column: auto;
+  }
+}
+
+/* Одна цифра: зразки посередині, внизу Kubik і «Dalej» чи олівець */
+.digit {
+  --cols: 2;
+  --rows: 1;
+  --gap: 22px;
+  --room-w: calc(var(--kl-vw) - 2 * var(--kl-edge-safe));
+  --room-h: calc(var(--kl-vh) - 2 * var(--kl-edge-safe) - 80px - max(var(--kl-kubik-h), 96px) - 74px);
+  box-sizing: border-box;
+  height: var(--kl-vh);
+  min-height: 300px;
+}
+
+.bar {
+  justify-content: space-between;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  height: 64px;
+  padding: 8px 20px;
+}
+
+.name svg {
+  width: auto;
+  height: 100%;
+}
+
+.choices {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding-top: 18px;
+}
+
+.choices .card {
+  flex: none;
+  width: min(calc((var(--room-w) - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((var(--room-h) - (var(--rows) - 1) * var(--gap)) / var(--rows) * .84), 320px);
+  height: auto;
+  aspect-ratio: .84;
+  animation: var(--kl-anim-pop-in) 350ms var(--kl-ease-pop) both;
+}
+
+.choices .card[data-crowned='true'] .picture {
+  animation: var(--kl-anim-hop) 350ms var(--kl-ease-pop) 2;
+}
+
+.digit:has(.choices[data-count='1']) {
+  --cols: 1;
+}
+
+.digit:has(.choices[data-count='3']),
+.digit:has(.choices[data-count='4']) {
+  --rows: 2;
+}
+
+.digit:has(.choices[data-count='5']) {
+  --rows: 3;
+}
+
+.foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.question {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: 700 38px / 1 var(--kl-font-display);
+}
+
+.question svg {
+  width: 50px;
+  height: auto;
+}
+
+/* вузький телефон на весь екран: бульбашка, Kubik і кнопка — в один ряд */
+@media (max-width: 599px) and (min-height: 800px) and (orientation: portrait) {
+  .foot > :first-child > :last-child {
+    zoom: .72;
+  }
+}
+
+/* низький телефон чи планшет: п'ять зразків — у два ряди */
+@media (max-height: 700px) and (orientation: portrait), (min-width: 600px) and (orientation: portrait) {
+  .digit:has(.choices[data-count='5']) {
+    --cols: 3;
+    --rows: 2;
+  }
+}
+
+@media (orientation: landscape) {
+  .digit:has(.choices[data-count='3']) {
+    --cols: 3;
+    --rows: 1;
+  }
+
+  .digit:has(.choices[data-count='4']) {
+    --cols: 4;
+    --rows: 1;
+  }
+
+  .digit:has(.choices[data-count='5']) {
+    --cols: 5;
+    --rows: 1;
+  }
+}
+
+/* телефон боком: кнопки — стовпчиком ліворуч, Kubik — праворуч, а цифрам — уся висота */
+@media (max-height: 500px) and (orientation: landscape) {
+  .digit {
+    --gap: 18px;
+    --room-w: calc(var(--kl-vw) - 2 * var(--kl-edge-safe) - 80px - 116px - 32px);
+    --room-h: calc(var(--kl-vh) - 2 * var(--kl-edge-safe) - 28px);
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .digit:has(.choices[data-count='4']) {
+    --cols: 2;
+    --rows: 2;
+  }
+
+  .digit:has(.choices[data-count='5']) {
+    --cols: 3;
+    --rows: 2;
+  }
+
+  .bar {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 80px;
+  }
+
+  .name {
+    min-width: 72px;
+    height: 56px;
+    padding: 6px 10px;
+  }
+
+  .foot {
+    flex: none;
+    flex-direction: column;
+    width: 116px;
+  }
+}
+
+/* Двері до альбому — серед наліпок */
+.entry {
+  position: relative;
+  min-height: 132px;
+  padding: 8px;
+  color: var(--kl-ink);
+  border: 3px solid var(--kl-ink);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--kl-neutral-edge);
+  overflow: hidden;
+}
+
+.entryPicture {
+  position: absolute;
+  inset: 8% 6% 24%;
+  width: 88%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.entryPencil {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  width: 34px;
+  height: 34px;
+}

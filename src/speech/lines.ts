@@ -95,6 +95,8 @@ const PL_LABELS = {
   writeWipe: 'Gumka', // стерти написане від руки
   writeAnswer: 'miejsce na odpowiedź', // дощечка замість плиток
   writeBack: 'Wróć', // з дошки «Napisz odpowiedź» назад до завдання
+  myDigits: 'Moje cyfry', // альбом власних цифр
+  writeMore: 'Napisz', // в альбомі: написати цю цифру ще раз
   song: 'Kubik liczy do dziesięciu', // пісенька на «Czas na przerwę!» (слова — docs/SONG.md): смужка і ▶
 } as const;
 
@@ -271,6 +273,11 @@ const PL_WRITE_LINES = {
   tens: 'Najpierw dziesiątki, potem jedności.',
   pickNumber: 'To pokaż, jaka to liczba.',
   fine: 'Jaka piękna liczba!',
+  // альбом «Moje cyfry»: дитина сама вибирає найгарнішу зі своїх цифр
+  mine: 'Oto twoje cyfry!',
+  choose: 'Wybierz cyfrę i napisz ją.',
+  best: 'Która cyfra jest najładniejsza?',
+  crown: 'Ta cyfra dostaje koronę!',
 } as const;
 
 /** Похвала за написану цифру, 0…9 [do sprawdzenia]: слово — назва самої цифри, як її кажуть дітям. */

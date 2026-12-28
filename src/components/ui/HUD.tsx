@@ -9,8 +9,8 @@ import styles from './HUD.module.css';
 export interface HudProps {
   /** Світ задає тло бічної смуги 844×390 (--kl-wN-100). Верхня панель прозора: HUD лежить на тлі сцени (полотно D1). */
   world: WorldKey | 'hub';
-  /** Скільки з 6 кісточок заповнено (разом із тією, що долітає). */
-  filled: number;
+  /** Скільки з 6 кісточок заповнено (разом із тією, що долітає); null — тут кісточок немає (цифра з альбому). */
+  filled: number | null;
   total?: number;
   arriving?: number | null;
   /** Куди веде ліва кнопка: на мапу чи назад до завдання. */
@@ -31,7 +31,7 @@ export function HUD({ world, filled, total, arriving, leave = 'map', onMap, onLi
   return (
     <header className={cx(styles.hud, className)} style={cssVars({ '--hud-strip-bg': `var(--kl-${world}-100)` })}>
       <IconButton className={styles.map} icon={leave === 'map' ? 'home' : 'back'} label={leave === 'map' ? BUTTONS.map : LABELS.writeBack} onClick={onMap} />
-      <ProgressBones className={styles.bones} filled={filled} total={total} arriving={arriving} />
+      {filled !== null && <ProgressBones className={styles.bones} filled={filled} total={total} arriving={arriving} />}
       <IconButton className={styles.listen} icon="speaker" label={BUTTONS.listen} pulse={listenPulse} onClick={onListen} />
       <div className={styles.extra}>{stripExtra}</div>
     </header>

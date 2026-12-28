@@ -26,10 +26,11 @@ const NOTES = 9;
 
 export interface WriteStepProps {
   world: WorldKey;
-  /** Кісточки разом із тією, яку щойно дала відповідь. */
-  filled: number;
+  /** Кісточки разом із тією, яку щойно дала відповідь; null — цифру пишуть з альбому «Moje cyfry». */
+  filled: number | null;
   plan: WritePlan;
-  onMap: () => void;
+  /** Ліва кнопка: з рівня — на мапу, з альбому — назад до нього. */
+  onLeave: () => void;
   /** Усе дописано й похвалено. */
   onDone: () => void;
 }
@@ -38,7 +39,7 @@ export interface WriteStepProps {
  *  далі від місця початку й зовсім сама; двоцифрове — у двох клітинках. По формі й по крапках помилитися не можна: лапка чекає, доки палець
  *  повернеться на шлях. Написане вільно читає упізнавач: що вийшло — лишається, а де ні — допомоги стає більше, і по крапках цифра виходить
  *  завжди. Кісточку вже дано, писання її не забирає. */
-export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps) {
+export function WriteStep({ world, filled, plan, onLeave, onDone }: WriteStepProps) {
   // щойно цифру записано, план у прогресі вже про наступний раз — ця дошка лишається своєю
   const [{ digits, started, demo, calm }] = useState(plan);
   const [helps, setHelps] = useState(() => digits.map(() => plan.help));
@@ -181,8 +182,8 @@ export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps
       hint={help === 'alone' && digits.every((digit) => digit === 0) ? null : <WriteModel digits={digits} help={help} />}
       listenPulse={listenPulse}
       onListen={() => instruct('again', help)}
-      leave="map"
-      onLeave={onMap}
+      leave={filled === null ? 'task' : 'map'}
+      onLeave={onLeave}
       onCheck={isFree(help) ? check : null}
     >
       {(top) => (

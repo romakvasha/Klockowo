@@ -17,6 +17,7 @@ import { currentWorldId } from '../curriculum/progression';
 import { selectActiveProfile, selectActiveProgress, useAppStore } from '../store';
 import { BG_URL } from '../components/map/art';
 import { Backdrop } from '../components/world/Backdrop';
+import { DigitsEntry } from './digits/DigitsEntry';
 import styles from './rewards/Rewards.module.css';
 
 type Tab = WorldKey | 'scene';
@@ -137,7 +138,7 @@ function FreeScene({ animals }: { animals: readonly AnimalId[] }) {
 }
 
 /** Album z naklejkami (BRIEF §6 п.10): сторінка на кожен світ — врятовані тваринки (по одній за рівень), машинка гостя й споруда (після свята світу); порожнє місце — силует зі «?»;
- *  дотик до наліпки — Kubik називає її; вільна сцена для наліпок. Сторінка «Odznaki» — окремо (кнопка зі значком). */
+ *  дотик до наліпки — Kubik називає її; вільна сцена для наліпок. Сторінка «Odznaki» — окремо (кнопка зі значком), «Moje cyfry» — перша картка. */
 export function StickerAlbum() {
   const navigate = useNavigate();
   const profile = useAppStore(selectActiveProfile);
@@ -193,6 +194,7 @@ export function StickerAlbum() {
         )
       ) : (
         <div className={styles.grid} role="list">
+          <DigitsEntry />
           {albumSlots(tab, rewards).map((slot, i) => (
             <div key={i} role="listitem" style={{ display: 'contents' }}>
               <Slot slot={slot} />
