@@ -37,7 +37,10 @@ export interface WriteFrameProps {
  *  а щойно щось намальовано від руки — гумка. */
 export function WriteFrame({ world, filled, writer, hint, listenPulse, onListen, leave, onLeave, onCheck, children }: WriteFrameProps) {
   const speaking = useTts().speaking;
-  const { mood, drawn, phase } = writer;
+  const { mood, drawn, done, phase } = writer;
+  /** Написане від руки й ще не перевірене — в котрійсь клітинці чи вже в усіх. */
+  const some = drawn.some((is, at) => is && !done[at]);
+  const all = some && drawn.every((is, at) => is || done[at]);
   const viewport = useViewport();
   const kind = frameKind(viewport.width, viewport.height);
   const note = onCheck && kind === 'portrait' ? hint : null;
@@ -59,12 +62,12 @@ export function WriteFrame({ world, filled, writer, hint, listenPulse, onListen,
       bubble={note ? null : hint}
       hint={{ visible: false, active: false, onPress: () => undefined }}
       sceneLabel={LABELS.writeBoard}
-      tray={onCheck && drawn ? <WipeButton disabled={phase !== 'write'} onClick={writer.wipe} /> : <InkButton ink={writer.ink} onChange={writer.changeInk} />}
+      tray={onCheck && some ? <WipeButton disabled={phase !== 'write'} onClick={writer.erase} /> : <InkButton ink={writer.ink} onChange={writer.changeInk} />}
       check={
         onCheck && {
-          enabled: drawn && phase === 'write',
+          enabled: all && phase === 'write',
           onPress: () => {
-            if (!writer.board.current?.writing()) onCheck(); // друга рука зачепила кнопку, поки палець ще веде лінію
+            if (!writer.writing()) onCheck(); // друга рука зачепила кнопку, поки палець ще веде лінію
           },
         }
       }

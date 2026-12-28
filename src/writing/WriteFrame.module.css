@@ -2,6 +2,7 @@
 .note {
   --model-h: 34px;
   --model-dot: .72px;
+  --model-zoom: 1;
   position: absolute;
   top: 9px;
   left: 50%;

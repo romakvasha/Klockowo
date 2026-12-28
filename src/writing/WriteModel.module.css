@@ -1,0 +1,45 @@
+/* Зразок: у бульбашці Kubika чи, менший, на записці (WriteFrame) */
+.model {
+  --dot-unit: var(--model-dot, 1px);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.digit {
+  height: var(--model-h, 66px);
+}
+
+/* скільки це: стовпчик — десяток, кубик — одиниця; кольори розрядів, як рамки клітинок. У бульбашці стискаються, щоб її не розпирало */
+.blocks {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  zoom: var(--model-zoom, var(--blocks-fit, 1));
+}
+
+.rod {
+  box-sizing: border-box;
+  width: 9px;
+  height: 40px;
+  background: repeating-linear-gradient(transparent 0 3px, rgba(45, 42, 74, .5) 3px 4px) var(--kl-tens);
+  border: 1.5px solid var(--kl-ink);
+  border-radius: 3px;
+}
+
+.cubes {
+  display: grid;
+  grid-template-columns: repeat(3, 11px);
+  gap: 2px;
+  margin-left: 5px;
+}
+
+.cube {
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  background: var(--kl-ones);
+  border: 1.5px solid var(--kl-ink);
+  border-radius: 3px;
+}

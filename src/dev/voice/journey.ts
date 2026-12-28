@@ -16,11 +16,11 @@ import { OBJECTS } from '../../speech/nouns';
 import { numberWords } from '../../speech/numberWords';
 import { emptyProgress, type ProfileProgress, type ShownTask, type TaskOutcome } from '../../store';
 import { addRetry, completeLevel, recordAnswer, removeRetry } from '../../store/progress';
-import { digitCost, recordWriting } from '../../store/writing';
-import { chooseHelp } from '../../writing/help';
+import { digitCost, recordWriting, type WritingProgress } from '../../store/writing';
 import { INKS } from '../../writing/ink';
-import { howToWrite } from '../../writing/voice';
-import { writesAnswer, type PlannedWriting } from '../../writing/written';
+import type { Digit } from '../../writing/strokes';
+import { howToWrite, whatToWrite, writtenPraise } from '../../writing/voice';
+import { helpFor, writesAnswer, type PlannedWriting } from '../../writing/written';
 
 /** Висловлювання (один tts.speak) → скільки разів почуте. */
 export type Heard = Map<string, number>;
@@ -80,12 +80,15 @@ async function playTask(def: GameDef, inst: TaskBase, index: number, p: number, 
 
 /** Писання цифри (src/writing): відповідь від руки замість плитки або дошка після неї — що і як писати, похвала. */
 function writeDigit(
-  { digit, target }: PlannedWriting, def: GameDef, instance: TaskBase, progress: ProfileProgress, day: string, say: (text: string) => void,
+  planned: PlannedWriting, def: GameDef, instance: TaskBase, progress: ProfileProgress, day: string, say: (text: string) => void,
 ): ProfileProgress {
-  const help = chooseHelp(progress.writing.digits[digit]?.level ?? 0, target);
-  if (writesAnswer({ digit, help }, def, instance)) say(L.WRITE_LINES.answer);
-  else for (const line of [L.writeDigit(digit), howToWrite(help) ?? '', L.DIGIT_PRAISE[digit]]) say(line);
-  return { ...progress, writing: recordWriting(progress.writing, { digit, started: help, done: help, ink: INKS[0], lines: [], ms: 9000 }, day) };
+  const { digits } = planned;
+  const { help } = helpFor(planned, (digit) => progress.writing.digits[digit]?.level ?? 0);
+  if (writesAnswer({ digits, help }, def, instance)) say(L.WRITE_LINES.answer);
+  else for (const line of [...whatToWrite(digits), howToWrite(help) ?? '', writtenPraise(digits)]) say(line);
+  if (digits.length > 1) say(L.WRITE_LINES.tens);
+  const record = (writing: WritingProgress, digit: Digit) => recordWriting(writing, { digit, started: help, done: help, ink: INKS[0], lines: [], ms: 9000 }, day);
+  return { ...progress, writing: digits.reduce(record, progress.writing) };
 }
 
 /** Усе, що почули «діти» за повне проходження програми, поточною мовою гри. */

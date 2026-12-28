@@ -2,6 +2,7 @@
 // (лічба блоками «десять і ще n», подвійна рамка-десятка) → лічба з будь-якого числа (вагони, жабка 0–20) → двоповерховий автобус на 20 → «Domek liczb» до 20 →
 // додавання без переходу через десяток (13 + 4) → підсумок. ★: 8 + 5 — добити до десяти, решту докласти. У кожному рівні 2 з 6 завдань — повторення (W3 і раніше в W4).
 import { levelId } from '../worlds';
+import { writeNumbers } from '../writing';
 import type {
   AnswerStyle, BusTask, CompareTask, CountTask, HouseTask, JumpTask, Level, MatchTask, SkillId, StoryTask, SumTask, TaskSpec, TenTask, TrainTask,
 } from '../types';
@@ -146,7 +147,10 @@ const STAR: readonly Draft[] = [
   },
 ];
 
+/** Після яких завдань пишуть відповідь — двоцифрове число (src/writing): у 7-му рівні далі йде автобус, а там одна цифра. */
+const WRITE_ELSEWHERE = { 7: [0, 1] };
+
 export const W4_LEVELS: readonly Level[] = [
-  ...MAIN.map((d, i): Level => ({ id: levelId('w4', i + 1), world: 'w4', index: i + 1, kind: 'main', draft: false, ...d })),
-  ...STAR.map((d, i): Level => ({ id: levelId('w4', i + 1, 'star'), world: 'w4', index: i + 1, kind: 'star', draft: false, ...d })),
+  ...writeNumbers(MAIN, WRITE_ELSEWHERE).map((d, i): Level => ({ id: levelId('w4', i + 1), world: 'w4', index: i + 1, kind: 'main', draft: false, ...d })),
+  ...writeNumbers(STAR).map((d, i): Level => ({ id: levelId('w4', i + 1, 'star'), world: 'w4', index: i + 1, kind: 'star', draft: false, ...d })),
 ];

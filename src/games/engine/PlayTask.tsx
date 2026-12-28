@@ -9,18 +9,17 @@ import { sfx } from '../../speech/sfx';
 import { tts } from '../../speech/tts';
 import { useScriptRunner } from '../../speech/useScript';
 import { useTts } from '../../speech/useTts';
-import { AnswerPad, type PadAnswer } from '../../writing/AnswerPad';
+import { AnswerPad, type PadDigit } from '../../writing/AnswerPad';
 import type { WriteHelp } from '../../writing/help';
 import { SlateTile } from '../../writing/SlateTile';
-import { pack, type Line } from '../../writing/strokes';
 import type { WritePlan } from '../../writing/useWritePlan';
-import { writesAnswer } from '../../writing/written';
 import { buildEntry, playMinutes } from './entry';
 import { GameFrame } from './GameFrame';
 import { INITIAL_TASK, canCheck, hintAvailable, taskOutcome, taskReducer, tileView, touchStopsScript } from './taskFlow';
 import type { SolvedResult } from './TaskPlayer';
 import type { Assist, GameDef, TaskBase } from './types';
 import { NO_ASSIST } from './types';
+import { useSlate } from './useSlate';
 import styles from './TaskPlayer.module.css';
 
 /** Наступне завдання — не раніше ніж через 1,2 с після правильної відповіді (BRIEF §7): голос і кісточка встигають. */
@@ -43,7 +42,7 @@ export interface PlayTaskProps {
 
 /** Завдання (BRIEF §7 «Спільні правила»): інструкція голосом [+ вступний показ гри] → дитина діє → відповідь (плитка чи зібране на сцені) → «Gotowe» →
  *  правильно / 1-ша помилка («Spróbujmy jeszcze raz!») / 2-га помилка (Kubik показує «разом», дитина завершує сама). Голос і кісточка — за сценарієм.
- *  choice — відповіді-плитки в лотку, а для цифри, яку дитина вже пише без підказки, — дощечка, на якій вона пише відповідь (src/writing);
+ *  choice — відповіді-плитки в лотку, а для числа, цифри якого дитина вже пише без підказки, — дощечка, на якій вона пише відповідь (useSlate);
  *  build — дитина збирає відповідь на сцені (сцена пише її через onRespond, лоток — місце для зон). */
 export function PlayTask({ level, def, instance, index, filled, plan, onSolved, onMap }: PlayTaskProps) {
   const speaking = useTts().speaking;
@@ -68,16 +67,11 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
   const answer = def.answer(instance);
   const answerKind = def.kindOf?.(instance) ?? def.kind;
 
-  /** Дощечка замість плиток. Плитки повертаються, коли Kubik показав розв'язок разом або написане двічі не вдалося розібрати. */
-  const writes = plan !== null && writesAnswer(plan, def, instance);
-  const [unread, setUnread] = useState(false);
-  const [pad, setPad] = useState(false);
-  const [drawing, setDrawing] = useState<readonly Line[]>([]);
-  const slate = writes && !unread && !state.together;
+  const slate = useSlate(plan, def, instance, state.together);
   /** «Napisz odpowiedź.» уже прозвучало до кінця. */
   const told = useRef(false);
-  const slateRef = useRef(slate);
-  slateRef.current = slate;
+  const slateRef = useRef(slate.on);
+  slateRef.current = slate.on;
 
   // Інструкція: голос читає завдання (+ вступний показ гри), «Posłuchaj» повторює її й пульсує, коли голос договорив. Один сценарій на раз —
   // відгук обриває інструкцію, а не перетинається з нею; перше речення дозвучує навіть під дотиками (keep).
@@ -151,8 +145,7 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
         minutes: playMinutes(ms),
         taps: tapStats(tapTimes.current, ms),
       };
-      // відповідь дали плиткою, хоч мали писати: цифру пишуть після неї, і вже з допомогою
-      const advance = onSolved(result, byHand ? 'done' : writes ? (unread ? 'dots' : 'start') : undefined);
+      const advance = onSolved(result, slate.next(byHand));
       run(async ({ say, wait }) => {
         setMood('correct');
         setCelebrating(true);
@@ -209,30 +202,27 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
   const openPad = () => {
     if (state.phase !== 'play' || !shown) return;
     cutInstruction();
-    setPad(true);
+    slate.setOpen(true);
   };
 
-  /** Написане прочитано. Правильна цифра — одразу похвала; іншу спершу називає голос, а «Gotowe» дитина натискає сама: раптом прочитано не те. */
-  const wrote = ({ digit, lines, helped }: PadAnswer) => {
-    setPad(false);
-    setDrawing(lines);
-    if (digit === answer) {
-      plan?.onWritten({ digit, started: 'alone', done: helped ? 'dots' : 'alone', ink: plan.ink, lines: pack(lines), ms: 0 });
-      check(digit, true);
+  /** Написане прочитано. Правильне число — одразу похвала; інше спершу називає голос, а «Gotowe» дитина натискає сама: раптом прочитано не те. */
+  const wrote = (cells: readonly PadDigit[]) => {
+    const value = slate.read(cells, answer);
+    if (value === answer) {
+      check(value, true);
       return;
     }
     cutInstruction();
-    respond(digit);
-    void tts.speak(numberWords(digit), { interrupt: true });
+    respond(value);
+    void tts.speak(numberWords(value), { interrupt: true });
   };
 
   const pickInstead = () => {
-    setPad(false);
-    setUnread(true);
+    slate.giveUp();
     respond(null);
     run(async ({ say }) => {
       setMood('pointing');
-      await say(WRITE_LINES.pick, { interrupt: true });
+      await say(answer > 9 ? WRITE_LINES.pickNumber : WRITE_LINES.pick, { interrupt: true });
     });
   };
 
@@ -246,15 +236,15 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
         onClick={() => select(tile.value)} // під час відгуку дотик ігнорується в select; плитки не вимикаємо, щоб вони не тьмяніли (40 % — лише хибна)
       />
     ));
-  const written = state.selected === null ? null : { value: state.selected, lines: drawing };
+  const written = state.selected === null ? null : { value: state.selected, lines: slate.drawing };
   const tray =
     answerKind !== 'choice' ? null
-    : slate && plan ? [<SlateTile key="slate" ink={plan.ink} written={written} correct={state.last === 'correct'} onClick={openPad} />]
+    : slate.on && plan ? [<SlateTile key="slate" wide={answer > 9} ink={plan.ink} written={written} correct={state.last === 'correct'} onClick={openPad} />]
     : tiles();
 
   return (
     <div className={styles.stack}>
-      <div className={pad ? styles.under : undefined}>
+      <div className={slate.open ? styles.under : undefined}>
         <GameFrame
           world={level.world}
           filled={filled + (celebrating ? 1 : 0)}
@@ -295,7 +285,7 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
           )}
         </GameFrame>
       </div>
-      {pad && plan && (
+      {slate.open && plan && (
         <div className={styles.over}>
           <AnswerPad
             world={level.world}
@@ -306,7 +296,7 @@ export function PlayTask({ level, def, instance, index, filled, plan, onSolved, 
             prompt={def.prompt(instance)}
             told={told.current}
             onBack={() => {
-              setPad(false);
+              slate.setOpen(false);
               cutInstruction();
               tts.cancel();
             }}

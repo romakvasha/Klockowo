@@ -1,0 +1,40 @@
+/* Дошка — одна на все місце або дві клітинки поруч; кольори рамок — розряди (tokens.css), ті самі, що на маті «dziesiątki | jedności» */
+.cells {
+  position: absolute;
+  inset: -10px; /* дотик трохи повз край теж пише (WriteCells) */
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  touch-action: none;
+}
+
+.cell {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  transition: opacity 250ms ease-out;
+}
+
+.cell[data-place]::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border: 5px solid var(--kl-tens);
+  border-radius: 21px;
+  pointer-events: none;
+}
+
+.cell[data-place='ones']::after {
+  border-color: var(--kl-ones);
+}
+
+/* по крапках: спершу десятки */
+.cell[data-waits='true'] {
+  opacity: .55;
+}
+
+/* одну цифру вже написано, друга клітинка кличе до себе; «Mniej animacji» — лише товща рамка (motion.css) */
+.cell[data-calls='true']::after {
+  border-width: 9px;
+  animation: var(--kl-anim-breathe) 1.2s ease-in-out infinite;
+}

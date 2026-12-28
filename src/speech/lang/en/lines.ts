@@ -167,6 +167,10 @@ export const EN_LINES: LineTables = {
     answer: 'Write the answer.',
     unread: 'I cannot read this digit.',
     pick: 'Then show me which digit it is.',
+    number: 'Now write this number.',
+    tens: 'First the tens, then the ones.',
+    pickNumber: 'Then show me which number it is.',
+    fine: 'What a lovely number!',
   },
   DIGIT_PRAISE: [
     'What a lovely zero!', 'What a lovely one!', 'What a lovely two!', 'What a lovely three!', 'What a lovely four!',

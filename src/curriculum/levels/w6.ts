@@ -2,6 +2,7 @@
 // («на 10 більше» — клітинка під цим числом) → закономірності (розфарбувати числа з цифрою на кінці, що під листочком) → порівняння двоцифрових → змішане → підсумок.
 // У кожному рівні 2 з 6 завдань — повторення (W5 і раніше). Предмети W6 (parasolka, tramwaj, piłka, lizak) у цих іграх не потрібні: числа — на таблиці й на матах розрядів.
 import { levelId } from '../worlds';
+import { writeNumbers } from '../writing';
 import type {
   AnswerStyle, ChartMode, ChartTask, CompareTask, HouseTask, Level, PackMode, PackTask, Range, SkillId, SumTask, TaskSpec, TrainTask,
 } from '../types';
@@ -112,6 +113,9 @@ const DRAFTS: readonly Draft[] = [
   },
 ];
 
-export const W6_LEVELS: readonly Level[] = DRAFTS.map(
+/** Після яких завдань пишуть двоцифрове число (src/writing): розфарбування й порівняння числа не питають. */
+const WRITE_ELSEWHERE = { 7: [3], 8: [0, 1], 9: [4], 10: [4], 12: [1, 2] };
+
+export const W6_LEVELS: readonly Level[] = writeNumbers(DRAFTS, WRITE_ELSEWHERE).map(
   (d, i): Level => ({ id: levelId('w6', i + 1), world: 'w6', index: i + 1, kind: 'main', draft: false, ...d }),
 );

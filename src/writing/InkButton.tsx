@@ -5,7 +5,7 @@ import { nextInk, type Ink } from './ink';
 import { InkPicture } from './InkPicture';
 import type { Line, Pt } from './strokes';
 import board from './WriteBoard.module.css';
-import styles from './WriteStep.module.css';
+import styles from './InkButton.module.css';
 
 const WAVE: readonly Line[] = [Array.from({ length: 21 }, (_, i): Pt => [i * 1.9, 9 * Math.sin((i / 20) * Math.PI * 2)])];
 

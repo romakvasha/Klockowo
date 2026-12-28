@@ -2,6 +2,7 @@
 // числа (34 + 10: «клітинка під числом») → двоцифрове й одноцифрове без переходу (42 + 5) → історії з двоцифровими числами → змішане → підсумок. Ракета летить по прямій 0–100
 // зупинками (десятки по +10, потім одиниці), у «Historyjki» кадри показують стовпчики й кубики. ★: 38 + 5 — спершу до десятка (40), потім решта. У кожному рівні 2 з 6 завдань — повторення.
 import { levelId } from '../worlds';
+import { writeNumbers } from '../writing';
 import type {
   AnswerStyle, ChartTask, CompareTask, JumpTask, Level, PackTask, SkillId, StoryTask, SumTask, TaskSpec, TenTask,
 } from '../types';
@@ -123,7 +124,8 @@ const STAR: readonly Draft[] = [
   },
 ];
 
+/** Після другого й четвертого завдання дитина пише відповідь — двоцифрове число (src/writing). */
 export const W7_LEVELS: readonly Level[] = [
-  ...MAIN.map((d, i): Level => ({ id: levelId('w7', i + 1), world: 'w7', index: i + 1, kind: 'main', draft: false, ...d })),
-  ...STAR.map((d, i): Level => ({ id: levelId('w7', i + 1, 'star'), world: 'w7', index: i + 1, kind: 'star', draft: false, ...d })),
+  ...writeNumbers(MAIN).map((d, i): Level => ({ id: levelId('w7', i + 1), world: 'w7', index: i + 1, kind: 'main', draft: false, ...d })),
+  ...writeNumbers(STAR).map((d, i): Level => ({ id: levelId('w7', i + 1, 'star'), world: 'w7', index: i + 1, kind: 'star', draft: false, ...d })),
 ];

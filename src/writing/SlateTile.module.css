@@ -3,6 +3,14 @@
   animation: var(--kl-anim-breathe) 1.6s ease-in-out infinite;
 }
 
+.slate[data-wide='true'] {
+  width: calc(var(--kl-tile) * 1.5);
+}
+
+.slate[data-wide='true'] .paper {
+  width: calc(var(--kl-tile) * 1.5 - 20px);
+}
+
 .paper {
   display: flex;
   align-items: center;
@@ -20,8 +28,8 @@
 }
 
 .pencil {
-  width: 58%;
-  height: 58%;
+  width: calc(var(--kl-tile) * .5);
+  height: calc(var(--kl-tile) * .5);
   color: var(--kl-ink);
 }
 

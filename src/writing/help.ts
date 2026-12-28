@@ -16,6 +16,9 @@ const clamp = (n: number, min: number, max: number): WriteLevel => Math.min(max,
 /** Вільне письмо: лінії ніхто не веде, і чи вийшла цифра, каже упізнавач (recognize.ts). */
 export const isFree = (help: WriteHelp): boolean => help === 'start' || help === 'alone';
 
+/** По формі й по крапках: шлях веде лапка, і цифра дописується сама. */
+export const isTraced = (help: WriteHelp): boolean => !isFree(help);
+
 /** Допомога для цифри в цьому завданні: не самостійніше, ніж дозволяє місце в програмі (`target`), і щонайбільше на два кроки легше —
  *  нова цифра на Острові Додавання (дитина прийшла туди ще до писання) починається з крапок, а не з доріжки. */
 export function chooseHelp(level: WriteLevel, target: WriteHelp): WriteHelp {

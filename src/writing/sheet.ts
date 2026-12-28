@@ -1,11 +1,13 @@
 // Дошка під пальцем: два шари canvas (нижній — доріжка, крапки й «фарба», оновлюється лише від руху; верхній — лапка, сонечка й показ, живий),
-// Pointer Events і перехід із пікселів в одиниці цифри. Правила ведення — follow.ts, малювання — paint.ts, React — WriteBoard.tsx.
+// і перехід із пікселів в одиниці цифри. Pointer Events — finger.ts, правила ведення — follow.ts, малювання — paint.ts, React — WriteBoard.tsx.
+import { crossed, type Spot } from './cross';
 import { dotsAhead } from './dots';
+import { listenFinger } from './finger';
 import { startTrace, traceDown, traceMove, traceShare, traceUp, type Trace } from './follow';
 import type { WriteHelp } from './help';
 import { INK_LOOK, type Ink } from './ink';
-import { drawArrow, drawBadge, drawDots, drawGhost, drawInk, drawNextDot, drawPale, drawPaw, drawRoad } from './paint';
-import { DIGIT_BOX, PATHS, distance, type Digit, type Line, type Pt } from './strokes';
+import { drawArrow, drawBadge, drawDots, drawInk, drawNextDot, drawPale, drawPaw, drawRoad, playGhost } from './paint';
+import { DIGIT_BOX, PATHS, distance, lengthOf, type Digit, type Line, type Pt } from './strokes';
 
 export interface SheetEvents {
   /** Палець торкнувся дошки: інструкцію можна обірвати. */
@@ -20,6 +22,8 @@ export interface SheetEvents {
   drawn(lines: readonly Line[]): void;
   /** Дзеркальну цифру перегорнуто: тепер її пишуть ще раз поверх блідої. */
   turned(): void;
+  /** Лінію почали на межі, а палець пішов у сусідню клітинку; true — та її забрала разом із пальцем. */
+  cross(pointerId: number, trail: readonly Spot[]): boolean;
 }
 
 export interface SheetOptions {
@@ -35,12 +39,15 @@ export interface SheetOptions {
 /** Поле навколо цифри, одиниць: доріжка й сонечка не торкаються краю дошки. */
 const FIELD = { w: 126, h: 160 } as const;
 const MAX_PIXEL_RATIO = 2.5;
-/** Показ: стільки мс на точку шляху, пауза перед початком і скільки точок зразок ще видно наприкінці. */
-const GHOST = { point: 13, wait: 350, hold: 25, fade: 35 } as const;
+/** Пауза перед показом «так пишеться», мс. */
+const GHOST_WAIT = 350;
 /** Дзеркальна цифра перегортається, і видно, як вона має стояти, мс. */
 const TURN = { flip: 900, hold: 700 } as const;
 /** Палець, що зсунувся менше, — не пише (одиниць): нову лінію від нього ще не ведемо. */
 const STILL = 3;
+/** Дві клітинки: коли в одній лінія вже така довга, дотик у сусідній, що зсунувся менше за REST, — долоня, а не письмо (одиниць). */
+export const SURE = 20;
+const REST = 9;
 
 export class Sheet {
   private readonly base: CanvasRenderingContext2D;
@@ -55,6 +62,8 @@ export class Sheet {
   private finger: number | null = null;
   private last: Pt = [0, 0];
   private downAt: Pt = [0, 0];
+  /** Де палець побував, відколи торкнувся. */
+  private trail: Spot[] = [];
   private ghostFrom: number | null = null;
   private nextDot: Pt | null = null;
   private turning: { from: number; lines: readonly Line[]; middle: number } | null = null;
@@ -74,7 +83,15 @@ export class Sheet {
     this.top = options.top;
     this.lines = PATHS[options.digit];
     this.trace = options.help === 'road' || options.help === 'dots' ? startTrace(options.digit, options.help) : null;
-    this.listen();
+    this.undo.push(listenFinger(el, {
+      down: (e) => this.down(e),
+      move: (e, parts) => {
+        if (e.pointerId !== this.finger) return;
+        for (const part of parts) this.follow(part);
+        this.pass();
+      },
+      up: (pointerId) => void ((pointerId === null || pointerId === this.finger) && this.release()),
+    }));
     const observer = new ResizeObserver(() => this.resize());
     observer.observe(el);
     this.undo.push(() => observer.disconnect());
@@ -100,12 +117,30 @@ export class Sheet {
 
   /** Лапка сама раз проходить усю цифру: «так пишеться». Дотик дитини показ обриває. */
   show(): void {
-    if (this.finger === null && !this.locked) this.ghostFrom = performance.now() + GHOST.wait;
+    if (this.finger === null && !this.locked) this.ghostFrom = performance.now() + GHOST_WAIT;
   }
 
   /** Палець саме веде лінію (не просто лежить). */
   get writing(): boolean {
     return (this.pen?.length ?? 0) > 1;
+  }
+
+  /** Довжина лінії, яку палець веде зараз, одиниць. */
+  get reach(): number {
+    return this.pen ? lengthOf(this.pen) : 0;
+  }
+
+  /** Поруч пишуть, а тут лежить долоня: її дотик більше не пише, цятку прибрано. Повертає написане без неї; null — нічого не лежало. */
+  rest(): readonly Line[] | null {
+    return this.finger === null || this.trace || this.reach > REST ? null : this.drop();
+  }
+
+  /** Лінія, яку веде палець, сюди не належить. */
+  private drop(): readonly Line[] {
+    this.own = this.own.filter((line) => line !== this.pen);
+    this.release();
+    this.dirty = true;
+    return this.own;
   }
 
   /** Вільне письмо: стерти написане. */
@@ -133,48 +168,50 @@ export class Sheet {
 
   // ---------- палець ----------
 
-  private listen(): void {
-    const { el } = this;
-    const add = <E extends Event>(name: string, handler: (e: E) => void, options?: AddEventListenerOptions) => {
-      el.addEventListener(name, handler as EventListener, options);
-      this.undo.push(() => el.removeEventListener(name, handler as EventListener));
-    };
-    add<PointerEvent>('pointerdown', (e) => this.down(e));
-    add<PointerEvent>('pointermove', (e) => {
-      if (e.pointerId !== this.finger) return;
-      const parts = e.getCoalescedEvents?.() ?? [];
-      for (const part of parts.length > 0 ? parts : [e]) this.move(this.unit(part));
-    });
-    for (const name of ['pointerup', 'pointercancel']) add<PointerEvent>(name, (e) => void (e.pointerId === this.finger && this.release()));
-    // iOS часом губить pointerup (app/multiTouch.ts), а touchend приходить
-    for (const name of ['touchend', 'touchcancel']) add<TouchEvent>(name, (e) => void (e.targetTouches.length === 0 && this.release()));
-    add<TouchEvent>('touchmove', (e) => e.preventDefault(), { passive: false });
-  }
-
-  private unit(e: PointerEvent): Pt {
+  private unit(e: Spot): Pt {
     const box = this.el.getBoundingClientRect();
     const zoom = box.width > 0 ? this.el.clientWidth / box.width : 1; // дошка саме «вискакує» чи зменшена через zoom
     const { scale, x, y } = this.place;
     return [((e.clientX - box.left) * zoom - x) / scale, ((e.clientY - box.top) * zoom - y) / scale];
   }
 
-  private down(e: PointerEvent): void {
+  /** Палець торкнувся дошки — або самого краю поруч (WriteCells): далі він пише тут. */
+  down(e: PointerEvent): void {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !this.take(e.pointerId, [e])) return;
+    e.preventDefault();
+  }
+
+  /** Палець уже пройшов `trail` і далі пише тут; false — дошка зайнята. */
+  take(pointerId: number, trail: readonly Spot[]): boolean {
     // долоня чи палець, яким тримають планшет, лежить і не пише: слухаємо того, хто торкнувся пізніше
     const resting = this.finger !== null && distance(this.downAt, this.last) < STILL && (this.trace !== null || (this.pen?.length ?? 0) < 2);
-    if (this.locked || this.turning || (this.finger !== null && !resting) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    e.preventDefault();
-    this.finger = e.pointerId;
+    if (this.locked || this.turning || (this.finger !== null && !resting)) return false;
+    this.finger = pointerId;
     try {
-      this.el.setPointerCapture(e.pointerId);
+      this.el.setPointerCapture(pointerId);
     } catch {
       /* без захоплення теж працює, доки палець над дошкою */
     }
     this.ghostFrom = null;
     this.on.touch();
-    this.last = this.unit(e);
+    this.trail = [trail[0]!];
+    this.last = this.unit(trail[0]!);
     this.downAt = this.last;
     if (this.trace) this.report(traceDown(this.trace, this.last));
     else this.pen = [this.last];
+    for (const spot of trail.slice(1)) this.follow(spot);
+    return true;
+  }
+
+  private follow(spot: Spot): void {
+    this.trail.push(spot);
+    this.move(this.unit(spot));
+  }
+
+  /** Лінію почали на межі, а пишуть у сусідній клітинці: віддаємо її туди. */
+  private pass(): void {
+    if (this.trace || !this.pen || !crossed(this.trail, this.el.getBoundingClientRect())) return;
+    if (this.on.cross(this.finger!, this.trail)) this.on.drawn(this.drop());
   }
 
   private move(to: Pt): void {
@@ -206,7 +243,8 @@ export class Sheet {
     } else if (stroke) this.on.stroke();
   }
 
-  private release(): void {
+  /** Палець піднято. */
+  release(): void {
     this.finger = null;
     this.pen = null;
     if (this.trace) traceUp(this.trace);
@@ -267,7 +305,7 @@ export class Sheet {
       return;
     }
     if (this.ghostFrom !== null && now > this.ghostFrom) {
-      this.paintGhost(now - this.ghostFrom);
+      if (!playGhost(g, lines, INK_LOOK[this.ink].pale, now - this.ghostFrom)) this.ghostFrom = null;
       return;
     }
     const beat = this.options.calm ? 0 : Math.sin(now / 230);
@@ -292,17 +330,5 @@ export class Sheet {
     this.pale = true;
     this.dirty = true;
     this.on.turned();
-  }
-
-  private paintGhost(ms: number): void {
-    const all = this.lines.reduce((sum, line) => sum + line.length, 0);
-    const at = Math.floor(ms / GHOST.point);
-    if (at > all + GHOST.hold + GHOST.fade) {
-      this.ghostFrom = null;
-      return;
-    }
-    this.live.globalAlpha = Math.max(0, Math.min(1, 1 - (at - all - GHOST.hold) / GHOST.fade));
-    drawGhost(this.live, this.lines, INK_LOOK[this.ink].pale, Math.max(1, Math.min(at, all)));
-    this.live.globalAlpha = 1;
   }
 }

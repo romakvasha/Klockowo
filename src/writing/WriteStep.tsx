@@ -1,26 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Digits } from '../components/ui/Digits';
-import { Dots } from '../components/ui/Dots';
 import type { WorldKey } from '../curriculum/types';
-import { DIGIT_PRAISE, FEEDBACK_LINES, writeDigit } from '../speech/lines';
+import { FEEDBACK_LINES, WRITE_LINES } from '../speech/lines';
 import { sfx } from '../speech/sfx';
 import { useScriptRunner } from '../speech/useScript';
-import { isFree, moreHelp, type WriteHelp } from './help';
+import { helpLevel, isFree, isTraced, moreHelp, WRITE_HELPS, type WriteHelp } from './help';
 import { readDigit } from './recognize';
 import { pack, type Line } from './strokes';
 import type { WritePlan } from './useWritePlan';
 import { useWriter } from './useWriter';
-import { howToWrite } from './voice';
-import { WriteBoard } from './WriteBoard';
+import { howToWrite, whatToWrite, writtenPraise } from './voice';
+import { WriteCells } from './WriteCells';
 import { WriteFrame } from './WriteFrame';
-import styles from './WriteStep.module.css';
+import { WriteModel } from './WriteModel';
 
-/** Дописана цифра радіє щонайменше стільки (як похвала завдання, BRIEF §7). */
+/** Дописане радіє щонайменше стільки (як похвала завдання, BRIEF §7). */
 const MIN_PRAISE_MS = 1200;
 /** Дитина ще не торкнулася дошки: лапка показує шлях знову, мовчки, кілька разів. */
 const REMIND = { after: 9000, times: 3 } as const;
 /** Порожня дошка, і дитина довго не починає: з'являється місце початку. */
 const HELP_AFTER = 14_000;
+/** Лапка показала десятки — за стільки мс показує й одиниці. */
+const SHOW_NEXT = 3200;
 /** «Бульки» дорогою вгору: стільки на всю цифру. */
 const NOTES = 9;
 
@@ -30,60 +30,78 @@ export interface WriteStepProps {
   filled: number;
   plan: WritePlan;
   onMap: () => void;
-  /** Цифру дописано й похвалено. */
+  /** Усе дописано й похвалено. */
   onDone: () => void;
 }
 
-/** «A teraz napisz cyfrę…» (задум власника 2026-12-27): дитина порахувала й відповіла, а тепер пише цю цифру пальцем — по готовій формі, по крапках,
- *  далі від місця початку й зовсім сама. По формі й по крапках помилитися не можна: лапка чекає, доки палець повернеться на шлях. Написане вільно
- *  читає упізнавач; не вийшло — допомоги стає більше, а по крапках цифра виходить завжди. Кісточку вже дано, писання її не забирає. */
+/** «A teraz napisz cyfrę…» (задум власника 2026-12-27): дитина порахувала й відповіла, а тепер пише це число пальцем — по готовій формі, по крапках,
+ *  далі від місця початку й зовсім сама; двоцифрове — у двох клітинках. По формі й по крапках помилитися не можна: лапка чекає, доки палець
+ *  повернеться на шлях. Написане вільно читає упізнавач: що вийшло — лишається, а де ні — допомоги стає більше, і по крапках цифра виходить
+ *  завжди. Кісточку вже дано, писання її не забирає. */
 export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps) {
   // щойно цифру записано, план у прогресі вже про наступний раз — ця дошка лишається своєю
-  const [{ digit, started, demo, calm }] = useState(plan);
-  const [help, setHelp] = useState(plan.help);
+  const [{ digits, started, demo, calm }] = useState(plan);
+  const [helps, setHelps] = useState(() => digits.map(() => plan.help));
   const [listenPulse, setListenPulse] = useState(false);
   const writer = useWriter(plan, useScriptRunner());
-  const { run, setMood, phase } = writer;
-  const startedAt = useRef(Date.now());
+  const { run, setMood, cells, done } = writer;
+  /** Найбільша допомога на дошці: у всіх недописаних клітинках вона однакова. */
+  const help = WRITE_HELPS[Math.min(...helps.map(helpLevel))]!;
+  const since = useRef(Date.now());
   const misses = useRef(0);
   const note = useRef(0);
 
-  /** first, again — «A teraz napisz cyfrę siedem.»; miss — «Spróbujmy jeszcze raz!». Лапка показує шлях, поки голос каже, як писати;
-   *  дотик до дошки обриває решту. */
-  const instruct = (why: 'first' | 'again' | 'miss', how: WriteHelp) =>
+  /** first, again — «A teraz napisz cyfrę siedem.»; miss — «Spróbujmy jeszcze raz!»; next — десятки дописано, черга одиниць. Лапка показує шлях,
+   *  поки голос каже, як писати; дотик до дошки обриває решту. */
+  const instruct = (why: 'first' | 'again' | 'miss' | 'next', how: WriteHelp) =>
     run(async ({ say, wait }) => {
-      const show = () => writer.board.current?.show();
-      const tell = async (step: WriteHelp, showing: boolean) => {
-        if (showing) show();
-        const line = howToWrite(step);
-        if (line) await say(line);
+      /** По крапках — лише в клітинці, до якої дійшла черга; вільно — в кожній, де ще порожньо. */
+      const show = async () => {
+        const empty = cells.filter((cell) => !cell.done && cell.lines.length === 0).slice(0, isTraced(how) ? 1 : undefined);
+        for (const [i, { board }] of empty.entries()) {
+          if (i > 0) await wait(SHOW_NEXT);
+          board?.show();
+        }
       };
+      const tell = async (step: WriteHelp, showing: boolean) => {
+        const line = howToWrite(step);
+        await Promise.all([showing ? show() : null, line ? say(line) : null]);
+      };
+      const places = async () => {
+        if (isFree(how) && cells.filter((cell) => !cell.done).length > 1) await say(WRITE_LINES.tens);
+      };
+
       setListenPulse(false);
       if (why === 'miss') {
         setMood('retry');
         sfx.play('retry');
         await say(FEEDBACK_LINES.retry, { interrupt: true });
         setMood('talking');
-      } else {
+        await places();
+      } else if (why !== 'next') {
         setMood('talking');
         await wait(why === 'first' ? 350 : 100);
-        await say(writeDigit(digit), { interrupt: true, keep: true });
+        for (const [i, line] of whatToWrite(digits).entries()) await say(line, i === 0 ? { interrupt: true, keep: true } : undefined);
+        await places();
       }
       if (how === 'alone') {
         setMood('idle');
         setListenPulse(true);
         await wait(HELP_AFTER);
-        if (writer.lines.current.length > 0) return;
-        setHelp('start');
+        if (cells.some((cell) => cell.lines.length > 0)) return;
+        setHelps(digits.map(() => 'start'));
         setMood('talking');
         await wait(50); // дошка вже нова
         await tell('start', true);
+      } else if (why === 'next') {
+        await wait(50);
+        if (demo) await show();
       } else await tell(how, demo || why !== 'first');
       setMood('idle');
       setListenPulse(true);
       for (let i = 0; i < REMIND.times; i++) {
         await wait(REMIND.after);
-        if (writer.lines.current.length === 0) show();
+        await show();
       }
     });
 
@@ -100,36 +118,58 @@ export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps
     sfx.play('pop', { pitch: at });
   };
 
-  const written = (lines: readonly Line[], done: WriteHelp) => {
+  /** Цифру дописано: вона лишається й радіє. */
+  const keep = (at: number, lines: readonly Line[], how: WriteHelp) => {
+    const now = Date.now();
+    writer.finish(at);
+    plan.onWritten({ digit: digits[at]!, started, done: how, ink: writer.ink, lines: pack(lines), ms: now - since.current });
+    since.current = now;
+    note.current = 0;
+  };
+
+  const praise = () => {
     writer.setPhase('over');
-    plan.onWritten({ digit, started, done, ink: writer.ink, lines: pack(lines), ms: Date.now() - startedAt.current });
     run(async ({ say, wait }) => {
       setMood('correct');
       sfx.play('correct');
       const t0 = performance.now();
-      await say(DIGIT_PRAISE[digit], { interrupt: true });
+      await say(writtenPraise(digits), { interrupt: true });
       const rest = MIN_PRAISE_MS - (performance.now() - t0);
       if (rest > 0) await wait(rest);
       onDone();
     });
   };
 
+  /** По формі чи по крапках: лапка дійшла до кінця цифри. */
+  const written = (at: number, lines: readonly Line[]) => {
+    keep(at, lines, helps[at]!);
+    if (digits.every((_, i) => i === at || done[i])) {
+      praise();
+      return;
+    }
+    sfx.play('tap');
+    instruct('next', helps[at]!);
+  };
+
   const check = () => {
-    const { is } = readDigit(writer.lines.current, digit);
-    const { mirrored } = writer;
-    if (is === 'ok') {
-      written(writer.lines.current, mirrored.current ? 'dots' : help); // поверх блідої — це ще не «сам»
+    const reads = digits.map((digit, at) => (done[at] ? 'ok' : readDigit(cells[at]!.lines, digit).is));
+    reads.forEach((is, at) => {
+      if (is === 'ok' && !done[at]) keep(at, cells[at]!.lines, cells[at]!.mirrored ? 'dots' : helps[at]!); // поверх блідої — це ще не «сам»
+    });
+    const left = digits.flatMap((_, at) => (reads[at] === 'ok' ? [] : [at]));
+    if (left.length === 0) {
+      praise();
       return;
     }
     misses.current++;
-    if (is === 'mirror' && !mirrored.current) {
-      writer.flip();
+    const mirror = left.find((at) => reads[at] === 'mirror' && !cells[at]!.mirrored);
+    if (mirror !== undefined) {
+      writer.flip(mirror);
       return;
     }
     const more = moreHelp(help, misses.current);
-    writer.wipe();
-    setHelp(more);
-    note.current = 0;
+    left.forEach(writer.wipe);
+    setHelps(helps.map((old, at) => (left.includes(at) ? more : old)));
     instruct('miss', more);
   };
 
@@ -138,14 +178,7 @@ export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps
       world={world}
       filled={filled}
       writer={writer}
-      hint={
-        (help !== 'alone' || digit > 0) && ( // без підказки — лише стільки крапок, скільки цифра означає
-          <span className={styles.model}>
-            {help !== 'alone' && <Digits value={digit} className={styles.digit} />}
-            {digit > 0 && <Dots count={digit} unit="var(--dot-unit)" />}
-          </span>
-        )
-      }
+      hint={help === 'alone' && digits.every((digit) => digit === 0) ? null : <WriteModel digits={digits} help={help} />}
       listenPulse={listenPulse}
       onListen={() => instruct('again', help)}
       leave="map"
@@ -153,21 +186,16 @@ export function WriteStep({ world, filled, plan, onMap, onDone }: WriteStepProps
       onCheck={isFree(help) ? check : null}
     >
       {(top) => (
-        <WriteBoard
-          ref={writer.board}
-          top={top}
-          digit={digit}
-          help={help}
-          ink={writer.ink}
+        <WriteCells
+          writer={writer}
+          digits={digits}
+          helps={helps}
           calm={calm}
-          phase={phase}
-          label={writeDigit(digit)}
-          touch={writer.touch}
+          top={top}
+          label={whatToWrite(digits).join(' ')}
           move={move}
           stroke={() => sfx.play('tap')}
-          written={(lines) => written(lines, help)}
-          drawn={writer.draw}
-          turned={writer.turned}
+          written={written}
         />
       )}
     </WriteFrame>

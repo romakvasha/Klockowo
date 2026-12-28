@@ -2,6 +2,7 @@
 // («Paczki po dziesięć»: прочитати, потім упакувати) → складання числа з десятків і одиниць (зворотний режим «Zbuduj liczbę…») → контраст 26 ↔ 62 → змішане → підсумок.
 // Предмети W5 — jagoda, szyszka, grzybek, patyczek. У кожному рівні 2 з 6 завдань — повторення (W4 і раніше). «Nakarm zwierzaka» з коробками по 10 (M17b) — у рівнях 7, 8 і 11 замість одного завдання «Zbuduj liczbę…».
 import { levelId } from '../worlds';
+import { writeNumbers } from '../writing';
 import type {
   AnswerStyle, FeedTask, HouseTask, Level, PackMode, PackTask, SkillId, StoryTask, SumTask, TaskSpec, TrainTask,
 } from '../types';
@@ -100,6 +101,7 @@ const DRAFTS: readonly Draft[] = [
   },
 ];
 
-export const W5_LEVELS: readonly Level[] = DRAFTS.map(
+/** Після другого й четвертого завдання дитина пише двоцифрове число (src/writing). */
+export const W5_LEVELS: readonly Level[] = writeNumbers(DRAFTS).map(
   (d, i): Level => ({ id: levelId('w5', i + 1), world: 'w5', index: i + 1, kind: 'main', draft: false, ...d }),
 );

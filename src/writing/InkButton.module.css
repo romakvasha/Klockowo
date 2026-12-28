@@ -1,16 +1,3 @@
-/* Цифра-зразок і стільки крапок, скільки вона означає: у бульбашці Kubika чи, менші, на записці (WriteFrame) */
-.model {
-  --dot-unit: var(--model-dot, 1px);
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: center;
-}
-
-.digit {
-  height: var(--model-h, 66px);
-}
-
 /* «Чим писати»: на білій цеглинці — віконце з наступною дошкою й хвилькою «фарби» */
 .ink {
   width: var(--kl-btn);

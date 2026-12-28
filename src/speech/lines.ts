@@ -266,6 +266,11 @@ const PL_WRITE_LINES = {
   answer: 'Napisz odpowiedź.', // відповідь від руки замість плиток
   unread: 'Nie mogę przeczytać tej cyfry.',
   pick: 'To pokaż, jaka to cyfra.', // удруге не розібрати: дощечку змінюють плитки
+  // двоцифрове число: дві клітинки поруч; саме число голос називає окремо
+  number: 'A teraz napisz tę liczbę.',
+  tens: 'Najpierw dziesiątki, potem jedności.',
+  pickNumber: 'To pokaż, jaka to liczba.',
+  fine: 'Jaka piękna liczba!',
 } as const;
 
 /** Похвала за написану цифру, 0…9 [do sprawdzenia]: слово — назва самої цифри, як її кажуть дітям. */

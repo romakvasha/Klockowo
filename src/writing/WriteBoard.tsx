@@ -1,9 +1,10 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { cx } from '../components/ui/cx';
 import type { WriteHelp } from './help';
+import type { Spot } from './cross';
 import type { Ink } from './ink';
 import { Sheet, type SheetEvents } from './sheet';
-import type { Digit } from './strokes';
+import type { Digit, Line } from './strokes';
 import type { WritePhase } from './useWriter';
 import styles from './WriteBoard.module.css';
 
@@ -13,6 +14,15 @@ export interface BoardHandle {
   show(): void;
   /** Палець саме веде лінію. */
   writing(): boolean;
+  /** Палець торкнувся повз край — писати починає тут; і піднявся. */
+  down(e: PointerEvent): void;
+  release(): void;
+  /** Палець уже пройшов `trail` у сусідній клітинці, а пише в цій; false — дошка зайнята. */
+  take(pointerId: number, trail: readonly Spot[]): boolean;
+  /** Довжина лінії, яку він веде, одиниць. */
+  reach(): number;
+  /** Долоня, що лежить тут, поки пишуть поруч, більше не пише; повертає написане без її цятки, null — нічого не лежало. */
+  rest(): readonly Line[] | null;
   /** Вільне письмо: стерти написане. */
   wipe(): void;
   /** Дзеркальна цифра перегортається й лишається бліда, щоб написати поверх; потім — подія `turned`. */
@@ -50,6 +60,7 @@ export function WriteBoard({ ref, digit, help, ink, calm, top, phase, label, ...
       written: (lines) => handlers.current.written(lines),
       drawn: (lines) => handlers.current.drawn(lines),
       turned: () => handlers.current.turned(),
+      cross: (pointerId, trail) => handlers.current.cross(pointerId, trail),
     });
     sheet.current = next;
     return () => next.destroy();
@@ -60,6 +71,11 @@ export function WriteBoard({ ref, digit, help, ink, calm, top, phase, label, ...
   useImperativeHandle(ref, () => ({
     show: () => sheet.current?.show(),
     writing: () => sheet.current?.writing ?? false,
+    down: (e) => sheet.current?.down(e),
+    release: () => sheet.current?.release(),
+    take: (pointerId, trail) => sheet.current?.take(pointerId, trail) ?? false,
+    reach: () => sheet.current?.reach ?? 0,
+    rest: () => sheet.current?.rest() ?? null,
     wipe: () => sheet.current?.wipe(),
     turn: () => sheet.current?.turn(),
   }), []);

@@ -193,8 +193,22 @@ export function drawArrow(g: G, line: Line, from: number, color: string): void {
   g.restore();
 }
 
-/** Показ: перші `points` точок цифри блідим слідом і лапка на його кінці. */
-export function drawGhost(g: G, lines: readonly Line[], color: string, points: number): void {
+/** Показ: стільки мс на точку шляху, скільки точок зразок ще видно наприкінці й за скільки він тане. */
+const GHOST = { point: 13, hold: 25, fade: 35 } as const;
+
+/** Показ «так пишеться» через `ms` після початку; false — уже закінчився. */
+export function playGhost(g: G, lines: readonly Line[], color: string, ms: number): boolean {
+  const all = lines.reduce((sum, line) => sum + line.length, 0);
+  const at = Math.floor(ms / GHOST.point);
+  if (at > all + GHOST.hold + GHOST.fade) return false;
+  g.globalAlpha = Math.max(0, Math.min(1, 1 - (at - all - GHOST.hold) / GHOST.fade));
+  drawGhost(g, lines, color, Math.max(1, Math.min(at, all)));
+  g.globalAlpha = 1;
+  return true;
+}
+
+/** Перші `points` точок цифри блідим слідом і лапка на його кінці. */
+function drawGhost(g: G, lines: readonly Line[], color: string, points: number): void {
   let left = points;
   let head: Pt | undefined;
   for (const line of lines) {
