@@ -46,6 +46,7 @@ export function normalizeSettings(raw: unknown, base: Settings = defaultSettings
     reduceMotion: bool(raw.reduceMotion, d.reduceMotion),
     extraTasks: bool(raw.extraTasks, d.extraTasks),
     handwriting: bool(raw.handwriting, d.handwriting),
+    statistics: bool(raw.statistics, d.statistics),
     panelLanguage: raw.panelLanguage === 'uk' || raw.panelLanguage === 'en' ? raw.panelLanguage : 'pl',
     // мову гри додано після схеми v3: відсутня чи невідома — польська, як і було
     language: isLang(raw.language) ? raw.language : d.language,

@@ -13,6 +13,7 @@ import { fromUkrainianIcon, installPageName } from './app/pageName';
 import { installPinchGuard } from './app/pinch';
 import { installAudioUnlock } from './speech/unlock';
 import { registerOffline } from './app/registerOffline';
+import { installStatistics } from './app/statistics';
 import { setLanguage } from './speech/language';
 import { STORAGE_KEY, appStore, browserStorage } from './store';
 
@@ -37,6 +38,8 @@ if (fromUkrainianIcon(location.search) && browserStorage().getItem(STORAGE_KEY) 
 setLanguage(appStore.getState().settings.language);
 // Назва на вкладці й іконка — тією ж мовою
 installPageName();
+// Статистика без імен: гру відкрили (лише на справжній адресі гри)
+installStatistics();
 
 createRoot(root).render(
   <StrictMode>

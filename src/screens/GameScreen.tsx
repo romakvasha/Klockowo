@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { statistics } from '../app/statistics';
 import { findLevel } from '../curriculum/levels';
 import { fatigueSignal, nextEase } from '../curriculum/adaptivity';
 import { adaptTask } from '../curriculum/adaptSpec';
@@ -78,7 +79,10 @@ function LevelGame({ level }: { level: Level }) {
 
   const finish = (all: readonly TaskOutcome[]) => {
     // вже закритий забіг удруге не рахується (ефект монтування в режимі розробки React виконує двічі)
-    if (selectActiveProgress(appStore.getState()).runs[level.id]) completeLevel(level.id, summarize(all));
+    if (selectActiveProgress(appStore.getState()).runs[level.id]) {
+      completeLevel(level.id, summarize(all));
+      statistics.levelDone(level.id);
+    }
     const state: LevelCompleteState = { firstTime: !init.wasDone, together: all.includes('together') };
     navigate(`/done/${level.id}`, { replace: true, state });
   };
@@ -87,6 +91,7 @@ function LevelGame({ level }: { level: Level }) {
   useEffect(() => {
     if (total === 0) return;
     sessionClock.touch(); // початок рівня — початок (чи продовження) сесії
+    statistics.levelStarted(level.id);
     if (!init.resumed) saveRun(level.id, run([], [], 0));
     else if (isLevelFinished(init.results, total)) finish(init.results);
     // лише при монтуванні рівня

@@ -4,7 +4,7 @@
 
 Pages for parents: [Українською](https://lapiko-gra.vercel.app/uk/) · [Po polsku](https://lapiko-gra.vercel.app/pl/)
 
-A small, ad-free game that teaches children to count. The child learns to count to 100 and to add, guided by Kubik, a block-world beagle, and his team of rescue puppies. It is a personal project (not an app-store product): it runs entirely in the browser, needs no backend, and sends nothing anywhere.
+A small, ad-free game that teaches children to count. The child learns to count to 100 and to add, guided by Kubik, a block-world beagle, and his team of rescue puppies. It is a personal project (not an app-store product): it runs entirely in the browser and needs no backend. The child's name, answers and progress stay on the device; the only thing sent out is [usage statistics without names](#statistics).
 
 The language is chosen on the start screen:
 
@@ -63,7 +63,13 @@ Progress is stored in the browser's `localStorage` on each device. Use the backu
 
 ## Tech stack
 
-Vite, React 19, TypeScript (strict), zustand (persisted, versioned schema with migrations), react-router (hash routing), CSS Modules with design tokens, Vitest, `vite-plugin-pwa`. Fonts (Fredoka, Nunito, Andika) are bundled locally. No analytics, ads, external requests or tracking.
+Vite, React 19, TypeScript (strict), zustand (persisted, versioned schema with migrations), react-router (hash routing), CSS Modules with design tokens, Vitest, `vite-plugin-pwa`. Fonts (Fredoka, Nunito, Andika) are bundled locally. No ads, cookies or third-party code.
+
+## Statistics
+
+`src/app/statistics.ts` tells [Umami](https://umami.is) when the game is opened or put away and which levels are started and finished, together with the game language and the site the player came from. Umami itself sees the approximate place, device type and browser; it uses no cookies and does not store IP addresses in the statistics. Names, answers and written digits are never sent.
+
+It only works on the published site, respects the browser's "do not track" and Global Privacy Control signals, and can be switched off in the parent zone under Settings. To run your own copy, change `WEBSITE` and `HOSTS` in that file.
 
 ## Project layout
 

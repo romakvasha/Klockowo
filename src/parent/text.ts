@@ -27,6 +27,8 @@ export interface PanelText {
     volume: string; speech: string; speechNoteApple: string; effects: string; music: string; reduceMotion: string; handwriting: string; extraTasks: string; unlockWorld: string; unlockNote: string;
     /** «Głos bez internetu» (V10h): завантажити всі записи мови гри; megabytes — скільки ще лишилося. */
     offlineVoice: { label: string; note: string; download: (megabytes: number) => string; downloading: (percent: number) => string; ready: string; failed: string };
+    /** Що саме рахує app/statistics.ts і хто: текст має відповідати тому, що справді надсилається. */
+    statistics: { title: string; note: string; send: string };
   };
   profiles: { name: string; namePlaceholder: string; pup: string; add: string; full: string; remove: string; active: string };
   backup: { export: string; import: string; clear: string; importNew: string; importReplace: string; pasteHere: string; done: string; errors: Record<string, string>; confirm: (name: string) => string; cancel: string; confirmYes: string };
@@ -108,6 +110,12 @@ const PL: PanelText = {
       ready: 'Cały głos jest już na tym urządzeniu.',
       failed: 'Nie udało się pobrać wszystkiego. Sprawdź internet i wolne miejsce, a potem spróbuj ponownie.',
     },
+    // [do sprawdzenia] — рядків про статистику в брифі немає
+    statistics: {
+      title: 'Statystyka bez imion',
+      note: 'Gra liczy, ile osób ją otwiera, jak długo grają oraz które poziomy zaczynają i kończą. Imię, odpowiedzi i cyfry napisane przez dziecko zostają na tym urządzeniu. Liczy serwis Umami, bez plików cookie: widzi przybliżone miejsce (kraj, miasto), typ urządzenia, przeglądarkę, język gry i stronę, z której ktoś przyszedł, a adresu IP nie zapisuje w statystyce.',
+      send: 'Wysyłaj statystykę',
+    },
   },
   profiles: { name: 'Imię', namePlaceholder: 'Bez imienia', pup: 'Piesek', add: 'Dodaj profil', full: 'Są już 4 profile', remove: 'Usuń profil', active: 'gra teraz' },
   backup: {
@@ -159,6 +167,11 @@ const UK: PanelText = {
       ready: 'Увесь голос уже на цьому пристрої.',
       failed: 'Не вдалося завантажити все. Перевірте інтернет і вільне місце та спробуйте ще раз.',
     },
+    statistics: {
+      title: 'Статистика без імен',
+      note: "Гра рахує, скільки людей її відкрили, скільки часу грали та які рівні почали й пройшли. Ім'я, відповіді й написані дитиною цифри лишаються на цьому пристрої. Рахує сервіс Umami, без cookie: він бачить приблизне місце (країну, місто), тип пристрою, браузер, мову гри й сайт, з якого прийшли, а IP-адресу в статистику не записує.",
+      send: 'Надсилати статистику',
+    },
   },
   profiles: { name: "Ім'я", namePlaceholder: "Без імені", pup: 'Цуценя', add: 'Додати профіль', full: 'Уже 4 профілі', remove: 'Видалити профіль', active: 'грає зараз' },
   backup: {
@@ -209,6 +222,11 @@ const EN: PanelText = {
       downloading: (percent) => `Downloading… ${percent}%`,
       ready: 'The whole voice is already on this device.',
       failed: 'Not everything could be downloaded. Check the internet and free space, then try again.',
+    },
+    statistics: {
+      title: 'Statistics without names',
+      note: 'The game counts how many people open it, how long they play and which levels they start and finish. The name, the answers and the digits your child writes stay on this device. The counting is done by Umami, without cookies: it sees the approximate place (country, city), device type, browser, game language and the site people came from, and does not store the IP address in the statistics.',
+      send: 'Send statistics',
     },
   },
   profiles: { name: 'Name', namePlaceholder: 'No name', pup: 'Puppy', add: 'Add profile', full: 'There are already 4 profiles', remove: 'Delete profile', active: 'playing now' },

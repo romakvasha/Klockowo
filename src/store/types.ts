@@ -35,6 +35,8 @@ export interface Settings {
   extraTasks: boolean;
   /** «Pisanie cyfr palcem»: після деяких завдань дитина пише цифру (src/writing). */
   handwriting: boolean;
+  /** «Wysyłaj statystykę»: статистика без імен (app/statistics.ts). Вимикач — для цього пристрою. */
+  statistics: boolean;
   panelLanguage: PanelLanguage;
   /** Мова гри (голос і підписи дитини): польська за замовчуванням; вибір — на Start. */
   language: Lang;

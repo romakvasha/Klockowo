@@ -10,6 +10,7 @@ export function defaultSettings(): Settings {
     reduceMotion: false,
     extraTasks: true,
     handwriting: true,
+    statistics: true,
     panelLanguage: 'pl',
     language: 'pl',
   };

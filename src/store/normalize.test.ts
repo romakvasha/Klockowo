@@ -39,8 +39,8 @@ describe('налаштування', () => {
   });
 
   it('дозволені значення проходять', () => {
-    const s = normalizeSettings({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
-    expect(s).toMatchObject({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, panelLanguage: 'uk' });
+    const s = normalizeSettings({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, statistics: false, panelLanguage: 'uk' });
+    expect(s).toMatchObject({ sessionMinutes: 10, speechRate: 0.7, reduceMotion: true, extraTasks: false, statistics: false, panelLanguage: 'uk' });
   });
 
   it('base: неприпустиме значення лишає поточне, а не типове', () => {
